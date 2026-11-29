@@ -11,7 +11,7 @@ const visible = (el) => !!el && el.getClientRects().length > 0;
 const all_find = (selector) => {
   try {
     return [...document.querySelectorAll(selector)];
-  } catch (error) {
+  } catch {
     return []; // a broken selector matches nothing
   }
 };
@@ -76,13 +76,13 @@ const markdown_get = (provider, el, drop = ["strip"]) => {
   for (const s of drop.flatMap((kind) => selectors_get(provider, kind))) {
     try {
       copy.querySelectorAll(s).forEach((n) => n.remove());
-    } catch (error) {
+    } catch {
       // a broken selector removes nothing
     }
   }
   try {
     return markdown.turndown(copy).trim() || text_get(el);
-  } catch (error) {
+  } catch {
     return text_get(el);
   }
 };
@@ -164,36 +164,118 @@ const thinking_pick = (provider, before = {}) => {
     if (lists[i].length) return { el: lists[i][lists[i].length - 1], from: `${i}h` };
   return { el: null, from: "" };
 };
-const thinking_last = (provider) => thinking_pick(provider).el;
 
-// Watch the reply: new text, new thinking, or Stop showing is activity. Finished when it holds
-// still with no Stop for the settle time; Stop showing over an unchanged reply for the stuck time
-// is taken as stuck. Progress goes to the app as `reply_changed`; a numbers-only log of the last
-// changes is kept for waits of 30 s or more (never any text).
+// What the page shows of the reply now: the newest reply text that's new since `before`, how many
+// replies show, whether Stop shows, and the thinking (with where it was found).
+const reply_observe = (provider, before) => {
+  let now = "";
+  let shown = 0;
+  for (const s of selectors_get(provider, "reply")) {
+    const els = all_find(s);
+    shown = Math.max(shown, els.length);
+    const last = text_get(els[els.length - 1]);
+    const was = before[s] || { count: 0, last: "" };
+    if (last && (els.length > was.count || last !== was.last)) {
+      now = last;
+      break;
+    }
+  }
+  const busy = !!element_find(selectors_get(provider, "stop"));
+  const picked = thinking_pick(provider, before);
+  return { now, shown, busy, from: picked.from, th: thinking_format(provider, picked.el) };
+};
+
+// A watch of one reply (this page's own state while it waits): the text and thinking so far, when
+// it last held still, was active or changed, its numbers-only log and the updates sent.
+const watch_start = (provider, limits, t) => ({
+  start: t,
+  settle: provider.settle_ms || 2000,
+  stuck: provider.stuck_ms || 45000,
+  idle: (limits.idle_min || 0) * 60000,
+  total: (limits.total_min || 0) * 60000,
+  log: [],
+  text: "",
+  thinking: "",
+  stable: t,
+  active: t,
+  changed: t,
+  shape: "",
+  sent: 0,
+});
+const watch_over = (w, t) =>
+  (w.total && t - w.start >= w.total) || (w.idle && t - w.active >= w.idle);
+const watch_result = (w) => ({
+  reply: w.text,
+  thinking: w.thinking,
+  diagnostics: { log: w.log.slice(-30), sent: w.sent },
+});
+const watch_progress = (w, data) => {
+  w.sent += 1;
+  PP.event_send("reply_changed", data);
+};
+
+// The numbers-only log: a line each time the reply's shape changes (never any text).
+const shape_note = (w, o, t) => {
+  const view = { view_width: innerWidth, view_height: innerHeight, hidden: document.hidden };
+  const shape = [o.busy, o.now.length, o.th.length, o.shown, ...Object.values(view)].join();
+  if (shape === w.shape) return;
+  w.shape = shape;
+  w.log.push({
+    at_s: Math.round((t - w.start) / 1000),
+    stop: o.busy,
+    reply_length: o.now.length,
+    thinking_length: o.th.length,
+    thinking_from: o.from,
+    replies_shown: o.shown,
+    ...view,
+  });
+};
+
+// One look at the page taken into the watch: new text, new thinking, or Stop showing is activity,
+// and progress goes to the app. Answers "done" (it held still with no Stop for the settle time),
+// "stuck" (Stop over an unchanged reply for the stuck time) or null to keep watching.
+const watch_step = (w, o, t) => {
+  shape_note(w, o, t);
+  const moved = o.th !== w.thinking || o.now !== w.text;
+  if (o.busy || moved) w.active = t;
+  if (moved) w.changed = t;
+  if (o.busy && o.now && o.now === w.text && t - w.changed > w.stuck) return "stuck";
+  // Thinking can keep growing after the reply starts (or show up at the same moment): it goes
+  // to the app whenever it changes, not only before the reply.
+  const thought = o.th !== w.thinking;
+  w.thinking = o.th;
+  const writing = `writing… ${o.now.length} chars`;
+  if (thought && o.now === w.text) {
+    const progress = o.now ? writing : `thinking… ${o.th.length} chars`;
+    watch_progress(w, { progress, thinking: o.th, ...(o.now && { reply: o.now }) });
+  }
+  if (o.now && o.now === w.text && !o.busy && !thought)
+    return t - w.stable > w.settle ? "done" : null;
+  if (o.now !== w.text)
+    watch_progress(w, { progress: writing, thinking: w.thinking, reply: o.now });
+  w.text = o.now;
+  w.stable = t;
+  return null;
+};
+
+// The watch ended without a finished reply: what came so far, or why nothing did.
+const watch_end = (w, t) => {
+  if (w.text) return watch_result(w);
+  const timed_out = w.total && t - w.start >= w.total;
+  const minutes = (timed_out ? w.total : w.idle) / 60000;
+  const why = timed_out
+    ? `No finished reply after ${minutes} min (your limit in Settings)`
+    : `No activity on the page for ${minutes} min (your limit in Settings, or check the provider's reply selectors)`;
+  throw Object.assign(fail("deadline_exceeded", why), { diagnostics: watch_result(w).diagnostics });
+};
+
+// Watch the reply until it's finished, stuck, cancelled or out of time. Progress goes to the app
+// as `reply_changed`; a numbers-only log of the last changes is kept (never any text).
 const reply_read = async (provider, before, limits = {}, old = null) => {
-  const start = Date.now();
-  const settle = provider.settle_ms || 2000;
-  const stuck = provider.stuck_ms || 45000;
-  const idle = (limits.idle_min || 0) * 60000;
-  const total = (limits.total_min || 0) * 60000;
-  const log = [];
-  let text = "";
-  let thinking = "";
-  let stable = Date.now();
-  let active = Date.now();
-  let changed = Date.now();
-  let shape = "";
-  // Numbers only (never text), kept for every reply: how it grew on the page, and how many
-  // progress updates went to the app (the reply's sheet shows them under Live updates).
-  let sent = 0;
-  const progress = (data) => {
-    sent += 1;
-    PP.event_send("reply_changed", data);
-  };
-  const diagnostics = () => ({ log: log.slice(-30), sent });
-  while (!(total && Date.now() - start >= total) && !(idle && Date.now() - active >= idle)) {
+  const w = watch_start(provider, limits, Date.now());
+  while (!watch_over(w, Date.now())) {
     if (PP.cancelled()) {
-      if (text) return { reply: text, thinking, diagnostics: diagnostics() };
+      if (w.text) return watch_result(w);
       throw fail(
         "cancelled",
         "Stopped waiting before any reply came (if the site answers anyway, add the page's newest reply)",
@@ -202,79 +284,11 @@ const reply_read = async (provider, before, limits = {}, old = null) => {
     await PP.pause(250);
     const error = error_find(provider, old);
     if (error) throw fail("permission_denied", error.text);
-    let now = "";
-    let shown = 0;
-    for (const s of selectors_get(provider, "reply")) {
-      const els = all_find(s);
-      shown = Math.max(shown, els.length);
-      const last = text_get(els[els.length - 1]);
-      const was = before[s] || { count: 0, last: "" };
-      if (last && (els.length > was.count || last !== was.last)) {
-        now = last;
-        break;
-      }
-    }
-    const busy = !!element_find(selectors_get(provider, "stop"));
-    const picked = thinking_pick(provider, before);
-    const th = thinking_format(provider, picked.el);
-    const next = [
-      busy,
-      now.length,
-      th.length,
-      shown,
-      innerWidth,
-      innerHeight,
-      document.hidden,
-    ].join();
-    if (next !== shape) {
-      shape = next;
-      const at_s = Math.round((Date.now() - start) / 1000);
-      log.push({
-        at_s,
-        stop: busy,
-        reply_length: now.length,
-        thinking_length: th.length,
-        thinking_from: picked.from,
-        replies_shown: shown,
-        view_width: innerWidth,
-        view_height: innerHeight,
-        hidden: document.hidden,
-      });
-    }
-    if (busy || th !== thinking || now !== text) active = Date.now();
-    if (th !== thinking || now !== text) changed = Date.now();
-    if (busy && now && now === text && Date.now() - changed > stuck) break;
-    // Thinking can keep growing after the reply starts (or show up at the same moment): it goes
-    // to the app whenever it changes, not only before the reply.
-    const thought = th !== thinking;
-    thinking = th;
-    if (thought && now === text)
-      progress({
-        progress: now ? `writing… ${now.length} chars` : `thinking… ${th.length} chars`,
-        thinking: th,
-        ...(now && { reply: now }),
-      });
-    if (now && now === text && !busy && !thought) {
-      if (Date.now() - stable > settle)
-        return { reply: text, thinking, diagnostics: diagnostics() };
-    } else {
-      if (now !== text)
-        progress({
-          progress: `writing… ${now.length} chars`,
-          thinking,
-          reply: now,
-        });
-      text = now;
-      stable = Date.now();
-    }
+    const step = watch_step(w, reply_observe(provider, before), Date.now());
+    if (step === "done") return watch_result(w);
+    if (step === "stuck") break;
   }
-  if (text) return { reply: text, thinking, diagnostics: diagnostics() };
-  const minutes = total && Date.now() - start >= total ? total / 60000 : idle / 60000;
-  const why =
-    total && Date.now() - start >= total
-      ? `No finished reply after ${minutes} min (your limit in Settings)`
-      : `No activity on the page for ${minutes} min (your limit in Settings, or check the provider's reply selectors)`;
-  throw Object.assign(fail("deadline_exceeded", why), { diagnostics: diagnostics() });
+  return watch_end(w, Date.now());
 };
 
 // ---------- sending ----------
@@ -344,74 +358,80 @@ const files_put = async (provider, files) => {
   );
 };
 
-const site_send = async ({ text, limits, attachments = [] }, provider) => {
+// The chat box, waited for up to 15 s (a page still loading).
+const box_find = async (provider) => {
   const box = await wait_for(() => element_find(selectors_get(provider, "input")), 15000);
-  if (!box) {
-    const hint = logged_out() ? "; it shows a Log in button" : "";
-    throw fail(
-      "failed_precondition",
-      `The chat box wasn't found on the page after 15 s (open the site to look${hint})`,
-    );
+  if (box) return box;
+  const hint = logged_out() ? "; it shows a Log in button" : "";
+  throw fail(
+    "failed_precondition",
+    `The chat box wasn't found on the page after 15 s (open the site to look${hint})`,
+  );
+};
+
+// The Send button once it's enabled (with files: until the site has taken them), else one beside
+// the box; null: Enter is pressed instead.
+const button_find = async (provider, box, waiting) => {
+  const send = () => element_find(selectors_get(provider, "send"));
+  const button = await wait_for(() => (enabled(send()) ? send() : null), waiting ? 120000 : 1500);
+  return button || (await wait_for(() => send_near(box), 2500));
+};
+
+const box_text = (box) => (box.isContentEditable ? box.innerText : box.value || "").trim();
+const users_count = (provider) =>
+  all_find(selectors_get(provider, "user").join(",") || "x-none").length;
+
+// The button clicked, or Enter pressed in the box the way a keyboard does.
+const press = (button, box) => {
+  if (button) return button.click();
+  for (const type of ["keydown", "keypress", "keyup"]) {
+    const key = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true };
+    box.dispatchEvent(new KeyboardEvent(type, key));
   }
-  const before = snapshot_take(provider);
-  const first_error = error_find(provider, null);
-  if (first_error && !first_error.el) throw fail("failed_precondition", first_error.text);
-  const old = new Set(first_error ? [first_error.el] : []);
-  if (attachments.length) await files_put(provider, attachments);
-  const users_before = all_find(selectors_get(provider, "user").join(",") || "x-none").length;
-  text_write(box, text);
-  const button =
-    (await wait_for(
-      () =>
-        enabled(element_find(selectors_get(provider, "send")))
-          ? element_find(selectors_get(provider, "send"))
-          : null,
-      attachments.length ? 120000 : 1500, // files: until the site has taken them
-    )) || (await wait_for(() => send_near(box), 2500));
-  const box_text = () => (box.isContentEditable ? box.innerText : box.value || "").trim();
-  const press = () => {
-    if (button) return button.click();
-    for (const type of ["keydown", "keypress", "keyup"]) {
-      box.dispatchEvent(
-        new KeyboardEvent(type, {
-          key: "Enter",
-          code: "Enter",
-          keyCode: 13,
-          which: 13,
-          bubbles: true,
-        }),
-      );
-    }
-  };
+};
+
+// Whether it went: a new reply or a new message of yours, the box gone or empty, a new address, or
+// Stop. An error the site shows (one not there before) fails the send.
+const went_check = (provider, box, before, old) => {
+  const users_before = users_count(provider);
   const url = location.href;
-  // Sent: a new reply or a new message of yours, the box gone or empty, a new address, or Stop.
-  const went = () => {
+  return () => {
     const error = error_find(provider, old);
     if (error) throw fail("permission_denied", error.text);
     const grew = Object.entries(snapshot_take(provider)).some(
       ([s, now]) => now.count > (before[s] || { count: 0 }).count,
     );
-    const users =
-      all_find(selectors_get(provider, "user").join(",") || "x-none").length > users_before;
+    if (grew || users_count(provider) > users_before || !box.isConnected) return true;
     return (
-      grew ||
-      users ||
-      !box.isConnected ||
-      location.href !== url ||
-      !box_text() ||
-      !!element_find(selectors_get(provider, "stop"))
+      location.href !== url || !box_text(box) || !!element_find(selectors_get(provider, "stop"))
     );
   };
-  press();
-  if (!(await wait_for(() => went() || null, 5000))) {
-    if (box.isConnected && box_text()) press();
-    if (!(await wait_for(() => went() || null, 10000))) {
-      throw fail(
-        "not_found",
-        "Couldn't tell whether the site sent it. If it's answering, tap Check; if not, copy the page report",
-      );
-    }
-  }
+};
+
+// Pressed, and pressed once more when nothing went after 5 s and the text is still in the box.
+const press_until_sent = async (button, box, went) => {
+  press(button, box);
+  if (await wait_for(() => went() || null, 5000)) return;
+  if (box.isConnected && box_text(box)) press(button, box);
+  if (await wait_for(() => went() || null, 10000)) return;
+  throw fail(
+    "not_found",
+    "Couldn't tell whether the site sent it. If it's answering, tap Check; if not, copy the page report",
+  );
+};
+
+// The message typed (its files first) and sent, then its reply watched to the end.
+const site_send = async ({ text, limits, attachments = [] }, provider) => {
+  const box = await box_find(provider);
+  const before = snapshot_take(provider);
+  const first_error = error_find(provider, null);
+  if (first_error && !first_error.el) throw fail("failed_precondition", first_error.text);
+  const old = new Set(first_error ? [first_error.el] : []);
+  if (attachments.length) await files_put(provider, attachments);
+  const went = went_check(provider, box, before, old);
+  text_write(box, text);
+  const button = await button_find(provider, box, attachments.length > 0);
+  await press_until_sent(button, box, went);
   return reply_finish(provider, await reply_read(provider, before, limits, old));
 };
 
@@ -529,36 +549,47 @@ const all_best = (provider, kind, near) => {
   return best;
 };
 
-const site_read = async ({ which, wait, limits }, provider) => {
-  if (which === "all") {
-    const users = all_best(provider, "user");
-    const replies = all_best(provider, "reply", users.length || undefined).filter(
-      (e) => !users.some((u) => u.contains(e) || e.contains(u)),
-    );
-    if (!users.length && !replies.length)
-      throw fail("not_found", "No messages found on the page (copy the page report)");
-    const marks = [
-      ...users.map((el) => ({ el, you: true })),
-      ...replies.map((el) => ({ el, you: false })),
-    ];
-    marks.sort((a, b) =>
-      a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-    );
-    const turns = [];
-    for (const m of marks) {
-      if (m.you) turns.push({ message: text_get(m.el), reply: "", thinking: "" });
-      else {
-        if (!turns.length || turns[turns.length - 1].reply)
-          turns.push({ message: "", reply: "", thinking: "" });
-        Object.assign(turns[turns.length - 1], {
-          site_ref: site_ref_get(m.el),
-          reply: reply_format(provider, m.el),
-          thinking: thinking_format(provider, thinking_near(provider, m.el)),
-        });
-      }
+// Your messages and the replies, in page order (a reply never counted inside a message of yours).
+const marks_get = (provider) => {
+  const users = all_best(provider, "user");
+  const replies = all_best(provider, "reply", users.length || undefined).filter(
+    (e) => !users.some((u) => u.contains(e) || e.contains(u)),
+  );
+  const marks = [
+    ...users.map((el) => ({ el, you: true })),
+    ...replies.map((el) => ({ el, you: false })),
+  ];
+  return marks.sort((a, b) =>
+    a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+  );
+};
+
+// All of the page's messages as turns: each message of yours starts one, each reply fills the open
+// one (or starts one without a message).
+const turns_read = (provider) => {
+  const marks = marks_get(provider);
+  if (!marks.length)
+    throw fail("not_found", "No messages found on the page (copy the page report)");
+  const turns = [];
+  for (const m of marks) {
+    if (m.you) {
+      turns.push({ message: text_get(m.el), reply: "", thinking: "" });
+      continue;
     }
-    return turns;
+    if (!turns.length || turns[turns.length - 1].reply)
+      turns.push({ message: "", reply: "", thinking: "" });
+    Object.assign(turns[turns.length - 1], {
+      site_ref: site_ref_get(m.el),
+      reply: reply_format(provider, m.el),
+      thinking: thinking_format(provider, thinking_near(provider, m.el)),
+    });
   }
+  return turns;
+};
+
+// The page's messages: all of them, or the newest (waited for while it's written, when asked).
+const site_read = async ({ which, wait, limits }, provider) => {
+  if (which === "all") return turns_read(provider);
   if (wait) await reply_read(provider, {}, limits);
   const el = reply_last(provider);
   const users = all_find(selectors_get(provider, "user").join(",") || "x-none");
@@ -682,46 +713,60 @@ const site_chat_list = (data, provider) => {
     .map((a) => ({ url: a.href, name: text_get(a).split("\n")[0].slice(0, 120) || a.href }));
 };
 
+// One element's line in the outline: its tag, classes, a few attributes and up to 50 characters of
+// its own text.
+const outline_line = (el, depth) => {
+  const cls =
+    typeof el.className === "string" && el.className.trim()
+      ? "." + el.className.trim().split(/\s+/).join(".")
+      : "";
+  const attrs = ["id", "role", "aria-label", "aria-expanded", "data-testid"]
+    .filter((a) => el.getAttribute(a))
+    .map((a) => `[${a}=${el.getAttribute(a)}]`)
+    .join("");
+  const own = [...el.childNodes]
+    .filter((n) => n.nodeType === 3)
+    .map((n) => n.textContent.trim())
+    .join(" ")
+    .slice(0, 50);
+  return "  ".repeat(depth) + el.tagName.toLowerCase() + cls + attrs + (own ? `  "${own}"` : "");
+};
+
+// An element and what's inside it into the outline (at most 700 lines, 14 levels deep).
+const outline_walk = (lines, el, depth) => {
+  if (lines.length > 700 || depth > 14) return;
+  lines.push(outline_line(el, depth));
+  for (const c of el.children)
+    if (!/^(svg|script|style|path)$/i.test(c.tagName)) outline_walk(lines, c, depth + 1);
+};
+
+// An element's ancestor `up` levels above it (never the body).
+const around = (el, up) => {
+  for (let i = 0; i < up && el.parentElement && el.parentElement !== document.body; i += 1)
+    el = el.parentElement;
+  return el;
+};
+
+// Open panels and thinking shown elsewhere (the outermost four).
+const panels_find = () => {
+  const panels = all_find(
+    "[role=dialog], [class*='drawer' i], [class*='panel' i], [class*='modal' i], [class*='think' i]",
+  ).filter((el) => visible(el) && text_get(el).length > 20);
+  return panels.filter((el) => !panels.some((o) => o !== el && o.contains(el))).slice(0, 4);
+};
+
 // An outline of the page around the newest reply, the chat box and open panels: tags, classes and
 // a few attributes, at most 50 characters of text each (UC46).
 const site_report_build = (data, provider) => {
   if (PP.stages.report_build) return PP.stages.report_build(provider);
-  const lines = [];
-  const walk = (el, depth) => {
-    if (lines.length > 700 || depth > 14) return;
-    const cls =
-      typeof el.className === "string" && el.className.trim()
-        ? "." + el.className.trim().split(/\s+/).join(".")
-        : "";
-    const attrs = ["id", "role", "aria-label", "aria-expanded", "data-testid"]
-      .filter((a) => el.getAttribute(a))
-      .map((a) => `[${a}=${el.getAttribute(a)}]`)
-      .join("");
-    const own = [...el.childNodes]
-      .filter((n) => n.nodeType === 3)
-      .map((n) => n.textContent.trim())
-      .join(" ")
-      .slice(0, 50);
-    lines.push(
-      "  ".repeat(depth) + el.tagName.toLowerCase() + cls + attrs + (own ? `  "${own}"` : ""),
-    );
-    for (const c of el.children)
-      if (!/^(svg|script|style|path)$/i.test(c.tagName)) walk(c, depth + 1);
-  };
-  const around = (el, up) => {
-    for (let i = 0; i < up && el.parentElement && el.parentElement !== document.body; i += 1)
-      el = el.parentElement;
-    return el;
-  };
-  const reply = reply_last(provider);
-  lines.push("== around the newest reply ==");
-  walk(around(reply || document.body, 4), 0);
+  const lines = ["== around the newest reply =="];
+  outline_walk(lines, around(reply_last(provider) || document.body, 4), 0);
   // While a reply is on its way the newest reply found may be the one before; what follows your
   // newest message is where the new thinking and reply are.
   const yours = all_find(selectors_get(provider, "user").join(",") || "x-none").pop();
   if (yours) {
     lines.push("", "== around your newest message (a reply on its way is here) ==");
-    walk(around(yours, 9), 0); // the whole message, with its own buttons (edit, versions)
+    outline_walk(lines, around(yours, 9), 0); // the whole message, with its own buttons
   }
   const box = element_find(selectors_get(provider, "input"));
   lines.push(
@@ -730,15 +775,10 @@ const site_report_build = (data, provider) => {
       ? "== around the message box =="
       : "== message box: not found with the provider's input selectors ==",
   );
-  if (box) walk(around(box, 5), 0);
-  const panels = all_find(
-    "[role=dialog], [class*='drawer' i], [class*='panel' i], [class*='modal' i], [class*='think' i]",
-  ).filter((el) => visible(el) && text_get(el).length > 20);
+  if (box) outline_walk(lines, around(box, 5), 0);
+  const panels = panels_find();
   if (panels.length) lines.push("", "== open panels and thinking elsewhere ==");
-  panels
-    .filter((el) => !panels.some((o) => o !== el && o.contains(el)))
-    .slice(0, 4)
-    .forEach((el) => walk(el, 0));
+  for (const el of panels) outline_walk(lines, el, 0);
   return { url: location.href, report: lines.join("\n") };
 };
 
