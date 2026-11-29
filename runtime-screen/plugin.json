@@ -1,7 +1,7 @@
 {
   "id": "runtime-screen",
   "name": "Screen",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "The app's screen: the chat, the chats list, the site view's bar, Find, every sheet, help mode and the guides, drawn from the State with Preact. Optional: the chat and the Chats drawer drawn by Iske (Settings › Look, preview, not tested).",
   "tags": ["runtime", "ui"],
   "pp": 1,

@@ -4,14 +4,14 @@
     {
       "id": "base64",
       "name": "Base64",
-      "version": "3.1.1",
+      "version": "3.1.2",
       "description": "Asks the AI to answer in base64 (and encodes your message), then decodes the reply; small mistakes in the base64 are repaired unless set to strict. \"Decode base64\" is under every reply, even when it's off.",
       "tags": [],
       "min_app": "1.0.0",
       "path": "base64",
       "built_in": true,
       "hashes": {
-        "plugin.json": "1f2b14987146d0b39980ce83189fb2402655f8aa0a06e86b8c5d7625e144e8dd",
+        "plugin.json": "ac270efa2f32b7d0e726c89c589489d3effa4b477dc4f004f1f6d7d89fb8b5bd",
         "base64.js": "ec254d4c29cb1e6280034402e00405543c467ba425aca42b97687d5eb1704e15"
       }
     },
@@ -51,22 +51,22 @@
     {
       "id": "memory",
       "name": "Memory",
-      "version": "4.0.2",
+      "version": "4.0.3",
       "description": "Puts your pinned facts and the earlier chat in front of every message, so a fresh site chat has the context. Below the maximum everything goes in full; above it, recent messages stay word for word and older ones go in as summaries, coarser the older they are. Summaries are made once, in the background, and show at the end of the chat file, where you can correct them.",
       "tags": [],
       "min_app": "1.0.0",
       "path": "memory",
       "built_in": true,
       "hashes": {
-        "plugin.json": "1bdf2be10a46336a3ca5417473bd0f0d240b5242eec2e6f0e02905ac13e51cd2",
-        "memory.js": "0d9abdf279ff4408e1e124c1ca5616ca2c28cc81ab1191afe1e6c89798ef602d",
+        "plugin.json": "d3386381c0e1d36fee9dbd0052d5cc446d89271c2f1dc1677114c33e1f7522ef",
+        "memory.js": "af0d5b70fdad758e8156d40b63a5ffb0add1c45cf1672f7db5785c2be41b9149",
         "GUIDE.md": "e5e9f61783775ca2245d4238638f91366d7bdd7ff542f097b4800c4d379cab92"
       }
     },
     {
       "id": "old-app-import",
       "name": "Old app import",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "description": "Once, on the first start: marks the old app's folders with .nomedia, backs each up whole (git history included) into a zip, then brings in its chats, Memory's summaries, profiles, prompt library and settings. The old folders are never changed otherwise; Settings › Chats and Storage deletes them when you ask. Remove this plugin once you're done.",
       "tags": [
         "passive"
@@ -75,14 +75,14 @@
       "path": "old-app-import",
       "built_in": true,
       "hashes": {
-        "plugin.json": "ab8de11082ec412fcfa1917818b4cc3de5f57fc83db2772e6abd8e4445f91992",
-        "import.js": "e7af2c8fb64774a7f6d3e62a079227d82f7429ba4cf361adc2728dc962b37ab4"
+        "plugin.json": "61767a6ee7388ff6609e4892b16247110a9b91d82ef012bb0236f1761256d64e",
+        "import.js": "a9103f0b00346001bef74b1b16b6cf4b74a5570e6b0743c7f2a5c38db4439158"
       }
     },
     {
       "id": "openai",
       "name": "OpenAI-style API",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "description": "Any service with an OpenAI-style chat API (OpenAI, OpenRouter, DeepSeek's API, a local server): its address, a credential for its host, and a model.",
       "tags": [
         "provider",
@@ -92,7 +92,7 @@
       "path": "openai",
       "built_in": true,
       "hashes": {
-        "plugin.json": "3e5999f9c3cc05d63f09e80cf718bb113af2c84e2dcf65a00f58ed78ec2f5287",
+        "plugin.json": "cde6c0057d43a20ee52cb96a1fb33f784472eb8d7ee4d47bd7b7fbe93656e5e1",
         "api.js": "79993dbab4cafae7dc17ed31a30a2dfe5a95fff4bf71512cd070533bd11f330c"
       }
     },
@@ -115,7 +115,7 @@
     {
       "id": "qwen-chat",
       "name": "Qwen Chat",
-      "version": "3.5.1",
+      "version": "3.5.2",
       "description": "The Qwen web chat (chat.qwen.ai) with your own login (guests get \"no permission\"); Thinking and Search options.",
       "tags": [
         "provider",
@@ -125,14 +125,14 @@
       "path": "qwen-chat",
       "built_in": true,
       "hashes": {
-        "plugin.json": "4bf332270f8576549a5ca7c33c70a36f5df5112ab9f5781904024b3cd5514b10",
+        "plugin.json": "0b75c43d6448f312e5a45cd152f57022ed53815a058302c5a35689fef0ca3d98",
         "site.js": "a2ddb16dd80ec57932e5610f535294f608fea20479101fed4e18316a0b337c30"
       }
     },
     {
       "id": "runtime-chats",
       "name": "Chats",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Chats: the readable chat file both ways, tags and counting tags, the search over every chat, folders and their order, site chats, attachments, and the chats folder.",
       "tags": [
         "runtime"
@@ -141,15 +141,15 @@
       "path": "runtime-chats",
       "built_in": true,
       "hashes": {
-        "plugin.json": "3030e85ef6a64c5cdffb162d2940c077e5cee46ab80cae38113f323c49963e96",
-        "text.js": "eb01e3fcff093d6ad4119d5e22249fe0214788a9c1a4cf661ed2dff9d2d77d8d",
-        "chats.js": "959f49ac32915440712043137e3281e63d36bc562e89d81b0e0c1c1bc0b833a2"
+        "plugin.json": "a1a483c3278e13e836b48a6e2a92f519d4b533014351f4d504d958333f3cc9d1",
+        "text.js": "e789de62718c411636d4dcc9f5133151d94331330d70493d05b55751856f924e",
+        "chats.js": "41765b25c3aa3a6c7529612c2b8944221fd377576482ec20b77af4f3eb4fd451"
       }
     },
     {
       "id": "runtime-plugins",
       "name": "Plugins",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, and copying a built-in plugin to change it.",
       "tags": [
         "runtime"
@@ -158,15 +158,15 @@
       "path": "runtime-plugins",
       "built_in": true,
       "hashes": {
-        "plugin.json": "7e8a563947393ef8f39616613f4a41727141651e3dc8711daddd6ea800fb12bc",
+        "plugin.json": "2972790d189c3d504d8f9b2bde982dd9f1805ccfd18b26a3bb1c819864569327",
         "vendor/fflate.js": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83",
-        "plugins.js": "41c8c7654d4fa0821853a413876f7cff0a9431448c3407a7cc7dc0ff16593e99"
+        "plugins.js": "fbf42465d55a7ae10379e6d324150034c72c5f8583235f5541e9732fc529f3c3"
       }
     },
     {
       "id": "runtime-profiles",
       "name": "Profiles",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Profiles: building the message from a profile's blocks, the preview, profiles made from templates (the shipped ones and yours), and the model list.",
       "tags": [
         "runtime"
@@ -175,8 +175,8 @@
       "path": "runtime-profiles",
       "built_in": true,
       "hashes": {
-        "plugin.json": "0e6275a6bf348e83a0a717c0a0e71c95c552cb9c6a15fdee5990e5a571754c65",
-        "profiles.js": "4c88185836c370de2828fe2e916fc8c7f071438aed44eb23dbb248b19e1dd891",
+        "plugin.json": "8482edaa165535d7672d1c2b9b9eb9497a5de86d5a1862bba564079bb380c09c",
+        "profiles.js": "b29c64257b95289ec9666969713704169cc6e50474a23bcf2fd0ae1dd46e44cb",
         "templates.json": "859a8257bf552b8a723ec65e239551363acbc3f7fb02d77a94d23e0f875fa0a8",
         "templates/editor.md": "fc44296694be8d43a7db844deb8c299b22bdc9ab8649b9cf4e59ad40e66290c7",
         "templates/development.md": "eeb8433318d9c753d42280b8cc53321ebfbd397110d1493c34981fc2734c73b3",
@@ -191,7 +191,7 @@
     {
       "id": "runtime-records",
       "name": "Records and settings",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "The app's records: the generic record operations over every collection, the value that applies (linked or own), and saving each collection where its schema says.",
       "tags": [
         "runtime"
@@ -200,16 +200,16 @@
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
-        "plugin.json": "68a3a8e274683a03d80db8cc266aba2429cf3d9e1de64cacf729bcfd44eb567e",
-        "records.js": "6c2572413f40ddda814b8a44869eb91b1b4a1235230c8e2ce8f8817f300dfe37",
-        "export.js": "c60ff615000a275d3fc89457e084886c09d602be26aa1ad044ef410309b9f3ce",
+        "plugin.json": "4948f25481e01b6dd6b871c706bef7c2802f645611983fcbad025397636c72cb",
+        "records.js": "e14215777873290aea5a4771f29adee3797c41c48019ea4787ae2fe94f5ed104",
+        "export.js": "b8020b12f7239ab745c48ddb34a26d2381644d4741188bb186195b39286e12ff",
         "schemas.json": "63fe49983ba036b3a49eca7de0f8df32103b4b3b45afd2afcfa7cdde4f03cece"
       }
     },
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "The app's screen: the chat, the chats list, the site view's bar, Find, every sheet, help mode and the guides, drawn from the State with Preact. Optional: the chat and the Chats drawer drawn by Iske (Settings › Look, preview, not tested).",
       "tags": [
         "runtime",
@@ -219,7 +219,7 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "5bc2cafa32beed9f33fa1b519e7cc360f9b32eee5a205f730f1b0872328ff6a1",
+        "plugin.json": "fda2166c4c691626280aa7514381038270e5b571bc9cf7d9e0600e4fa947edbd",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/htm.js": "7a31776e04bd4afde0d4308177d26f377716fcf7e4bd70be590746d6aa594f08",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
@@ -228,22 +228,22 @@
         "screen.css": "1ccc7487aa92bcd1ae22db53ef64565989598035bdec9105aa694901c69f996a",
         "icons.json": "53dc2b5bab1b94f18db0973921713292b9243dfee62822a78c2832b1fb7706c2",
         "view.js": "0cd5fc1ba91065c45d8cf1d7839473c0f994b1eef78a247d96e6e4f8c67421c2",
-        "commands.js": "d0115bb64437630b13a02359ccdab747603259cad384f990d1f8d38b160e11ea",
+        "commands.js": "84098371b338f27f5a799546402cdc3561ef072664fec085d2c979f09de8bd84",
         "chat.js": "b1fbfc143c7c8adaa02cdb9d7a9244c6b0bd04e8b885121b4a31937346d93711",
-        "lists.js": "27ae0fb6b9e8045d88e6a84ee3e3343020bd01b375a3cba24ac378988d4b6163",
+        "lists.js": "6b2f2f9724c6b19fb7a106b72374429fc1356b0a800cf7b42cd145c77382742a",
         "actions.js": "5c53c73dc8f6b48777cb46afeabb01d5ac821d7e76de4812f5c1abd06ba32ebb",
         "iske-screen.layout": "1320b261f75b89cebd68b7272df093695fbdfe956b600a7614daedc73294c77e",
         "iske-screen.style": "a83d1864f3ab1fe5cf88e810c42c8cc09dbf452303d13f9fb3f1e92fbe1f6796",
         "iske-screen.js": "c7d37f6e2641feaa2ae90d4a8116faa1c7fed39018273f0fdeec12a63557cf85",
         "iske-mount.js": "d19575d29b4155a1d1a71bfe519184a434e1218d16a6196456a28f5c617c7e35",
         "sheets.js": "aaa4de299401fae2a976b833f8f4fcee238b174d84fee186e6cf8b3b15d761b7",
-        "screen.js": "aa1d50f5cee61f6b11bfc81ee75079341edd4d6930b6c500a9e05730f2b5a275"
+        "screen.js": "5c96b490c4d44cb7e6e48c95da3b857153ea447ef0ea81cce3f0eb16bfb72bd2"
       }
     },
     {
       "id": "runtime-send",
       "name": "Sending",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Sending: the queue of each chat, the page pool, one sequence for every send (your messages, side requests, other apps' jobs), stopping, and failed sends.",
       "tags": [
         "runtime"
@@ -252,14 +252,14 @@
       "path": "runtime-send",
       "built_in": true,
       "hashes": {
-        "plugin.json": "e27ac4b32ba94443ac17ee1378d7e44e30ebc897c7a7169b0f0d81aae6c083d3",
-        "send.js": "7926baebc5500e6623c4ceb538ed08acc8c6df246d8a7fff0724344c40f7da26"
+        "plugin.json": "7f66fbe0d42e48767f7da9271c762c6e2b34a027cc3c137d915b4e494dac9ef4",
+        "send.js": "3de84c756722bfd4fc6ae9795336b63814d8f43f69332eacd973ffa024e0b9f6"
       }
     },
     {
       "id": "runtime-site",
       "name": "Using a site",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "The default way of using an AI website: type, send, wait for the reply, read it as Markdown, the model and options, the site's chats, the page report. Providers replace single stages.",
       "tags": [
         "runtime"
@@ -268,16 +268,16 @@
       "path": "runtime-site",
       "built_in": true,
       "hashes": {
-        "plugin.json": "2550813c4080414d1fb7ccc4d763e7c1808f080a302d700787a33b83ef3f20de",
+        "plugin.json": "8a458c56deecfaf412f4179f29320308e9f8fca5ee9a55287348dd184b22d147",
         "vendor/turndown.js": "ead805af2012a8434b58f1dab07b452370a7dcd3e9665ff64fc1d61dd2e38e9a",
         "vendor/turndown-plugin-gfm.js": "cf744cc1b7580f06d64ce236a4ff2630a53d389eccf2133a09d71ca443511912",
-        "routine.js": "3cb1832a74d3d16a397d83518994c3d71ee438891003b5ba49c2eb4a1d305b96"
+        "routine.js": "0fe2cda96ba93d332281cefea3c92c9d486bb82e0ab90b16882803abe63bb8f2"
       }
     },
     {
       "id": "runtime-storage",
       "name": "Storage",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Storage: outside changes answered in one dialog, the local API's token, connections, the storage check, and the first things after the app starts.",
       "tags": [
         "runtime"
@@ -286,21 +286,21 @@
       "path": "runtime-storage",
       "built_in": true,
       "hashes": {
-        "plugin.json": "0754146b9323fc55cee9eed5bde01d45fdbb41a24521e439862a13c60f2e2920",
-        "storage.js": "2885ed62c09829f444d7e6e40a3c38fa81995e05329fda8ea260b2d18a294443"
+        "plugin.json": "4f39d425b041af2a9a806947da1d450afddea0aa371c21df723980f0a3eee5bc",
+        "storage.js": "5c97d50e6076865485d5500fd638a91f4ea292e04a3bce7907dc2441b56c29a5"
       }
     },
     {
       "id": "sub-chats",
       "name": "Sub-chats",
-      "version": "4.0.0",
+      "version": "4.0.1",
       "description": "One chat across several site chats: start a fresh site chat (on any provider) when one gets long, go back to an earlier one, or branch from a reply. The chat file stays one, with a divider where each sub-chat starts.",
       "tags": [],
       "min_app": "1.0.0",
       "path": "sub-chats",
       "built_in": true,
       "hashes": {
-        "plugin.json": "2e57e0bec9431970bfa24044de63eeb3258259e7a8528e2769eda7f4f6ad375e",
+        "plugin.json": "42bd664afac607503d1848a0d4820fafaebf2506649680f2c401142ce87c566d",
         "sub-chats.js": "34f272500d501320936ffec6ba59de9ee1b8d1c37446302f0b7dedc9e701f163",
         "GUIDE.md": "6536f24cf0936a54bb8c38229e70086e5b4d49fb458b4aa2d9c77e4af55dc77a"
       }
