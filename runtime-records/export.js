@@ -45,6 +45,38 @@ const name_free = (names, name) => {
   return `${name} (${n})`;
 };
 
+// One profile from a file, with new ids: its blocks (linked to the new prompt ids), its groups,
+// and which new id each of its blocks got (`block_ids`, by their ids in the file).
+const profile_copy = (data, profile, id, prompt_ids) => {
+  const block_ids = {};
+  const mine = (x) => x.profile === profile.id;
+  const group_ids = new Map((data.groups || []).filter(mine).map((g) => [g.id, PP.id_create()]));
+  const blocks = (data.blocks || []).filter(mine).map((x) => {
+    block_ids[x.id] = PP.id_create();
+    const link = x.link ? prompt_ids.get(x.link) || x.link : undefined;
+    return { ...x, id: block_ids[x.id], profile: id, group: group_ids.get(x.group) || "", link };
+  });
+  const groups = (data.groups || [])
+    .filter(mine)
+    .map((g) => ({ ...g, id: group_ids.get(g.id), profile: id }));
+  return { blocks, groups, block_ids };
+};
+
+// The config with one copied profile in: beside one of the same name (renamed, "both"), or in its
+// place ("replace").
+const profile_put = (config, profile, copy, clash) => {
+  const same = config.profiles.find((p) => p.name === profile.name);
+  const names = config.profiles.map((p) => p.name);
+  const name = same && clash === "both" ? name_free(names, profile.name) : profile.name;
+  const gone = same && clash === "replace" ? same.id : null;
+  return {
+    ...config,
+    profiles: [...config.profiles.filter((p) => p.id !== gone), { ...profile, name }],
+    blocks: [...config.blocks.filter((x) => x.profile !== gone), ...copy.blocks],
+    groups: [...config.groups.filter((g) => g.profile !== gone), ...copy.groups],
+  };
+};
+
 // Profiles: each with new ids (its blocks' links pointing at the prompts brought with it). `ids`
 // says which new id each profile and block got, by their ids in the file.
 const profiles_add = (state, data, clash) => {
@@ -53,50 +85,17 @@ const profiles_add = (state, data, clash) => {
   let config = state.config;
   for (const profile of data.profiles || []) {
     const id = PP.id_create();
+    const copy = profile_copy(data, profile, id, prompt_ids);
     ids.profiles[profile.id] = id;
-    ids.blocks[profile.id] = {};
-    const same = config.profiles.find((p) => p.name === profile.name);
-    const name =
-      same && clash === "both"
-        ? name_free(
-            config.profiles.map((p) => p.name),
-            profile.name,
-          )
-        : profile.name;
-    const group_ids = new Map(
-      (data.groups || [])
-        .filter((g) => g.profile === profile.id)
-        .map((g) => [g.id, PP.id_create()]),
-    );
-    const blocks = (data.blocks || [])
-      .filter((b) => b.profile === profile.id)
-      .map((b) => ({
-        ...b,
-        id: (ids.blocks[profile.id][b.id] = PP.id_create()),
-        profile: id,
-        group: group_ids.get(b.group) || "",
-        link: b.link ? prompt_ids.get(b.link) || b.link : undefined,
-      }));
-    const groups = (data.groups || [])
-      .filter((g) => g.profile === profile.id)
-      .map((g) => ({ ...g, id: group_ids.get(g.id), profile: id }));
-    const gone = same && clash === "replace" ? same.id : null;
-    config = {
-      ...config,
-      profiles: [...config.profiles.filter((p) => p.id !== gone), { ...profile, id, name }],
-      blocks: [...config.blocks.filter((b) => b.profile !== gone), ...blocks],
-      groups: [...config.groups.filter((g) => g.profile !== gone), ...groups],
-    };
+    ids.blocks[profile.id] = copy.block_ids;
+    config = profile_put(config, { ...profile, id }, copy, clash);
   }
   const prompts = [
     ...state.prompts,
     ...(data.prompts || []).map((p) => ({ ...p, id: prompt_ids.get(p.id) })),
   ];
-  return {
-    state: { ...state, config, prompts },
-    targets: [{ file: "config" }, { file: "prompts" }],
-    ids,
-  };
+  const targets = [{ file: "config" }, { file: "prompts" }];
+  return { state: { ...state, config, prompts }, targets, ids };
 };
 
 // A Markdown or text file is one prompt (its first "# " line its name); a library file is many.
