@@ -37,7 +37,7 @@ const details_format = (summary, body) =>
   [`<details><summary>${summary}</summary>`, "", body, "", "</details>"].join("\n");
 
 // The chat file's front matter, title and source line.
-const head_lines = (chat, info) => {
+const chat_head_format = (chat, info) => {
   const source = [
     chat.site_url
       ? `Source: [${info.provider || "AI chat"}](${chat.site_url})`
@@ -67,7 +67,7 @@ const head_lines = (chat, info) => {
 
 // One turn's lines: its heading and time, tags, your message, the thinking, the reply, and what
 // was sent and came back.
-const turn_lines = (turn, i, info) => {
+const turn_text_format = (turn, i, info) => {
   const out = [
     `<!-- pp:turn ${turn.id} -->`,
     `## ${i + 1} · ${time_format(turn.at, info.offset_min)}`,
@@ -88,13 +88,13 @@ const turn_lines = (turn, i, info) => {
 // info: { provider, model, profile, offset_min } as names for people to read.
 // sections: [{ plugin, title, text }] from the plugins' `chat_section_format` hook.
 const chat_format = (chat, info = {}, sections = []) => {
-  const turns = (chat.turns || []).flatMap((turn, i) => turn_lines(turn, i, info));
+  const turns = (chat.turns || []).flatMap((turn, i) => turn_text_format(turn, i, info));
   const tail = sections.flatMap((section) => [
     `<!-- pp:section ${section.plugin} -->`,
     details_format(section.title, section.text),
     "",
   ]);
-  return [...head_lines(chat, info), ...turns, ...tail].join("\n");
+  return [...chat_head_format(chat, info), ...turns, ...tail].join("\n");
 };
 
 const heading_drop = (text) => text.replace(/^\s*###[^\n]*\n/, "").trim();

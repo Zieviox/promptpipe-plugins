@@ -232,7 +232,7 @@ const OUTBOX_KEEP = [
   "error",
   "force",
 ];
-const outbox_data = (state) => ({
+const outbox_build = (state) => ({
   sends: state.sends
     .filter((x) => x.chat && !x.job)
     .map((x) => Object.fromEntries(OUTBOX_KEEP.filter((k) => k in x).map((k) => [k, x[k]]))),
@@ -248,7 +248,7 @@ const writes_build = async (state, target) => {
   if (target.file === "log")
     return [{ root: "app", path: "log.json", data: state.log || { entries: [], seen_at: "" } }];
   if (target.file === "outbox")
-    return [{ root: "app", path: "outbox.json", data: outbox_data(state) }];
+    return [{ root: "app", path: "outbox.json", data: outbox_build(state) }];
   if (target.file === "chat_data") {
     const item = state.chat_data.find((d) => d.id === target.id);
     const path = `.promptpipe/chats/${item.chat}/${item.plugin}.json`;
@@ -268,7 +268,7 @@ const revision_known_set = (key, revision) =>
 
 // The revision a write expects: the State's, or the one in `state` while that State is still
 // being loaded (the first save at start runs before the loaded State is set).
-const revision_expected = (state, key) => {
+const revision_expected_get = (state, key) => {
   const now = PP.state_get().revisions || {};
   return key in now ? now[key] : (state.revisions || {})[key];
 };
@@ -294,7 +294,7 @@ const store_save = async (state, targets) => {
       seen.add(key);
       const data = typeof w.data === "string" ? w.data : JSON.stringify(w.data, null, 2) + "\n";
       await write_queued(key, async () => {
-        const expected = revision_expected(state, key);
+        const expected = revision_expected_get(state, key);
         const r = await PP.call_send("file_write", { ...w, data, expected });
         if (r.outside_change) {
           changes.push({ ...r.outside_change, root: w.root, target });
@@ -323,7 +323,7 @@ const repo_commit = async (paths, message) => {
 // ---------- the log (effects) ----------
 
 // One place for all logs (Settings › Advanced › Logs, and Find): every notice shown, failed
-// sends, site page problems, history errors, imports' reports, errors a step went on without; each
+// sends, site page problems, history errors, imports' reports, errors an action went on without; each
 // with its time, type and the details. Kept in the app's log.json (the newest 500), so a missed one
 // can be read later.
 const LOG_MAX = 500;
@@ -344,10 +344,10 @@ const log_add = (type, text, detail) => {
   if (detail) entry.detail = String(detail);
   log_set((log) => ({ ...log, entries: [...log.entries, entry].slice(-LOG_MAX) }));
 };
-const log_seen = () => log_set((log) => ({ ...log, seen_at: PP.time_get() }));
+const log_seen_set = () => log_set((log) => ({ ...log, seen_at: PP.time_get() }));
 const log_clear = () => log_set(() => ({ entries: [], seen_at: PP.time_get() }));
 
-// For a step that goes on without what failed (`fallback` in its place): the error is logged with
+// For an action that goes on without what failed (`fallback` in its place): the error is logged with
 // what was being done.
 const error_log =
   (what, fallback = null) =>
@@ -377,19 +377,19 @@ const path_put = (s, path, value) =>
     : { ...s, [path[0]]: path_put(s[path[0]] || {}, path.slice(1), value) };
 
 // The fields that differ between two versions of a record.
-const keys_changed = (x, y) =>
+const changed_keys_get = (x, y) =>
   [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(
     (k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
   );
 
 // A list's records added, removed, or changed (with which fields), and where each was.
-const list_changes = (path, a, b) => {
+const record_changes_get = (path, a, b) => {
   const out = [];
   for (const id of new Set([...a.map((r) => r.id), ...b.map((r) => r.id)])) {
     const x = a.find((r) => r.id === id);
     const y = b.find((r) => r.id === id);
     if (x === y) continue;
-    const keys = x && y ? keys_changed(x, y) : null;
+    const keys = x && y ? changed_keys_get(x, y) : null;
     if (keys && !keys.length) continue;
     const index = a.indexOf(x);
     out.push({ path, id, before: x, after: y, keys, index, index_after: b.indexOf(y) });
@@ -398,7 +398,7 @@ const list_changes = (path, a, b) => {
 };
 
 // A map's keys whose value changed.
-const map_changes = (path, a, b) =>
+const map_changes_get = (path, a, b) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter((key) => JSON.stringify(a[key]) !== JSON.stringify(b[key]))
     .map((key) => ({ path, key, before: a[key], after: b[key] }));
@@ -409,7 +409,10 @@ const changes_get = (before, after) => {
   const side = (path, empty) => [path_at(before, path) || empty, path_at(after, path) || empty];
   const lists = LISTS.map((path) => [path, ...side(path, [])]).filter(([, a, b]) => a !== b);
   const maps = MAPS.map((path) => [path, ...side(path, {})]).filter(([, a, b]) => a !== b);
-  return [...lists.flatMap((l) => list_changes(...l)), ...maps.flatMap((m) => map_changes(...m))];
+  return [
+    ...lists.flatMap((l) => record_changes_get(...l)),
+    ...maps.flatMap((m) => map_changes_get(...m)),
+  ];
 };
 
 // The State with one side of the changes put back ("before" undoes, "after" redoes).
@@ -557,7 +560,7 @@ PP.plugin_set({
     record_validate,
     revision_known_set,
     log_add,
-    log_seen,
+    log_seen_set,
     log_clear,
     error_log,
     record_list,

@@ -167,7 +167,7 @@ const thinking_pick = (provider, before = {}) => {
 
 // What the page shows of the reply now: the newest reply text that's new since `before`, how many
 // replies show, whether Stop shows, and the thinking (with where it was found).
-const reply_observe = (provider, before) => {
+const page_reply_get = (provider, before) => {
   let now = "";
   let shown = 0;
   for (const s of selectors_get(provider, "reply")) {
@@ -202,20 +202,20 @@ const watch_start = (provider, limits, t) => ({
   shape: "",
   sent: 0,
 });
-const watch_over = (w, t) =>
+const watch_done_get = (w, t) =>
   (w.total && t - w.start >= w.total) || (w.idle && t - w.active >= w.idle);
-const watch_result = (w) => ({
+const watch_reply_build = (w) => ({
   reply: w.text,
   thinking: w.thinking,
   diagnostics: { log: w.log.slice(-30), sent: w.sent },
 });
-const watch_progress = (w, data) => {
+const progress_send = (w, data) => {
   w.sent += 1;
   PP.event_send("reply_changed", data);
 };
 
 // The numbers-only log: a line each time the reply's shape changes (never any text).
-const shape_note = (w, o, t) => {
+const shape_log_add = (w, o, t) => {
   const view = { view_width: innerWidth, view_height: innerHeight, hidden: document.hidden };
   const shape = [o.busy, o.now.length, o.th.length, o.shown, ...Object.values(view)].join();
   if (shape === w.shape) return;
@@ -234,8 +234,8 @@ const shape_note = (w, o, t) => {
 // One look at the page taken into the watch: new text, new thinking, or Stop showing is activity,
 // and progress goes to the app. Answers "done" (it held still with no Stop for the settle time),
 // "stuck" (Stop over an unchanged reply for the stuck time) or null to keep watching.
-const watch_step = (w, o, t) => {
-  shape_note(w, o, t);
+const watch_apply = (w, o, t) => {
+  shape_log_add(w, o, t);
   const moved = o.th !== w.thinking || o.now !== w.text;
   if (o.busy || moved) w.active = t;
   if (moved) w.changed = t;
@@ -247,35 +247,36 @@ const watch_step = (w, o, t) => {
   const writing = `writing… ${o.now.length} chars`;
   if (thought && o.now === w.text) {
     const progress = o.now ? writing : `thinking… ${o.th.length} chars`;
-    watch_progress(w, { progress, thinking: o.th, ...(o.now && { reply: o.now }) });
+    progress_send(w, { progress, thinking: o.th, ...(o.now && { reply: o.now }) });
   }
   if (o.now && o.now === w.text && !o.busy && !thought)
     return t - w.stable > w.settle ? "done" : null;
-  if (o.now !== w.text)
-    watch_progress(w, { progress: writing, thinking: w.thinking, reply: o.now });
+  if (o.now !== w.text) progress_send(w, { progress: writing, thinking: w.thinking, reply: o.now });
   w.text = o.now;
   w.stable = t;
   return null;
 };
 
 // The watch ended without a finished reply: what came so far, or why nothing did.
-const watch_end = (w, t) => {
-  if (w.text) return watch_result(w);
+const watch_stop = (w, t) => {
+  if (w.text) return watch_reply_build(w);
   const timed_out = w.total && t - w.start >= w.total;
   const minutes = (timed_out ? w.total : w.idle) / 60000;
   const why = timed_out
     ? `No finished reply after ${minutes} min (your limit in Settings)`
     : `No activity on the page for ${minutes} min (your limit in Settings, or check the provider's reply selectors)`;
-  throw Object.assign(fail("deadline_exceeded", why), { diagnostics: watch_result(w).diagnostics });
+  throw Object.assign(fail("deadline_exceeded", why), {
+    diagnostics: watch_reply_build(w).diagnostics,
+  });
 };
 
 // Watch the reply until it's finished, stuck, cancelled or out of time. Progress goes to the app
 // as `reply_changed`; a numbers-only log of the last changes is kept (never any text).
 const reply_read = async (provider, before, limits = {}, old = null) => {
   const w = watch_start(provider, limits, Date.now());
-  while (!watch_over(w, Date.now())) {
+  while (!watch_done_get(w, Date.now())) {
     if (PP.cancelled()) {
-      if (w.text) return watch_result(w);
+      if (w.text) return watch_reply_build(w);
       throw fail(
         "cancelled",
         "Stopped waiting before any reply came (if the site answers anyway, add the page's newest reply)",
@@ -284,11 +285,11 @@ const reply_read = async (provider, before, limits = {}, old = null) => {
     await PP.pause(250);
     const error = error_find(provider, old);
     if (error) throw fail("permission_denied", error.text);
-    const step = watch_step(w, reply_observe(provider, before), Date.now());
-    if (step === "done") return watch_result(w);
-    if (step === "stuck") break;
+    const seen = watch_apply(w, page_reply_get(provider, before), Date.now());
+    if (seen === "done") return watch_reply_build(w);
+    if (seen === "stuck") break;
   }
-  return watch_end(w, Date.now());
+  return watch_stop(w, Date.now());
 };
 
 // ---------- sending ----------
@@ -377,8 +378,8 @@ const button_find = async (provider, box, waiting) => {
   return button || (await wait_for(() => send_near(box), 2500));
 };
 
-const box_text = (box) => (box.isContentEditable ? box.innerText : box.value || "").trim();
-const users_count = (provider) =>
+const box_text_get = (box) => (box.isContentEditable ? box.innerText : box.value || "").trim();
+const users_count_get = (provider) =>
   all_find(selectors_get(provider, "user").join(",") || "x-none").length;
 
 // The button clicked, or Enter pressed in the box the way a keyboard does.
@@ -392,8 +393,8 @@ const press = (button, box) => {
 
 // Whether it went: a new reply or a new message of yours, the box gone or empty, a new address, or
 // Stop. An error the site shows (one not there before) fails the send.
-const went_check = (provider, box, before, old) => {
-  const users_before = users_count(provider);
+const sent_get_build = (provider, box, before, old) => {
+  const users_before = users_count_get(provider);
   const url = location.href;
   return () => {
     const error = error_find(provider, old);
@@ -401,18 +402,18 @@ const went_check = (provider, box, before, old) => {
     const grew = Object.entries(snapshot_take(provider)).some(
       ([s, now]) => now.count > (before[s] || { count: 0 }).count,
     );
-    if (grew || users_count(provider) > users_before || !box.isConnected) return true;
+    if (grew || users_count_get(provider) > users_before || !box.isConnected) return true;
     return (
-      location.href !== url || !box_text(box) || !!element_find(selectors_get(provider, "stop"))
+      location.href !== url || !box_text_get(box) || !!element_find(selectors_get(provider, "stop"))
     );
   };
 };
 
 // Pressed, and pressed once more when nothing went after 5 s and the text is still in the box.
-const press_until_sent = async (button, box, went) => {
+const press_send = async (button, box, went) => {
   press(button, box);
   if (await wait_for(() => went() || null, 5000)) return;
-  if (box.isConnected && box_text(box)) press(button, box);
+  if (box.isConnected && box_text_get(box)) press(button, box);
   if (await wait_for(() => went() || null, 10000)) return;
   throw fail(
     "not_found",
@@ -428,10 +429,10 @@ const site_send = async ({ text, limits, attachments = [] }, provider) => {
   if (first_error && !first_error.el) throw fail("failed_precondition", first_error.text);
   const old = new Set(first_error ? [first_error.el] : []);
   if (attachments.length) await files_put(provider, attachments);
-  const went = went_check(provider, box, before, old);
+  const went = sent_get_build(provider, box, before, old);
   text_write(box, text);
   const button = await button_find(provider, box, attachments.length > 0);
-  await press_until_sent(button, box, went);
+  await press_send(button, box, went);
   return reply_finish(provider, await reply_read(provider, before, limits, old));
 };
 
@@ -715,7 +716,7 @@ const site_chat_list = (data, provider) => {
 
 // One element's line in the outline: its tag, classes, a few attributes and up to 50 characters of
 // its own text.
-const outline_line = (el, depth) => {
+const outline_line_format = (el, depth) => {
   const cls =
     typeof el.className === "string" && el.className.trim()
       ? "." + el.className.trim().split(/\s+/).join(".")
@@ -733,11 +734,11 @@ const outline_line = (el, depth) => {
 };
 
 // An element and what's inside it into the outline (at most 700 lines, 14 levels deep).
-const outline_walk = (lines, el, depth) => {
+const outline_build = (lines, el, depth) => {
   if (lines.length > 700 || depth > 14) return;
-  lines.push(outline_line(el, depth));
+  lines.push(outline_line_format(el, depth));
   for (const c of el.children)
-    if (!/^(svg|script|style|path)$/i.test(c.tagName)) outline_walk(lines, c, depth + 1);
+    if (!/^(svg|script|style|path)$/i.test(c.tagName)) outline_build(lines, c, depth + 1);
 };
 
 // An element's ancestor `up` levels above it (never the body).
@@ -760,13 +761,13 @@ const panels_find = () => {
 const site_report_build = (data, provider) => {
   if (PP.stages.report_build) return PP.stages.report_build(provider);
   const lines = ["== around the newest reply =="];
-  outline_walk(lines, around(reply_last(provider) || document.body, 4), 0);
+  outline_build(lines, around(reply_last(provider) || document.body, 4), 0);
   // While a reply is on its way the newest reply found may be the one before; what follows your
   // newest message is where the new thinking and reply are.
   const yours = all_find(selectors_get(provider, "user").join(",") || "x-none").pop();
   if (yours) {
     lines.push("", "== around your newest message (a reply on its way is here) ==");
-    outline_walk(lines, around(yours, 9), 0); // the whole message, with its own buttons
+    outline_build(lines, around(yours, 9), 0); // the whole message, with its own buttons
   }
   const box = element_find(selectors_get(provider, "input"));
   lines.push(
@@ -775,10 +776,10 @@ const site_report_build = (data, provider) => {
       ? "== around the message box =="
       : "== message box: not found with the provider's input selectors ==",
   );
-  if (box) outline_walk(lines, around(box, 5), 0);
+  if (box) outline_build(lines, around(box, 5), 0);
   const panels = panels_find();
   if (panels.length) lines.push("", "== open panels and thinking elsewhere ==");
-  for (const el of panels) outline_walk(lines, el, 0);
+  for (const el of panels) outline_build(lines, el, 0);
   return { url: location.href, report: lines.join("\n") };
 };
 

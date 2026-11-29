@@ -52,13 +52,13 @@ const finest_get = (older, levels) => {
   return items;
 };
 
-const items_length = (items) => items.reduce((sum, item) => sum + item.text.length + 2, 0);
+const items_size_get = (items) => items.reduce((sum, item) => sum + item.text.length + 2, 0);
 
 // While it's too long, oldest first: a whole run of `chunk` parts of one level is swapped for the
 // coarser summary of them.
 const coarsen = (items, levels, chunk, room) => {
-  for (let level = 1; items_length(items) > room && level <= levels.length; level += 1) {
-    for (let at = 0; items_length(items) > room && at < items.length; at += 1) {
+  for (let level = 1; items_size_get(items) > room && level <= levels.length; level += 1) {
+    for (let at = 0; items_size_get(items) > room && at < items.length; at += 1) {
       const run = items.slice(at, at + chunk);
       const whole =
         run.length === chunk && run.every((x) => x.level === level) && run[0].index % chunk === 0;
@@ -80,7 +80,7 @@ const older_build = (older, levels, chunk, room, n) => {
   const items = coarsen(finest_get(older, levels), levels, chunk, room).map((x) =>
     x.level ? x : { ...x, text: clip(x.text, n) },
   );
-  while (items.length && items_length(items) > room) items.shift();
+  while (items.length && items_size_get(items) > room) items.shift();
   return items.map((x) => x.text);
 };
 
@@ -177,7 +177,7 @@ const making_set = (on) => PP.state_set((s) => ({ ...s, memory_making: on }), tr
 
 // The older turns to sum up when the memory comes within `ahead` average messages of the maximum
 // (with whether names go in), or null when it doesn't yet.
-const summaries_due = (state, chat) => {
+const summaries_due_get = (state, chat) => {
   const turns = turns_get(state, chat);
   const named = setting(chat, "names") && new Set(turns.map((t) => site_name(t.page_url))).size > 1;
   const size = turns.reduce((sum, t) => sum + turn_format(t, named).length, 0);
@@ -187,7 +187,7 @@ const summaries_due = (state, chat) => {
 };
 
 // The texts a chunk sums up: turns at level 0, the summaries of the level below above it.
-const chunk_texts = (below, level, named) => {
+const chunk_text_build = (below, level, named) => {
   if (level)
     return {
       both: below.map((p) => p.text),
@@ -202,7 +202,7 @@ const chunk_texts = (below, level, named) => {
 };
 
 // Each finished chunk of older turns (and of summaries) not yet summed up is made and saved.
-const levels_fill = async (chat, levels, { older, named }) => {
+const levels_save = async (chat, levels, { older, named }) => {
   const chunk = setting(chat, "chunk");
   let count = older.length;
   for (let level = 0; count >= chunk; level += 1) {
@@ -210,7 +210,7 @@ const levels_fill = async (chat, levels, { older, named }) => {
     for (let i = levels[level].length; (i + 1) * chunk <= count; i += 1) {
       const from = i * chunk;
       const source = level ? levels[level - 1] : older;
-      const texts = chunk_texts(source.slice(from, from + chunk), level, named);
+      const texts = chunk_text_build(source.slice(from, from + chunk), level, named);
       levels[level].push({ from, to: from + chunk, ...(await part_make(chat, texts, level > 0)) });
       await PP.apply_try(
         (s) => PP.chat_data_set(s, chat.id, ID, { levels }),
@@ -226,11 +226,11 @@ const summaries_make = async (chat_id) => {
   const state = PP.state_get();
   const chat = state.chats.find((c) => c.id === chat_id);
   if (state.memory_making || !chat || setting(chat, "overflow") !== "summary") return;
-  const due = summaries_due(state, chat);
+  const due = summaries_due_get(state, chat);
   if (!due) return;
   making_set(true);
   try {
-    await levels_fill(chat, structuredClone(data_get(state, chat).levels), due);
+    await levels_save(chat, structuredClone(data_get(state, chat).levels), due);
   } catch (error) {
     PP.toast(`Memory couldn't make a summary: ${error.message}`, true);
   } finally {

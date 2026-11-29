@@ -73,7 +73,7 @@ const text_add = async (b, block, name, adds, note) => {
 };
 
 // A plugin's `send_before` on the parts it was picked for, one at a time.
-const picked_change = async (b, block, changes, note) => {
+const picked_run = async (b, block, changes, note) => {
   const picked = b.parts.filter((p) => (block.picked || []).includes(p.key));
   for (const [i, p] of picked.entries()) {
     const pick = { ...b.context, note, pick: { i, n: picked.length } };
@@ -91,7 +91,7 @@ const plugin_block_run = async (b, block, name, hook_get) => {
   if (adds) return text_add(b, block, name, adds, note);
   if (!changes) return;
   if (block.scope === "message") b.text = await changes(b.text, { ...b.context, note });
-  else if (block.scope === "picked") await picked_change(b, block, changes, note);
+  else if (block.scope === "picked") await picked_run(b, block, changes, note);
   else
     b.parts.splice(0, b.parts.length, {
       key: "changed",
@@ -101,7 +101,7 @@ const plugin_block_run = async (b, block, name, hook_get) => {
 };
 
 // The depth prompts no plugin placed go before your message; the blocks sent are noted.
-const depth_place = (b, depth, profile) => {
+const depth_add = (b, depth, profile) => {
   if (depth.length && !b.context.depth_used) {
     const at = b.parts.findIndex((p) => p.key === "message");
     const texts = depth.map((d) => ({ key: "depth", text: d.text }));
@@ -129,7 +129,7 @@ const message_build = async (state, { chat, message, count, first }, hook_get) =
     else if (block.type === "prompt") prompt_add(b, state, block, name);
     else await plugin_block_run(b, block, name, hook_get);
   }
-  depth_place(b, depth, profile);
+  depth_add(b, depth, profile);
   return { text: joined(b) || b.text, trace: b.trace, notes: b.notes, blocks: b.sent };
 };
 

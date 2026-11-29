@@ -16,7 +16,7 @@ const ours_write = async (change) => {
 
 // A readable chat as edited outside, read back into the State: its name, tags and each message
 // (by id); answers the plugins' edited sections.
-const chat_read_back = (s, chat, data) => {
+const chat_change_apply = (s, chat, data) => {
   const edited = PP.chat_parse(data);
   const turns = s.turns.map((t) => {
     const e = edited.turns.find((x) => x.id === t.id);
@@ -29,7 +29,7 @@ const chat_read_back = (s, chat, data) => {
 };
 
 // A plugin's edited section (Memory's summaries) back into its data (D6, D7), then the chat saved.
-const sections_read_back = async (chat, sections) => {
+const section_change_apply = async (chat, sections) => {
   const parsed = Object.keys(sections).filter((p) => PP.hook_get(p, "chat_section_parse"));
   for (const plugin of parsed) {
     const parse = PP.hook_get(plugin, "chat_section_parse");
@@ -63,11 +63,11 @@ const change_resolve = async (state, { change, choice }) => {
     const next = { ...s, changes: s.changes.filter((c) => c !== change) };
     if (path === "config.json") return { ...next, config: JSON.parse(file.data) };
     if (!chat) return next;
-    const back = chat_read_back(next, chat, file.data);
+    const back = chat_change_apply(next, chat, file.data);
     sections = back.sections;
     return back.state;
   });
-  if (chat) await sections_read_back(chat, sections);
+  if (chat) await section_change_apply(chat, sections);
 };
 
 // A new local API token: its hash in the settings (the core checks requests against it), its
@@ -185,7 +185,7 @@ const outbox_load = (outbox) => ({
 });
 
 // The record schemas, with the chats folder's default the core's (it reads the setting itself).
-const schemas_load = async () => {
+const schema_load = async () => {
   const schemas = JSON.parse(PP.content_read("runtime-records", "schemas.json"));
   const folders = await PP.call_send("chats_folder_get", {}).catch(
     PP.error_log("Loading: the default chats folder", { default: "" }),
@@ -208,7 +208,7 @@ const load_read = async (revisions, root, path, fallback) => {
 };
 
 // A first start: the profile you have, made from Plain and saved as the default.
-const profile_first = async (state) => {
+const profile_first_create = async (state) => {
   const made = PP.profile_create(state, { template: "plain", name: "Plain", id: PP.id_create() });
   const settings = { ...made.state.config.settings, "chats.profile": made.record.id };
   const next = { ...made.state, config: { ...made.state.config, settings } };
@@ -229,7 +229,7 @@ const state_load = async (state) => {
   }).catch(PP.error_log("Loading: the chats' list", []));
   const next = {
     ...state,
-    schemas: await schemas_load(),
+    schemas: await schema_load(),
     config,
     revisions,
     prompts: await read("chats", ".promptpipe/prompts.json", []),
@@ -245,7 +245,7 @@ const state_load = async (state) => {
     ),
   };
   const loaded = { ...next, log: log_load(next.log, PP.state_get().log) };
-  return config.profiles.length ? loaded : profile_first(loaded);
+  return config.profiles.length ? loaded : profile_first_create(loaded);
 };
 
 PP.plugin_set({

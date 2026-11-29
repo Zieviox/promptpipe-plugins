@@ -144,65 +144,56 @@ const rows_get = (profile) => {
   return [{ type: "message" }];
 };
 
+// legacy: The System prompt plugin's stack as linked blocks where its row sat (or its one prompt).
+const system_blocks_build = (system, base) => {
+  const send = system.when === "every" ? "every" : "first";
+  const stack = system.stack || [];
+  const linked = stack.map((link) => ({
+    ...base,
+    id: PP.id_create(),
+    type: "prompt",
+    link,
+    send,
+    number: 5,
+  }));
+  if (stack.length || !(system.prompt || "").trim()) return linked;
+  const text = system.prompt.trim();
+  return [
+    { ...base, id: PP.id_create(), type: "prompt", name: "System prompt", text, send, number: 5 },
+  ];
+};
+
+// legacy: One old row as blocks (`out`: the blocks so far, for a plugin id already taken).
+const legacy_blocks_build = (r, id, system, out) => {
+  const base = { profile: id, group: r.group || "", on: r.on !== false };
+  if (r.type === "message") return [{ id: PP.id_create(), profile: id, type: "message" }];
+  if (r.type === "prompt" || r.type === "piece" /* legacy */) {
+    const fields = { name: r.name || "", text: r.text || "", link: r.link };
+    const send = { send: r.when || "every", number: r.n ?? 5 };
+    return [{ ...base, id: r.id || PP.id_create(), type: "prompt", ...fields, ...send }];
+  }
+  if (r.plugin === "system-prompt" /* legacy */) return system_blocks_build(system, base);
+  if (!r.plugin) return [];
+  const taken = out.some((b) => b.id === r.plugin);
+  const scope = { scope: r.scope || "above", text_block: r.textId || r.part, picked: r.pick };
+  return [
+    { ...base, id: taken ? PP.id_create() : r.plugin, type: "plugin", plugin: r.plugin, ...scope },
+  ];
+};
+
 // legacy: Old rows as blocks: pieces and prompts are System prompts, steps and plugins are plugin blocks,
 // legacy: and the System prompt plugin's stack becomes linked blocks where its row sat.
 const blocks_build = (profile, id) => {
   const system = (profile.pluginSettings || {})["system-prompt"] || {}; // legacy
   const out = [];
-  const common = (r) => ({ profile: id, group: r.group || "", on: r.on !== false });
-  for (const r of rows_get(profile)) {
-    if (r.type === "message") out.push({ id: PP.id_create(), profile: id, type: "message" });
-    else if (r.type === "prompt" || r.type === "piece" /* legacy */)
-      out.push({
-        ...common(r),
-        id: r.id || PP.id_create(),
-        type: "prompt",
-        name: r.name || "",
-        text: r.text || "",
-        link: r.link,
-        send: r.when || "every",
-        number: r.n ?? 5,
-      });
-    else if (r.plugin === "system-prompt" /* legacy */) {
-      const send = system.when === "every" ? "every" : "first";
-      for (const link of system.stack || [])
-        out.push({ ...common(r), id: PP.id_create(), type: "prompt", link, send, number: 5 });
-      if (!(system.stack || []).length && (system.prompt || "").trim())
-        out.push({
-          ...common(r),
-          id: PP.id_create(),
-          type: "prompt",
-          name: "System prompt",
-          text: system.prompt.trim(),
-          send,
-          number: 5,
-        });
-    } else if (r.plugin) {
-      const taken = out.some((b) => b.id === r.plugin);
-      out.push({
-        ...common(r),
-        id: taken ? PP.id_create() : r.plugin,
-        type: "plugin",
-        plugin: r.plugin,
-        scope: r.scope || "above",
-        text_block: r.textId || r.part,
-        picked: r.pick,
-      });
-    }
-  }
+  for (const r of rows_get(profile)) out.push(...legacy_blocks_build(r, id, system, out));
   if (!out.some((b) => b.type === "message"))
     out.push({ id: PP.id_create(), profile: id, type: "message" });
   return out;
 };
 
-const config_import = (state, old) => {
-  const settings = {};
-  for (const [from, to] of SETTINGS)
-    if (path_get(old, from) != null && path_get(old, from) !== "")
-      settings[to] = path_get(old, from);
-  if (path_get(old, "ui.scale")) settings["look.scale"] = Math.round(old.ui.scale * 100);
-  // The profiles go through the app's own profile import (one rule for ids and name clashes:
-  // "Name (2)"), as a file in the export's shape; `ids` maps the old ids to the new ones.
+// The old profiles as a file in the export's shape, for the app's own profile import.
+const profiles_file_build = (state, old) => {
   const file = { version: 1, profiles: [], blocks: [], groups: [], prompts: [] };
   for (const p of old.profiles || []) {
     const plugin_settings = Object.fromEntries(
@@ -213,35 +204,46 @@ const config_import = (state, old) => {
     );
     file.profiles.push({ id: p.id, name: p.name || "Profile", plugin_settings });
     file.blocks.push(...blocks_build(p, p.id));
-    file.groups.push(
-      ...(p.groups || (p.pipe || {}).groups || []).map((g) => ({ ...g, profile: p.id })), // legacy
-    ); // legacy
+    const groups = p.groups || (p.pipe || {}).groups || []; // legacy
+    file.groups.push(...groups.map((g) => ({ ...g, profile: p.id })));
   }
-  const added = PP.record_import(state, {
-    collection: "profiles",
-    text: JSON.stringify(file),
-    clash: "both",
-  });
+  return file;
+};
+
+// The old settings that carry over, under their new keys.
+const settings_move = (old) => {
+  const settings = {};
+  for (const [from, to] of SETTINGS)
+    if (path_get(old, from) != null && path_get(old, from) !== "")
+      settings[to] = path_get(old, from);
+  if (path_get(old, "ui.scale")) settings["look.scale"] = Math.round(old.ui.scale * 100);
+  return settings;
+};
+
+// The old providers' settings into the provider choices.
+const choices_move = (state, old, choices) => {
+  const out = { ...choices };
+  for (const [plugin, saved] of Object.entries(old.providerSettings || old.siteSettings || {}))
+    out[plugin] = { ...(out[plugin] || {}), settings: plugin_settings_move(state, plugin, saved) };
+  return out;
+};
+
+// The old config: settings, profiles (through the app's own profile import: one rule for ids and
+// name clashes, "Name (2)"), provider choices. A chat names its profile by name, and its toggles by
+// the old block ids (a plugin's by its id): `profiles` maps them to the new ones.
+const config_import = (state, old) => {
+  const settings = settings_move(old);
+  const text = JSON.stringify(profiles_file_build(state, old));
+  const added = PP.record_import(state, { collection: "profiles", text, clash: "both" });
   if (added.ids.profiles[old.activeProfile])
     settings["chats.profile"] = added.ids.profiles[old.activeProfile];
-  const provider_choices = { ...added.state.config.provider_choices };
-  for (const [plugin, saved] of Object.entries(old.providerSettings || old.siteSettings || {}))
-    provider_choices[plugin] = {
-      ...(provider_choices[plugin] || {}),
-      settings: plugin_settings_move(state, plugin, saved),
-    };
   const config = {
     ...added.state.config,
     settings: { ...added.state.config.settings, ...settings },
-    provider_choices,
+    provider_choices: choices_move(state, old, added.state.config.provider_choices),
   };
-  // A chat names its profile by name, and its toggles by the old block ids (a plugin's by its id).
-  const profiles = Object.fromEntries(
-    (old.profiles || []).map((p) => [
-      p.name,
-      { id: added.ids.profiles[p.id], blocks: added.ids.blocks[p.id] },
-    ]),
-  );
+  const named = (p) => [p.name, { id: added.ids.profiles[p.id], blocks: added.ids.blocks[p.id] }];
+  const profiles = Object.fromEntries((old.profiles || []).map(named));
   return { state: { ...added.state, config }, profiles };
 };
 

@@ -32,7 +32,7 @@ const text_fetch = async (url) => {
 
 // One source's offers, its catalogue verified: the official one against the app's own keys,
 // another against the key you accepted when you added it.
-const source_offers = async (s) => {
+const source_fetch = async (s) => {
   const data = await text_fetch(raw_url(s, "catalogue.json"));
   const signature = (await text_fetch(raw_url(s, "catalogue.json.sig"))).trim();
   if (s.id !== OFFICIAL.id && !s.key)
@@ -52,7 +52,7 @@ const catalogue_load = async (state, { source } = {}) => {
   const failed = [];
   for (const s of sources) {
     try {
-      offers.push(...(await source_offers(s)));
+      offers.push(...(await source_fetch(s)));
     } catch (error) {
       failed.push({ source: s, error });
     }

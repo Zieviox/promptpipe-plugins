@@ -414,17 +414,17 @@ const page_logged = (event) => {
 // A message that didn't send, told once, from the State (its send's failed status, no event): in
 // the log, and in a chat you aren't reading a toast whose tap opens it (it's kept there, and the
 // chat list marks it "Didn't send"). Messages that failed before the app started aren't told again.
-const failures_notice = (state) => {
+const failure_new_open = (state) => {
   const failed = state.sends.filter((s) => s.status === "failed").map((s) => s.id);
   const noticed = state.ui.noticed;
   if (!noticed) return PP.ui_set(() => ({ noticed: failed }));
   const fresh = state.sends.filter((s) => failed.includes(s.id) && !noticed.includes(s.id));
   if (!fresh.length) return;
   PP.ui_set(() => ({ noticed: [...noticed, ...fresh.map((s) => s.id)] }));
-  for (const send of fresh) failure_notice(state, send);
+  for (const send of fresh) failure_toast_open(state, send);
 };
 
-const failure_notice = (state, { chat, message, error }) => {
+const failure_toast_open = (state, { chat, message, error }) => {
   const record = chat && state.chats.find((c) => c.id === chat);
   const first = String(message || "")
     .split("\n")[0]
@@ -635,7 +635,7 @@ let frame = 0;
 
 // How many times the screen drew while each reply came in (ui.draws, by turn id, this session
 // only), for the reply's Live updates.
-const draws_count = (state) => {
+const draws_set = (state) => {
   const sending = state.sends.filter((s) => s.status === "sending");
   if (!sending.length) return;
   PP.ui_set((ui) => {
@@ -661,9 +661,9 @@ const redraw = () => {
     theme_set(state);
     preact.render(screen_render(state), root);
     after_draw(state);
-    failures_notice(state);
+    failure_new_open(state);
     PP.iske_draw(state);
-    draws_count(state);
+    draws_set(state);
     if (
       !(PP.setting_get(state, "help.seen") || []).includes("welcome") &&
       !state.ui.tour &&
@@ -675,7 +675,7 @@ const redraw = () => {
 PP.redraw_set(redraw);
 
 // Alt+S on a hardware keyboard opens the site view (handled, so the app stays).
-const site_view_key = () => {
+const site_view_open = () => {
   PP.command_run("site_view");
   return true;
 };
@@ -684,7 +684,7 @@ PP.plugin_set({
   functions: { GUIDES, tour_start, screen_render },
   calls: {
     back_pressed: (data) => ({
-      handled: data && data.key === "Alt+S" ? site_view_key() : back_run(),
+      handled: data && data.key === "Alt+S" ? site_view_open() : back_run(),
     }),
   },
   events: { share_received, reply_changed, page_changed: page_logged },

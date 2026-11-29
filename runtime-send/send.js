@@ -250,7 +250,7 @@ const provider_build = (state, plugin) => {
 
 // The answer through the reply's hooks (a message sent as typed, the profile off, gets its reply
 // as it came, too), then saved with the chat, or handed back to a side request's caller.
-const answer_keep = async (id, { send, chat, plan, built, answer }) => {
+const reply_save = async (id, { send, chat, plan, built, answer }) => {
   const notes = { chat: plan.view, notes: built.notes };
   const reply = send.plain ? answer.reply : await PP.hook_run("reply_after", answer.reply, notes);
   const got = { ...answer, received: answer.reply, reply };
@@ -271,16 +271,16 @@ const send_run = async (id) => {
   let waiting = false;
   try {
     const plan = await send_plan(state, send, chat, path);
-    if (plan.error) return await send_fail(id, plan.error);
+    if (plan.error) return await failure_set(id, plan.error);
     const built = await message_get(state, send, path.versioned, plan.context);
     const api = plan.plugin.manifest.tags.includes("api");
     const answer = api ? await api_send(id, plan, built) : await site_send(id, plan, built, path);
     waiting = !answer;
     if (waiting) return;
-    if (answer.error) return await send_fail(id, answer.error);
-    return await answer_keep(id, { send, chat, plan, built, answer });
+    if (answer.error) return await failure_set(id, answer.error);
+    return await reply_save(id, { send, chat, plan, built, answer });
   } catch (error) {
-    await send_fail(id, error);
+    await failure_set(id, error);
   } finally {
     if (!waiting) {
       queue_run();
@@ -439,7 +439,7 @@ const versions_show = async (page, send, { turns, parent }) => {
 // A send that failed. A reply cut short is kept with the error, and the chat's queue holds. Else
 // the message waits in the failed list with its reason (the screen tells you from there), and
 // another app that asked hears why (its job's `job_changed`, failed, H3).
-const send_fail = async (id, error) => {
+const failure_set = async (id, error) => {
   const send = send_get(id);
   if (!send) return;
   if (send.reply && send.chat) {
@@ -507,7 +507,7 @@ const turn_build = (send, chat, answer, tags) => ({
 });
 
 // The message's place on the path you see (for the commit message): after its parent.
-const turn_count = (state, chat, parent) => {
+const count_get = (state, chat, parent) => {
   const path = PP.turns_shown(state, chat.id);
   const at = path.findIndex((t) => t.id === parent);
   if (!parent) return 1;
@@ -516,7 +516,7 @@ const turn_count = (state, chat, parent) => {
 
 // The operation that saves it: the send out, the turn in, the chat named, linked and touched. A
 // new version (an edit, Send again) is kept beside the one it's a version of, and shown.
-const turn_store = (send, chat, turn, answer, name, counters) => (s) => {
+const turn_add = (send, chat, turn, answer, name, counters) => (s) => {
   const key = send.parent || "root";
   const chats = s.chats.map((c) =>
     c.id === chat.id
@@ -535,7 +535,7 @@ const turn_store = (send, chat, turn, answer, name, counters) => (s) => {
 
 // After it's saved: a reply that came back whole lets a queue held by the one before go on (a
 // pause stays), a short tick, and an app waiting for it hears it's done.
-const turn_saved = (send, chat, turn, answer) => {
+const saved_run = (send, chat, turn, answer) => {
   outbox_save();
   const why = (PP.state_get().held || {})[chat.id];
   if (!answer.error && why && why !== "paused") hold_set(chat.id, null);
@@ -556,12 +556,12 @@ const turn_save = async (id, answer) => {
   const turn = turn_build(send, chat, answer, tagged.tags);
   const name =
     chat.name && chat.name !== "New chat" ? chat.name : send.message.split("\n")[0].slice(0, 60);
-  const count = turn_count(state, chat, send.parent);
+  const count = count_get(state, chat, send.parent);
   await PP.record_apply(
-    turn_store(send, chat, turn, answer, name, tagged.counters),
+    turn_add(send, chat, turn, answer, name, tagged.counters),
     `chat: ${name} (#${count})`,
   );
-  turn_saved(send, chat, turn, answer);
+  saved_run(send, chat, turn, answer);
 };
 
 // ---------- stopping and failures (UC3, UC4) ----------
@@ -582,7 +582,7 @@ const send_stop = async (id) => {
 
 // Check: the page's newest reply, waited for while it's still being written (never for long),
 // saved as this message's reply; nothing there puts the message back with the reason.
-const failure_check = async (id, send) => {
+const failure_verify = async (id, send) => {
   const failed = (message) => {
     PP.state_set((s) =>
       send_set(s, id, { status: "failed", progress: "", error: { code: "not_found", message } }),
@@ -611,7 +611,7 @@ const failure_check = async (id, send) => {
 };
 
 // Edit: the message back into the box; a queue behind it holds (its message was removed).
-const failure_edit = async (id, send) => {
+const failure_draft_set = async (id, send) => {
   const draft = { id: send.chat, text: send.message, attachments: send.attachments };
   await PP.record_apply((s) => ({
     state: {
@@ -632,8 +632,8 @@ const failure_resolve = async (id, choice) => {
     outbox_save();
     return queue_run();
   }
-  if (choice === "check") return failure_check(id, send);
-  if (choice === "edit") return failure_edit(id, send);
+  if (choice === "check") return failure_verify(id, send);
+  if (choice === "edit") return failure_draft_set(id, send);
   return send_dismiss(id, choice === "back" ? "back" : "discard");
 };
 
@@ -649,7 +649,7 @@ const words_same = (a, b) =>
 
 // What a check needs: the turn, its chat linked to a site chat, the site's provider; or why it
 // can't be checked ({ status: "missing", why }).
-const check_target = (state, id) => {
+const check_get = (state, id) => {
   const missing = (why) => ({ status: "missing", why });
   const turn = state.turns.find((t) => t.id === id);
   const chat = turn && state.chats.find((c) => c.id === turn.chat);
@@ -714,7 +714,7 @@ const turn_compare = async (page, { turn, chat }) => {
 // opened on a free page, the message found there, and its reply taken when it differs. Answers
 // "updated", "same" or why it couldn't.
 const turn_check = async (id) => {
-  const target = check_target(PP.state_get(), id);
+  const target = check_get(PP.state_get(), id);
   if (target.status) return target;
   const check = { id: PP.id_create(), chat: null, status: "checking", message: "" };
   PP.state_set((s) => ({ ...s, sends: [...s.sends, check] })); // holds the page while it reads

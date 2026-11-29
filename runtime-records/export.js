@@ -64,7 +64,7 @@ const profile_copy = (data, profile, id, prompt_ids) => {
 
 // The config with one copied profile in: beside one of the same name (renamed, "both"), or in its
 // place ("replace").
-const profile_put = (config, profile, copy, clash) => {
+const profile_add = (config, profile, copy, clash) => {
   const same = config.profiles.find((p) => p.name === profile.name);
   const names = config.profiles.map((p) => p.name);
   const name = same && clash === "both" ? name_free(names, profile.name) : profile.name;
@@ -88,7 +88,7 @@ const profiles_add = (state, data, clash) => {
     const copy = profile_copy(data, profile, id, prompt_ids);
     ids.profiles[profile.id] = id;
     ids.blocks[profile.id] = copy.block_ids;
-    config = profile_put(config, { ...profile, id }, copy, clash);
+    config = profile_add(config, { ...profile, id }, copy, clash);
   }
   const prompts = [
     ...state.prompts,

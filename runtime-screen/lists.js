@@ -411,7 +411,7 @@ const recent_add = (entry) => {
 };
 
 // The sheets closed for a chat Find or a search result opened.
-const sheets_leave_for = (chat) => {
+const sheet_chat_open = (chat) => {
   PP.ui_set(() => ({ sheets: [] }));
   return PP.chat_open(chat);
 };
@@ -433,7 +433,7 @@ const find_entries = (state) => [
 // A pick: a chat opens; a setting opens its section with the row lit up; a function runs.
 const find_run = (state, entry) => {
   recent_add(entry);
-  if (entry.chat) return sheets_leave_for(entry.chat.id);
+  if (entry.chat) return sheet_chat_open(entry.chat.id);
   if (entry.setting)
     return PP.ui_set(() => ({
       sheets: [
@@ -514,7 +514,7 @@ const find_render = (state) => {
         key: `${m.chat}/${m.turn.id}`,
         label: `${chat.name} · ${(m.turn.at || "").slice(0, 16).replace("T", " ")}`,
         sub: snippet_build(`${m.turn.message} ⟶ ${m.turn.reply}`, all),
-        onClick: () => sheets_leave_for(m.chat),
+        onClick: () => sheet_chat_open(m.chat),
       });
     })}`;
 };

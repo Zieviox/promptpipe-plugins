@@ -100,7 +100,7 @@ const chat_file_build = (state, name, folder) => {
 };
 
 // Where each chat's file goes in the new folder, or why it can't (a chat there by that name).
-const moves_plan = (state, ids, folder) => {
+const moves_build = (state, ids, folder) => {
   const name_get = (file) => file.split("/").pop();
   const moves = state.chats
     .filter((c) => ids.includes(c.id))
@@ -127,7 +127,7 @@ const folder_move = (state, ids, place) => {
     folders = folder_put(folders, { ...top, pinned });
     return { state: { ...state, folders }, targets: [{ file: "folders" }], moves: [] };
   }
-  const { moves, error } = moves_plan(state, ids, place.folder);
+  const { moves, error } = moves_build(state, ids, place.folder);
   if (error) return { error };
   const target = folder_record_get({ folders }, place.folder || "");
   const order = [...target.order];
@@ -285,7 +285,7 @@ const turn_known = (here, turn, mine) =>
   );
 
 // Brought in before without your text (an earlier import that missed it): filled in, not added.
-const blank_fill = (acc, chat, turn, mine) => {
+const blank_set = (acc, chat, turn, mine) => {
   const blank =
     turn.message &&
     acc.here.find((t) => !loose(t.message) && loose(t.received || t.reply) === loose(turn.reply));
@@ -347,7 +347,7 @@ const site_chat_import = async (state, { chat, page, which, save }) => {
       continue;
     }
     const done =
-      blank_fill(acc, chat, turn, mine) ||
+      blank_set(acc, chat, turn, mine) ||
       site_turn_add(acc, chat, turn, mine, await after(turn.reply));
     if (done.error) return done;
   }
