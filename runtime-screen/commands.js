@@ -12,7 +12,25 @@ const sheet_open = (name, data = {}) =>
     menu: false,
     loads: Object.fromEntries(Object.entries(ui.loads || {}).filter(([k]) => !k.startsWith(name))),
   }));
-const sheet_close = () => PP.ui_set((ui) => ({ sheets: ui.sheets.slice(0, -1) }));
+// Closing a sheet drops what was typed in its boxes (ui.typed), so the records show again; the
+// dialog's box and the site's address bar keep theirs.
+const typed_keep = (typed) =>
+  Object.fromEntries(
+    Object.entries(typed || {}).filter(([k]) => k === "dialog" || k.startsWith("url:")),
+  );
+const sheet_close = () =>
+  PP.ui_set((ui) => ({ sheets: ui.sheets.slice(0, -1), typed: typed_keep(ui.typed) }));
+const sheets_close = () => PP.ui_set((ui) => ({ sheets: [], typed: typed_keep(ui.typed) }));
+
+// What you type in a box, kept as you type (quiet: the box shows it already).
+const typed_set = (key, value) =>
+  PP.ui_set((ui) => ({ typed: { ...(ui.typed || {}), [key]: String(value ?? "") } }), true);
+const typed_clear = (key) =>
+  PP.ui_set((ui) => {
+    const typed = { ...(ui.typed || {}) };
+    delete typed[key];
+    return { typed };
+  }, true);
 
 const chat_get = (state) => state.chats.find((c) => c.id === state.ui.chat) || null;
 
@@ -478,6 +496,9 @@ PP.plugin_set({
     command_run,
     sheet_open,
     sheet_close,
+    sheets_close,
+    typed_set,
+    typed_clear,
     chat_get,
     chat_open,
     draft_get,

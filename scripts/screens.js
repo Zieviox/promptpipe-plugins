@@ -26,120 +26,47 @@ const LIGHT = process.argv[3] === "light";
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
   };
-  const click = (sel) => page.locator(sel).first().click({ timeout: 3000 });
   const base = `http://127.0.0.1:${server.address().port}/`;
+  // Each screen reached through the app itself (the State and its commands), as a tap would.
+  const run = (f, arg) => page.evaluate(f, arg);
+  const chat_open = () =>
+    run(() => PP.chat_open(PP.state_get().chats.find((c) => c.name === "Harbour story draft").id));
+  const page_put = () =>
+    run(() =>
+      PP.state_set((s) => ({
+        ...s,
+        pages: [
+          {
+            id: "pg1",
+            provider: "qwen-chat",
+            url: "https://chat.qwen.ai/c/8f21",
+            title: "Harbour story draft",
+            status: "ready",
+          },
+        ],
+      })),
+    );
   const screens = [
-    [
-      "1-chat",
-      async () => {
-        await click("[aria-label='Chats']");
-        await page.getByText("Harbour story draft").first().click();
-      },
-    ],
-    [
-      "2-drawer",
-      async () => {
-        await click("[aria-label='Chats']");
-      },
-    ],
-    [
-      "3-find",
-      async () => {
-        await page.keyboard.press("Control+k");
-      },
-    ],
-    [
-      "3b-find-typed",
-      async () => {
-        await page.keyboard.press("Control+k");
-        await page.waitForSelector("input[aria-label='Find chats and functions']");
-        await page.waitForTimeout(100);
-        await page.keyboard.type("scale");
-      },
-    ],
-    [
-      "3c-find-lit",
-      async () => {
-        await page.keyboard.press("Control+k");
-        await page.waitForSelector("input[aria-label='Find chats and functions']");
-        await page.waitForTimeout(100);
-        await page.keyboard.type("scale");
-        await page.locator('.item[data-lit="UI scale"]').first().click();
-      },
-    ],
-    [
-      "4-quick",
-      async () => {
-        await click("[aria-label='Chats']");
-        await page.getByText("Harbour story draft").first().click();
-        await click("[aria-label='Quick Edit and add']");
-      },
-    ],
-    [
-      "5-chatsheet",
-      async () => {
-        await click("[aria-label='Chats']");
-        await page.getByText("Harbour story draft").first().click();
-        await click("[aria-label='Chat title']");
-      },
-    ],
-    [
-      "6-pill",
-      async () => {
-        await click("[aria-label='Switch provider']");
-      },
-    ],
-    [
-      "7-settings",
-      async () => {
-        await page.keyboard.press("Control+,");
-      },
-    ],
-    [
-      "8-plugins",
-      async () => {
-        await page.keyboard.press("Control+Shift+P");
-      },
-    ],
+    ["1-chat", chat_open],
+    ["2-drawer", () => run(() => PP.command_run("drawer"))],
+    ["3-find", () => run(() => PP.command_run("find"))],
+    ["3b-find-typed", () => run(() => (PP.command_run("find"), PP.find_search("scale")))],
+    ["4-quick", async () => (await chat_open(), run(() => PP.command_run("quick_edit")))],
+    ["5-chatsheet", async () => (await chat_open(), run(() => PP.command_run("chat_sheet")))],
+    ["6-pill", () => run(() => PP.ui_set(() => ({ menu: true })))],
+    ["7-settings", () => run(() => PP.command_run("settings"))],
+    ["8-plugins", () => run(() => PP.command_run("plugins"))],
     [
       "9-site",
-      async () => {
-        await click("[aria-label='Chats']");
-        await page.getByText("Harbour story draft").first().click();
-        // No platform here to open a real page: one is put into the State, as page_open would.
-        await page.evaluate(() =>
-          PP.state_set((s) => ({
-            ...s,
-            pages: [
-              {
-                id: "pg1",
-                provider: "qwen-chat",
-                url: "https://chat.qwen.ai/c/8f21",
-                title: "Harbour story draft",
-                status: "ready",
-              },
-            ],
-          })),
-        );
-        await click("[aria-label='Switch provider']");
-        await page.getByText("Show the page").first().click();
-      },
+      async () => (await chat_open(), await page_put(), run(() => PP.command_run("site_view"))),
     ],
-    [
-      "11-help",
-      async () => {
-        await click("[aria-label='Chats']");
-        await page.getByText("Harbour story draft").first().click();
-        await click("[aria-label='Help: tap, then tap anything']");
-        await click("[aria-label='Quick Edit and add']");
-      },
-    ],
+    ["11-help", async () => (await chat_open(), run(() => PP.command_run("help_mode")))],
   ];
-  for (const [name, run] of screens) {
+  for (const [name, go] of screens) {
     try {
       await page.goto(base);
-      await page.waitForSelector("#message", { timeout: 15000 });
-      await run();
+      await page.locator("#iske-host .topbar").first().waitFor({ timeout: 15000 });
+      await go();
       await shot(name);
     } catch (e) {
       console.log(name, e.message.split("\n")[0]);

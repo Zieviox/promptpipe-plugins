@@ -1,18 +1,25 @@
 "use strict";
 /* global markdownit */
-// The chat screen and the Chats drawer drawn by Iske (Settings › Look › "Iske screen", off by
-// default). The layout is iske-screen.layout; this file turns the State into Iske's data, runs
-// each @function as the app's own command, and writes what Iske's controls change (the draft,
-// the drawer's search) back through the app. Sheets, Find, the site view, help mode, guides,
-// dialogs and toasts stay the old screen's, drawn over it.
-// NOT TESTED, up for refinement (Gtex 2026-11-29, rushed for the release).
+// The chat screen and the Chats drawer as Iske's data (screen.layout): the State turned into the
+// names the layout reads. The rest of the screen's data is in app-data.js and sheet-data.js.
+// NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 const md_lib = markdownit({ html: false, linkify: true, breaks: true });
+md_lib.renderer.rules.fence = (
+  (fence) => (tokens, i, options, env, self) =>
+    fence(tokens, i, options, env, self).replace(
+      "<pre>",
+      '<pre><button class="code-copy">Copy</button>',
+    )
+)(md_lib.renderer.rules.fence);
 // Iske's Markdown wrapper speaks marked + DOMPurify; markdown-it with html off escapes HTML itself.
 const ISKE_MD = {
   marked: { parse: (s) => md_lib.render(s), parseInline: (s) => md_lib.renderInline(s) },
   purify: { sanitize: (s) => s },
 };
+
+// The types of log entry that count as errors (marked, and a dot on ☰ while unseen).
+const LOG_ERRORS = ["error", "send", "site", "history"];
 
 const clock = (iso) =>
   iso
@@ -85,13 +92,34 @@ const send_item_build = (state, send, site) => {
   return [{ ROLE: "user", ID: send.id, KIND: "send", TEXT: send.message || "" }, reply];
 };
 
+// What plugins add before and after a turn (a sub-chat's divider, a note): their `turn_render`
+// hooks give { before, after }, each { text, run }; the text goes on the turn's items.
+const turn_notes_get = (state, chat, turns, index) => {
+  const hooks = state.plugins.map((p) => PP.hook_get(p.id, "turn_render")).filter(Boolean);
+  const ctx = { chat, turns, index };
+  return hooks
+    .map((h) => h(turns[index], ctx) || {})
+    .reduce((n, h) => ({ before: n.before || h.before, after: n.after || h.after }), {});
+};
+
+const turn_items_build = (state, chat, turns, site) =>
+  turns.flatMap((t, i) => {
+    const [mine, reply] = turn_item_build(state, t, site);
+    const notes = chat ? turn_notes_get(state, chat, turns, i) : {};
+    return [
+      { ...mine, BEFORE: (notes.before && notes.before.text) || "", INDEX: i },
+      { ...reply, AFTER: (notes.after && notes.after.text) || "", INDEX: i },
+    ];
+  });
+
 const messages_get = (state) => {
   const id = state.ui.chat;
-  const plugin = plugin_get(state, PP.chat_get(state));
+  const chat = PP.chat_get(state);
+  const plugin = plugin_get(state, chat);
   const site = plugin ? plugin.manifest.name : "AI";
   const sends = state.sends.filter((s) => s.chat === id && s.chat);
   return [
-    ...PP.turns_shown(state, id).flatMap((t) => turn_item_build(state, t, site)),
+    ...turn_items_build(state, chat, PP.turns_shown(state, id), site),
     ...sends.flatMap((s) => send_item_build(state, s, site)),
   ];
 };
@@ -211,9 +239,7 @@ const data_get = (state) => {
     TITLE: chat ? chat.name : "New chat",
     SITE_PILL: [`${plugin ? plugin.manifest.name : "No provider"}${model ? ` · ${model}` : ""}`],
     SITE_STATE: site_state_get(state, chat),
-    LOG_ERROR: log.entries.some(
-      (e) => PP.LOG_ERRORS.includes(e.type) && e.at > (log.seen_at || ""),
-    ),
+    LOG_ERROR: log.entries.some((e) => LOG_ERRORS.includes(e.type) && e.at > (log.seen_at || "")),
     HELP_BUTTON: !!PP.setting_get(state, "help.button"),
     MESSAGES: messages_get(state),
     DRAFT: draft.text,
@@ -226,5 +252,11 @@ const data_get = (state) => {
 };
 
 PP.plugin_set({
-  functions: { iske_data_get: data_get, iske_md: ISKE_MD, iske_site_state: site_state_get },
+  functions: {
+    LOG_ERRORS,
+    chat_data_get: data_get,
+    iske_md: ISKE_MD,
+    turn_notes_get,
+    md_render: (t) => md_lib.render(t || ""),
+  },
 });

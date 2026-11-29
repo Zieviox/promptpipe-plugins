@@ -1,20 +1,8 @@
 "use strict";
-// The screen's adapter: Preact with htm draws the screen from the State (components are plain
-// functions of their inputs, no state of their own: the State is the only state); markdown-it
-// shows replies (HTML in them escaped, S10; tables, D5); SortableJS reorders lists (a drop is put
-// back and sent as a record move, so Preact stays the only one changing the page).
-
-const html = htm.bind(preact.h);
-// The one renderer for all text on the screen: replies, thinking, your messages, guides. A line
-// break shows as one (as typed, and as the sites' text came in).
-const md = markdownit({ html: false, linkify: true, breaks: true });
-md.renderer.rules.fence = (
-  (fence) => (tokens, i, options, env, self) =>
-    fence(tokens, i, options, env, self).replace(
-      "<pre>",
-      '<pre><button class="code-copy">Copy</button>',
-    )
-)(md.renderer.rules.fence);
+// The screen's helpers every part uses: the UI part of the State, toasts, calls and record
+// changes whose failure becomes a toast, and the app's own dialogs (plain data in the State,
+// drawn by Iske, see screen.layout). The Preact helpers (htm, icons, rows, SortableJS) are gone.
+// NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 const ui_get = () => PP.state_get().ui;
 // quiet: a note the screen keeps for itself (what it last told the platform, a draw count), which
@@ -105,103 +93,8 @@ const dialog_open = (dialog) => ui_set(() => ({ dialog: { value: "", ok: "OK", .
 const confirm_open = (title, label, command, data = {}) =>
   dialog_open({ title, choices: [["yes", label]], command, data });
 
-const markdown_render = (text, cls = "reply") =>
-  html`<div class=${`md ${cls}`} dangerouslySetInnerHTML=${{ __html: md.render(text || "") }}></div>`;
-
-// The wireframe's line icons (one family, 1.7 stroke, in the text colour; design/ux/wireframe.html).
-const ICONS = JSON.parse(PP.content_read("runtime-screen", "icons.json") || "{}");
-
-const icon_svg = (name) =>
-  html`<span class="svg" aria-hidden="true"
-    ><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"
-      stroke-linecap="round" stroke-linejoin="round" dangerouslySetInnerHTML=${{ __html: ICONS[name] || "" }}></svg
-  ></span>`;
-
-// A round icon button (header, sheet headers, the message bar); `cls` "act" for the small
-// square ones under messages; `help` names its command, or is its own line for help mode.
-const icon_render = (name, label, onClick, on, cls = "icon", help) =>
-  html`<button class=${`${cls}${on ? " on" : ""}`} aria-label=${label} title=${label} onClick=${onClick}
-    data-command=${help && PP.HELP && PP.HELP[help] ? help : undefined} data-help=${help && !(PP.HELP && PP.HELP[help]) ? help : undefined}>
-    ${ICONS[name] ? icon_svg(name) : name}
-  </button>`;
-
-const switch_render = (on, label, onClick) =>
-  html`<button
-    class=${`switch${on ? " on" : ""}`}
-    role="switch"
-    aria-checked=${String(!!on)}
-    aria-label=${label}
-    onClick=${(e) => {
-      e.stopPropagation();
-      onClick(!on);
-    }}
-  ></button>`;
-
-// One row of a sheet: label, a line under it, and what sits on the right.
-const item_render = ({ label, sub, right, onClick, cls = "", key, icon }) =>
-  html`<button key=${key} class=${`item ${cls}`} onClick=${onClick} data-lit=${typeof label === "string" ? label : undefined}>
-    ${icon ? html`<span class="lead">${icon_svg(icon)}</span>` : null}<span class="grow">${label}${sub ? html`<small>${sub}</small>` : null}</span>${right === "›" ? html`<span class="ch">${icon_svg("right")}</span>` : right || null}
-  </button>`;
-
-// A text box that takes the focus when it first appears (`autofocus` only works on page load).
-const focus_ref = (el) => {
-  if (el && !el.__focused) {
-    el.__focused = true;
-    setTimeout(() => el.focus(), 0);
-  }
-};
-
-// A list SortableJS can reorder; lists with the same `group` trade items. A drop is undone on the
-// page and handed to `on_drop({ id, type, from, to, index, into })` (`from`/`to`: the lists'
-// data-list; `into`: the data-into of the item it was dropped onto, when `into` is on), so Preact
-// stays the only one changing the page.
-const sortable_ref =
-  (on_drop, { group, into } = {}) =>
-  (el) => {
-    if (!el || el.__sortable) return;
-    let target = null;
-    const mark = (row) => {
-      if (target && target !== row) target.classList.remove("di");
-      if (row) row.classList.add("di");
-      target = row;
-    };
-    el.__sortable = Sortable.create(el, {
-      group,
-      handle: ".grip",
-      animation: 120,
-      onMove: (e, pointer) => {
-        if (!into) return true;
-        const row = e.related.closest("[data-into]");
-        const box = row && row.getBoundingClientRect();
-        const middle =
-          box &&
-          pointer.clientY > box.top + box.height / 4 &&
-          pointer.clientY < box.bottom - box.height / 4;
-        mark(middle && row !== e.dragged ? row : null);
-        return !middle;
-      },
-      onEnd: (e) => {
-        const into_path = target ? target.dataset.into : null;
-        mark(null);
-        e.to.removeChild(e.item);
-        e.from.insertBefore(e.item, e.from.children[e.oldIndex] || null);
-        if (into_path === null && e.from === e.to && e.oldIndex === e.newIndex) return;
-        const { id, type } = e.item.dataset;
-        on_drop({
-          id,
-          type,
-          from: e.from.dataset.list,
-          to: e.to.dataset.list,
-          index: e.newIndex,
-          into: into_path,
-        });
-      },
-    });
-  };
-
 PP.plugin_set({
   functions: {
-    html,
     error_words,
     ui_get,
     ui_set,
@@ -210,12 +103,5 @@ PP.plugin_set({
     apply_try,
     dialog_open,
     confirm_open,
-    markdown_render,
-    icon_render,
-    icon_svg,
-    switch_render,
-    item_render,
-    sortable_ref,
-    focus_ref,
   },
 });

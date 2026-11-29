@@ -1,0 +1,180 @@
+"use strict";
+// The profile sheets' data (sheets.layout): Quick Edit, profiles, a profile, a block, adding a
+// block, the prompt library and a prompt. Ported from the old sheets.js.
+// NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
+
+const SENDS = [
+  ["every", "Every message"],
+  ["first", "First message of a site chat"],
+  ["every_n", "Every N messages"],
+  ["depth", "At depth N"],
+  ["off", "Off"],
+];
+const SCOPES = [
+  ["above", "Everything above it"],
+  ["message", "Only your message"],
+  ["picked", "Only the blocks I pick"],
+];
+const label_of = (pairs, value) => (pairs.find(([v]) => v === value) || pairs[0])[1];
+
+const block_type_format = (b) =>
+  b.type === "message" ? "Your text goes here" : b.type === "prompt" ? "System prompt" : "Plugin";
+
+// A profile's blocks in order; ON is the chat's own toggle (with a chat) or the block's own.
+const blocks_get = (state, profile, chat) =>
+  state.config.blocks
+    .filter((b) => b.profile === profile.id)
+    .map((b) => ({
+      ID: b.id,
+      NAME: PP.block_name_get(state, b),
+      SUB: block_type_format(b),
+      ON: chat ? !!PP.block_on_get(state, chat, b) : b.on !== false,
+      IS_MESSAGE: b.type === "message",
+    }));
+
+const profiles_list_get = (state) => state.config.profiles.map((p) => ({ NAME: p.name, ID: p.id }));
+
+const quick_get = (state) => {
+  const chat = PP.chat_get(state);
+  const profile = PP.profile_get(state, chat);
+  const own = Object.keys((chat && chat.own && chat.own.toggles) || {});
+  const raw = PP.raw_get(state);
+  return {
+    TITLE: profile.name,
+    USE: !raw,
+    USE_TEXT: raw ? "Off: your message goes alone, as typed" : "Its blocks go with your message",
+    PROFILES: profiles_list_get(state),
+    PROFILE: profile.name,
+    BLOCKS: blocks_get(state, profile, chat),
+    OWN: own.length > 0,
+    OWN_TEXT: `${own.length} differ in this chat`,
+  };
+};
+
+const profiles_get = (state) => {
+  const active = PP.setting_get(state, "chats.profile");
+  return {
+    TITLE: "Profiles",
+    PROFILES: state.config.profiles.map((p) => ({
+      NAME: p.name,
+      SUB: p.id === active ? "Active" : "",
+      ID: p.id,
+    })),
+    TEMPLATES: PP.template_list(state).map((t) => ({
+      NAME: t.name,
+      SUB: PP.plural(t.blocks.filter((b) => b.type !== "message").length, "block"),
+      ID: t.id,
+    })),
+  };
+};
+
+const profile_get = (state, { id }) => {
+  const profile = state.config.profiles.find((p) => p.id === id);
+  if (!profile) return { TITLE: "Profile", HERE: false };
+  return {
+    TITLE: profile.name,
+    HERE: true,
+    NAME: profile.name,
+    BLOCKS: blocks_get(state, profile, null),
+    LAST: state.config.profiles.length < 2,
+  };
+};
+
+const block_prompt_get = (state, b) => {
+  const numbered = b.type === "prompt" && ["every_n", "depth"].includes(b.send);
+  return {
+    EDITABLE: b.type === "prompt" && !b.link,
+    NAME: PP.typed_get(state, `block:${b.id}:name`, b.name || ""),
+    TEXT: PP.typed_get(state, `block:${b.id}:text`, b.text || ""),
+    IS_PROMPT: b.type === "prompt",
+    SENDS: SENDS.map(([, l]) => ({ NAME: l })),
+    SEND: label_of(SENDS, b.send),
+    NUMBERED: numbered,
+    NUMBER_LABEL: b.send === "depth" ? "Messages up from the newest" : "Every how many messages",
+    NUMBER: PP.typed_get(state, `block:${b.id}:number`, String(b.number ?? "")),
+  };
+};
+
+const block_get = (state, { id }) => {
+  const b = state.config.blocks.find((x) => x.id === id);
+  if (!b) return { TITLE: "Block", HERE: false };
+  return {
+    TITLE: PP.block_name_get(state, b),
+    HERE: true,
+    IS_MESSAGE: b.type === "message",
+    ON: b.on !== false,
+    ...block_prompt_get(state, b),
+    IS_PLUGIN: b.type === "plugin",
+    SCOPES: SCOPES.map(([, l]) => ({ NAME: l })),
+    SCOPE: label_of(SCOPES, b.scope || "above"),
+  };
+};
+
+// The plugins a profile can take as blocks (not providers, themes, passive or runtime ones).
+const block_plugins_get = (state) =>
+  state.plugins.filter(
+    (p) =>
+      !(p.manifest.tags || []).some((t) => ["provider", "theme", "passive", "runtime"].includes(t)),
+  );
+
+const block_add_get = (state) => ({
+  TITLE: "Add a block",
+  PROMPTS: state.prompts.map((p) => ({
+    NAME: `${p.pinned ? "Pinned · " : ""}${p.name || p.text.slice(0, 40)}`,
+    ID: p.id,
+  })),
+  PLUGINS: block_plugins_get(state).map((p) => ({ NAME: p.manifest.name, ID: p.id })),
+});
+
+const prompts_get = (state) => ({
+  TITLE: "Prompt Library",
+  PROMPTS: [...state.prompts]
+    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
+    .map((p) => ({
+      NAME: `${p.pinned ? "Pinned · " : ""}${p.name || p.text.split("\n")[0].slice(0, 40)}`,
+      SUB: p.text.replace(/\s+/g, " ").slice(0, 90),
+      ID: p.id,
+    })),
+});
+
+const prompt_get = (state, { id }) => {
+  const p = state.prompts.find((x) => x.id === id);
+  if (!p) return { TITLE: "Prompt", HERE: false };
+  const users = state.config.profiles.filter((pr) =>
+    state.config.blocks.some((b) => b.profile === pr.id && b.link === id),
+  );
+  return {
+    TITLE: p.name || "Prompt",
+    HERE: true,
+    NAME: PP.typed_get(state, `prompt:${id}:name`, p.name || ""),
+    TEXT: PP.typed_get(state, `prompt:${id}:text`, p.text || ""),
+    USERS: users.length
+      ? `Linked by ${users.map((u) => u.name).join(", ")}: they send the new text.`
+      : "No profile links it yet.",
+    PIN_TEXT: p.pinned ? "Unpin" : "Pin to the top",
+  };
+};
+
+PP.plugin_set({
+  functions: {
+    SENDS,
+    SCOPES,
+    blocks_get,
+    profiles_list_get,
+    block_plugins_get,
+    sheet_parts_b: {
+      quick: quick_get,
+      profiles: profiles_get,
+      profile: profile_get,
+      block: block_get,
+      block_add: block_add_get,
+      prompts: prompts_get,
+      prompt: prompt_get,
+      text: (state, { title, text }) => ({ TITLE: title, TEXT: text || "" }),
+      preview: (state, { id }) => ({
+        TITLE: "What will be sent",
+        TEXT: PP.preview_build(state, { id }, true) || "(nothing)",
+      }),
+    },
+  },
+});

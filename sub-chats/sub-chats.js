@@ -61,17 +61,13 @@ const chat_route = (_, { chat }) => {
   return { url: "new", provider: want.provider };
 };
 
-const note = (
-  text,
-  chat,
-) => PP.html`<div class="chips" style="justify-content:center"><small>${text}</small>
-  <button class="pill" onClick=${() => want_set(chat, null)}>Cancel</button></div>`;
 const note_text = (w) =>
   w.mode === "new"
-    ? `Next message: a new sub-chat${w.cut ? `, after message ${w.cut}` : ""}`
-    : "Next message: back to an earlier sub-chat";
+    ? `Next message: a new sub-chat${w.cut ? `, after message ${w.cut}` : ""} · tap to cancel`
+    : "Next message: back to an earlier sub-chat · tap to cancel";
 
-// A divider where each sub-chat starts, and where the next message goes under the last turn.
+// A divider where each sub-chat starts, and where the next message goes under the last turn:
+// { before, after }, each { text, run } (the screen draws the text; a tap runs it).
 const turn_render = (turn, { chat, turns, index }) => {
   const segments = segments_get(turns);
   const starts = segments.find((s) => s.start === index);
@@ -79,16 +75,28 @@ const turn_render = (turn, { chat, turns, index }) => {
   return {
     before:
       segments.length > 1 && starts
-        ? PP.html`<button class="label" style="text-align:center" onClick=${() => PP.sheet_open("sub_chats")}>
-      Sub-chat ${starts.number} · ${site_name(starts.url)}</button>`
+        ? {
+            text: `Sub-chat ${starts.number} · ${site_name(starts.url)}`,
+            run: () => PP.sheet_open("sub_chats"),
+          }
         : null,
-    after: want && index === turns.length - 1 ? note(note_text(want), chat.id) : null,
+    after:
+      want && index === turns.length - 1
+        ? { text: note_text(want), run: () => want_set(chat.id, null) }
+        : null,
   };
 };
 
+const segment_row = (s, last, pick, provider_of) => ({
+  label: `Sub-chat ${s.number} · ${site_name(s.url)} · ${s.count} message${s.count === 1 ? "" : "s"}`,
+  sub: last ? "Now" : "Tap to continue there",
+  run: last ? null : () => pick({ mode: "go", url: s.url, provider: provider_of(s.url) }),
+});
+
+// The sheet as rows ({ label, sub, run }): a new sub-chat on each site, then this chat's ones.
 const sub_chats_sheet = (state, { cut }) => {
   const chat = PP.chat_get(state);
-  if (!chat) return { title: "Sub-chats", rows: [PP.item_render({ label: "Open a chat first" })] };
+  if (!chat) return { title: "Sub-chats", rows: [{ label: "Open a chat first" }] };
   const segments = segments_get(turns_get(state, chat.id));
   const providers = state.plugins.filter((p) => (p.manifest.tags || []).includes("web"));
   const pick = (want) => {
@@ -100,19 +108,13 @@ const sub_chats_sheet = (state, { cut }) => {
   return {
     title: "Sub-chats",
     rows: [
-      PP.html`<div class="label">New sub-chat${cut ? `, after message ${cut}` : ""}, on</div>`,
-      PP.html`<div class="chips">${providers.map((p) => PP.html`<button class="pill" key=${p.id} onClick=${() => pick({ mode: "new", provider: p.id, cut })}>${p.manifest.name}</button>`)}</div>`,
-      PP.html`<div class="label">In this chat</div>`,
-      ...segments.map((s, i) =>
-        PP.item_render({
-          key: s.start,
-          label: `Sub-chat ${s.number} · ${site_name(s.url)} · ${s.count} message${s.count === 1 ? "" : "s"}`,
-          sub: i === segments.length - 1 ? "Now" : "Tap to continue there",
-          onClick: () =>
-            i < segments.length - 1 &&
-            pick({ mode: "go", url: s.url, provider: provider_of(s.url) }),
-        }),
-      ),
+      ...providers.map((p) => ({
+        label: `New sub-chat on ${p.manifest.name}`,
+        sub: cut ? `After message ${cut}` : "",
+        run: () => pick({ mode: "new", provider: p.id, cut }),
+      })),
+      { label: "In this chat" },
+      ...segments.map((s, i) => segment_row(s, i === segments.length - 1, pick, provider_of)),
     ],
   };
 };

@@ -746,6 +746,7 @@
     const r = n.refs.filter((x) => !/^@[a-z_]\w*$/.test(x)).pop();
     return r ? ref(cx, r) : null;
   }
+  var atOf = (cx) => cx.scope.itemPath || cx.scope.at || null;
   function tapAct(n, label, fn = fnName(n), at = null) {
     if (n.nav) return { t: "go", nav: n.nav, label };
     if (!fn) return { t: "press", label };
@@ -828,7 +829,7 @@
     row.variant = icon ? "icon" : n.input === "b" ? "button" : null;
     row.chev = !!(n.nav && n.nav.type !== "<" && !icon);
     row.look = lookOf(cx, iS, n.line, "b");
-    row.on.tap = tapAct(n, row.label, fn, cx.scope.itemPath);
+    row.on.tap = tapAct(n, row.label, fn, atOf(cx));
     return row;
   }
   function valueModel(n, cx, label) {
@@ -850,7 +851,7 @@
     const fn = fnName(n);
     const tap = !cx.pick && (n.nav || fn);
     const row = itemShell(n, cx, tap ? "item" : "label");
-    if (tap) row.on.tap = tapAct(n, row.label, fn, cx.scope.itemPath);
+    if (tap) row.on.tap = tapAct(n, row.label, fn, atOf(cx));
     if (cx.pick) {
       row.radio = { on: !!model.value };
       row.on.tap = model.change;
@@ -922,7 +923,7 @@
       help: helpOf(n, cx),
       on: {}
     };
-    if (n.nav || fnName(n)) node.on.tap = tapAct(n, text2, fnName(n), cx.scope.itemPath);
+    if (n.nav || fnName(n)) node.on.tap = tapAct(n, text2, fnName(n), atOf(cx));
     const lines = n.kind === "T" && hasMod(n, "ec") ? tuckLines(n, text2) : 0;
     if (lines) node.tuck = { lines, open: !!cx.state.open[node.k], toggle: { t: "open", k: node.k, was: !!cx.state.open[node.k] } };
     return node;
@@ -1062,7 +1063,7 @@
       t: "dropdown",
       k,
       value: p.cur || "",
-      cap: (n.titleRef ? n.title : labelOf(n, cx)) || null,
+      cap: (n.titleRef ? fillRefs(n.title, cx) : labelOf(n, cx)) || null,
       open,
       toggle: { t: "open", k, was: open },
       choices: shown.map((c, i) => ({ k: k + "#" + i, label: c.label, on: c.label === p.cur, act: { ...p.set(c.label), close: k } })),
@@ -1077,7 +1078,7 @@
     const look = lookOf(cx, n.kS, n.line, "C");
     const items = pickChoices(n, cx).map((c, i) => {
       const tn = [c.node, n].find((x) => x && (x.nav || fnName(x)));
-      const act2 = tn ? tapAct(tn, c.label, fnName(tn), (c.cx || cx).scope.itemPath) : { t: "chip", k, path: r && r.path ? r.path : null, label: c.label };
+      const act2 = tn ? tapAct(tn, c.label, fnName(tn), atOf(c.cx || cx)) : { t: "chip", k, path: r && r.path ? r.path : null, label: c.label };
       return { k: k + "#" + i, label: c.label, on: !tn && cur.includes(c.label), act: act2, look };
     });
     const cap = n.titleRef ? n.title ? fillRefs(n.title, cx) : "" : labelOf(n, cx);
@@ -1094,12 +1095,12 @@
     def.params.forEach((p, i) => {
       if (n.refs[i]) params[p] = ref(cx, n.refs[i]);
     });
-    const cx2 = { ...cx, scope: { params, itemPath: null }, key: k, part: null, inh: null, headParts: null, depth };
+    const cx2 = { ...cx, scope: { params, itemPath: null, at: atOf(cx) }, key: k, part: null, inh: null, headParts: null, depth };
     return { t: "group", k, kids: def.children.map((c) => render2(c, cx2)).filter(Boolean) };
   }
   function renderInput(n, cx) {
     const label = labelOf(n, cx);
-    const act2 = tapAct(n, label, fnName(n), cx.scope.itemPath);
+    const act2 = tapAct(n, label, fnName(n), atOf(cx));
     const tr = n.triggers || [];
     if (!tr.length) warn(cx, `line ${n.line}: U needs a trigger after it (keys, hover, hold, rclick)`);
     tr.filter((t2) => !["hover", "hold", "rclick"].includes(t2)).forEach((combo) => cx.out.keys.push({ combo, act: act2 }));
@@ -1226,7 +1227,7 @@
       return {
         t: "panel",
         k: "pop:" + p,
-        title: g.title,
+        title: hasMod(g, "hd") ? "" : g.title,
         kids: kids(g.children, cxp),
         close: { t: "back" },
         motion: { enter: anim.open || "panel", exit: anim.close || "panel" }
@@ -1386,7 +1387,9 @@
   }
   var ok = (state, data, effects = []) => ({ state, data, effects });
   var log = (text2) => ({ type: "log", text: text2 });
-  function go(app, { state, data }, a) {
+  var told = (state, data, a) => ok(state, data, [{ type: "nav", nav: a.nav || { type: "<" }, label: a.label || "", from: a.from || null }]);
+  function go(app, { state, data }, a, env = {}) {
+    if (env.controlled) return told(state, data, a);
     if (a.nav.type === "<") return back(app, { state, data });
     const to = (a.nav.to || a.label).toLowerCase();
     const g = app.groups[to];
@@ -1398,7 +1401,8 @@
     }
     return ok({ ...state, pops: [], stack: [...state.stack, state.page], page: to }, data);
   }
-  function back(app, { state, data }) {
+  function back(app, { state, data }, a = {}, env = {}) {
+    if (env.controlled) return told(state, data, { ...a, nav: { type: "<" } });
     if (state.pops.length) return ok({ ...state, pops: state.pops.slice(0, -1) }, data);
     if (!state.stack.length) return ok(state, data);
     return ok({ ...state, page: state.stack[state.stack.length - 1], stack: state.stack.slice(0, -1) }, data);
@@ -1470,7 +1474,7 @@
   function key(app, store, a, env) {
     const { state, data } = store;
     if (a.combo === "escape" && state.guide) return ok({ ...state, guide: null }, data);
-    if (a.combo === "escape" && state.pops.length) return back(app, store);
+    if (a.combo === "escape" && (state.pops.length || env.controlled)) return back(app, store, a, env);
     const hit = view(app, store, env).keys.find((k) => k.combo === a.combo);
     return hit ? reduce(app, store, hit.act, env) : ok(state, data);
   }
@@ -1483,7 +1487,22 @@
     const to = f.unseen ? { type: "scroll", k: a.k, row: f.n - f.unseen } : { type: "scroll", k: a.k, to: "end", smooth: true };
     return ok({ ...state, follow: { ...state.follow, [a.k]: { ...f, unseen: 0 } } }, data, [to]);
   }
+  function nav(app, { state, data }, a) {
+    const has = (p) => !!app.groups[String(p).toLowerCase()];
+    const low = (list) => (list || []).map((p) => String(p).toLowerCase()).filter(has);
+    const page = a.page && has(a.page) ? a.page.toLowerCase() : state.page;
+    const toast = a.toast && has(a.toast) ? a.toast.toLowerCase() : null;
+    return ok({
+      ...state,
+      page,
+      stack: a.stack ? low(a.stack) : state.stack,
+      pops: low(a.pops),
+      banners: a.banners ? low(a.banners) : state.banners,
+      toast: "toast" in a ? toast : state.toast
+    }, data);
+  }
   var HANDLERS = {
+    nav,
     go,
     back,
     closeNote,
@@ -1852,7 +1871,7 @@
     const box = v(
       "div",
       "floatp",
-      [t("div", "fhead", node.title), drawScreen({ k: node.k + "|scr", kids: node.kids }, D, "screen fbody")],
+      [node.title ? t("div", "fhead", node.title) : null, drawScreen({ k: node.k + "|scr", kids: node.kids }, D, "screen fbody")],
       { attrs: { role: "dialog" }, on: { click: (e) => e.stopPropagation() } }
     );
     return v("div", "scrim center", [box], { key: node.k, on: { click: send(D, node.close, node.k) }, motion: scrimMotion(m, D) });
@@ -2298,6 +2317,10 @@
       dispatch: m.dispatch,
       get store() {
         return m.store;
+      },
+      // The last view (its lists, keys, rows by key): what the app reads to map a move back.
+      get last() {
+        return m.last;
       },
       redraw: () => m.draw(),
       setOpts(o) {

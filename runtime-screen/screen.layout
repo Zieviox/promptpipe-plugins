@@ -1,0 +1,160 @@
+// PromptPipe's screen in Iske: the chat, the Chats drawer, the site menu, the site view, Find,
+// toasts, banners, dialogs and the guides. The sheets are in sheets.layout. Data comes from
+// chat-data.js and sheet-data.js; every @function is in functions.js. PP keeps where you are
+// (sheets, drawer, menu): Iske runs controlled and mount.js tells it.
+// NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
+
+# Chat + hd | ☰ @drawer + bd@LOG_ERROR "Your chats and folders" | @TITLE T @chat_sheet "The chat's sheet: tags, folder, export and its history" | @SITE_PILL C_pill @site_menu + bd@SITE_STATE "The provider this chat uses and its model; the dot is green when its page is ready" | 🔍 b_find @find "Find any chat, message or function by name" | ? @help + hd@HELP_BUTTON- "Help: tap, then tap anything"
+
+## Say hello: type a message and send. T_hint + hd@MESSAGES
+
+// Your message is a bubble on the right; the reply is plain Markdown under the site's name.
+## @MESSAGES L + pl ab
+### @BEFORE @turn_before + hd@BEFORE-
+### You + hd@ROLE-reply
+#### @TEXT T + bu ec
+#### Copy @copy_mine | Edit @edit_mine
+### @SITE + hd@ROLE-user
+#### @THINK_LABEL + ec hd@THINKING-
+##### @THINKING T
+#### @STATUS T_hint + hd@STATUS-
+#### @TEXT T
+#### @PROBLEM T + hd@PROBLEM-
+#### Retry @retry + hd@FAILED- | Edit @fail_edit + hd@FAILED- | Dismiss @dismiss + hd@FAILED-
+#### Send now @send_now + hd@QUEUED- | Remove @dismiss + hd@QUEUED-
+#### ⋯ + ec hd@SAVED- | ◂ @version_prev + hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next + hd@VERSION_TEXT- | @TIME T_hint
+##### Copy @copy | Quote @quote | Send again @send_again | More @turn_more
+##### @TAGS C + hd@TAGS-
+##### Add tag @tag_add
+#### @AFTER @turn_after + hd@AFTER-
+
+// The message bar, stuck to the bottom.
+## Editing your message · sent as a new version of it T_hint + hd@EDITING- | ✕ @edit_cancel + hd@EDITING-
+## Bar + ab cp
+### Message t :: @DRAFT + ml6
+### ⊕ @quick_edit "Quick Edit: the profile's blocks for this chat, and files to add" | ⤢ @bigger "Bigger or smaller message box" | ▷ @send + hd@STOP "Send" | ■ @stop + hd@STOP- "Stop the reply"
+### Send U ctrl+enter @send
+
+# Site menu
+## @SITES L
+### @NAME @site_pick + bd@STATE
+#### @MODEL T
+## -
+## Show the page @site_view
+## Open a chat from the site @site_chats
+## Site, model and profile… @provider_sheet
+## Get providers @get_providers
+
+# Chats + dfs | ✓ @select "Select chats" | ✕ <
+## New chat b_prim @chat_new | Folder b @folder_new
+## Search chats, #tag t :: @QUERY + sr
+## @TAGS C + hd@TAGS-
+### @NAME @tag_pick
+## @SEL_TEXT T + hd@SELECTING- | Pin @pin_picked + hd@SELECTING- | Move @move_picked + hd@SELECTING- | Delete b_danger @delete_picked + hd@SELECTING-
+
+## Found @FOUND L + hd@QUERY-
+### @NAME @chat_open + ht@CURRENT ht@PICKED
+#### @SUB T
+
+## Pinned @PINNED L + e hd@QUERY
+### @NAME @chat_open + ht@CURRENT ht@PICKED
+#### @SUB T
+#### Unpin U hold @unpin
+
+## @FOLDERS L + hd@QUERY
+### Folder @NAME @CHATS @FOLDERS
+
+## @LOOSE L + hd@QUERY
+### @NAME @chat_open + ht@CURRENT ht@PICKED
+#### @SUB T
+#### Pin U hold @pin
+
+## Settings @settings + bd@UPDATES ab
+## Quick start @quick_start + ab
+
+// A folder uses itself for its subfolders; it stops where FOLDERS is empty.
+# Folder $name $chats $folders
+## $name + ec | ✎ @folder_edit
+### $chats L
+#### @NAME @chat_open + ht@CURRENT ht@PICKED
+##### @SUB T
+### $folders L
+#### Folder @NAME @CHATS @FOLDERS
+
+// The site view: the site's own page shows under these rows (the region below the last one).
+# Site view + hd | ‹ @site_view_close "Back to the chat" | @SV.TITLE T | Profile and site b_pill @provider_sheet
+## @SV.PAGES L x :: @SV.PAGE + ct | ⊕ @page_add "New page"
+### @NAME + bd@STATE | ✕ @page_close
+## ‹ @page_back "Back inside the site" | Address t :: @SV.URL + hd@SV.NONE | ↻ @page_reload "Reload" | ⋯ @page_report "Copy page report (to fix a site)"
+## @SV.LINK_TEXT T + hd@SV.LINKED- | Open chat b @site_chat_linked + hd@SV.LINKED-
+## Open in PromptPipe b_prim @site_chat_here + hd@SV.LINKED hd@SV.NONE
+## No pages open. Tap ⊕ for a new one. T_hint + hd@SV.NONE-
+## @SV.HOST T_hint + hd@SV.NONE
+
+# Find + dfu | ✕ @sheets_close
+## Find chats and functions t :: @FIND.QUERY + sr
+## Recent @FIND.RECENT C + hd@FIND.QUERY hd@FIND.RECENT-
+### @NAME @find_run
+## Try @FIND.TRY C + hd@FIND.QUERY
+### @NAME @find_try
+## In messages too: "phrase", #tag, in:folder, is:you T_hint + hd@FIND.QUERY
+## Chats @FIND.CHATS L + hd@FIND.CHATS-
+### @NAME @find_run
+#### @PLACE T
+## Functions @FIND.FUNCTIONS L + hd@FIND.FUNCTIONS-
+### @NAME @find_run | @KEY T_hint + ae
+#### @PLACE T
+## Settings @FIND.SETTINGS L + hd@FIND.SETTINGS-
+### @NAME @find_run
+#### @PLACE T
+## @FIND.MESSAGES_TEXT T_hint + hd@FIND.MESSAGES-
+## @FIND.MESSAGES L
+### @NAME @find_message
+#### @SUB T
+
+// A toast: the newest of the app's toasts; a tap on its button runs it.
+# Toast + ts
+## @TOAST.TEXT T
+## @TOAST.ACTION @toast_action + hd@TOAST.ACTION-
+## Open @toast_open + hd@TOAST.OPEN-
+
+# Safe mode + bn
+## @APP.SAFE_TEXT T
+## Leave @safe_leave
+
+# Plugin problem + bn
+## @APP.FAILED_TEXT T
+## OK @failed_seen
+
+# Help mode + bn
+## Help Mode. Tap anything to see what it does. T
+## Quick Start @help_quick_start | Done @help_done
+
+// A dialog: a name to type, or choices; the app runs its command with the answer.
+# Dialog + hd
+## @DIALOG.TITLE T
+## Value t :: @DIALOG.VALUE + hd@DIALOG.CHOOSE
+## @DIALOG.CHOICES L + hd@DIALOG.CHOOSE-
+### @NAME b_prim @dialog_choice
+## Cancel @dialog_cancel | @DIALOG.OK b_prim @dialog_ok + hd@DIALOG.CHOOSE
+
+# Changed outside the app + hd
+## Changed outside the app T
+## @CHANGE.TEXT T
+## Keep the outside change @change_theirs
+## Keep the app's @change_ours
+## Keep both b_prim @change_both
+
+// The guides (Quick Start): each ## line lights the line of that name on the chat screen.
+# Welcome + gd
+## @SITE_PILL > Chat "This is the AI you talk to. Tap it to pick a provider, and open its site once to log in."
+## Message > Chat "Type here and send. Your chats are saved as files in your chats folder, with their history."
+## ☰ > Chat "Your chats and folders. Press and hold to select."
+## 🔍 > Chat "Find any chat, message or function by name."
+
+# Profiles and blocks + gd
+## ⊕ > Chat "Quick Edit: turn the profile's blocks on or off for this chat, and add files."
+## @TITLE > Chat "The chat's sheet: tags, folder, export and its history."
+
+# The AI Page + gd
+## The site page "Open its site from the pill at the top to see the page the app writes to; replies come back here."

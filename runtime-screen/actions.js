@@ -261,10 +261,14 @@ const view_page_add = async (state) => {
 };
 
 // The site view's place on the screen, as fractions of the screen's area (the contract's
-// `view_set` region: l, t, r, b from 0 to 1): under the site bar, to the bottom.
+// `view_set` region: l, t, r, b from 0 to 1): under the site view's last row (drawn by Iske in a
+// shadow root on #iske-host), to the bottom.
 const region_get = () => {
-  const bar = document.getElementById("site-bar");
-  const top = bar ? bar.getBoundingClientRect().bottom : 0;
+  const host = document.getElementById("iske-host");
+  const screens = host && host.shadowRoot ? [...host.shadowRoot.querySelectorAll(".screen")] : [];
+  const main = screens.find((el) => !el.closest(".drawer, .floatp"));
+  const last = main && main.lastElementChild;
+  const top = last ? last.getBoundingClientRect().bottom : 0;
   return { l: 0, t: Math.min(1, top / Math.max(1, innerHeight)), r: 1, b: 1 };
 };
 
@@ -307,6 +311,18 @@ const credential_create = async (form) => {
   PP.sheet_close();
 };
 
+// Pin a chat to the top, or put it back in its folder.
+const chat_pin_set = (state, id, on) => {
+  const chat = state.chats.find((c) => c.id === id);
+  if (!chat) return;
+  const folder = chat.file.includes("/") ? chat.file.slice(0, chat.file.lastIndexOf("/")) : "";
+  return chats_move(
+    [id],
+    on ? { pinned: 0 } : { folder },
+    on ? `pinned: ${chat.name}` : `unpinned: ${chat.name}`,
+  );
+};
+
 const credential_delete = async (name) => {
   if ((await PP.call_try("credential_delete", { name }, "Removed")) !== null)
     PP.state_set((s) => ({ ...s, credentials: s.credentials.filter((c) => c.name !== name) }));
@@ -337,5 +353,6 @@ PP.plugin_set({
     page_report_copy,
     credential_create,
     credential_delete,
+    chat_pin_set,
   },
 });
