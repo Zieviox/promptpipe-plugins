@@ -326,7 +326,7 @@ const back_run = () => {
     PP.sheet_close();
     return true;
   }
-  if (PP.iske_back()) return true;
+  if (PP.iske_layer_close()) return true;
   if (ui.selection.on) return close({ selection: { on: false, ids: [] } });
   if (ui.drawer) return close({ drawer: false });
   // The site view: a panel the site has open over the chat closes first (the provider knows it),
@@ -662,7 +662,7 @@ const redraw = () => {
     preact.render(screen_render(state), root);
     after_draw(state);
     failure_new_open(state);
-    PP.iske_draw(state);
+    PP.iske_screen_set(state);
     draws_set(state);
     if (
       !(PP.setting_get(state, "help.seen") || []).includes("welcome") &&

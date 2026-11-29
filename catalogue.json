@@ -12,7 +12,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "1f2b14987146d0b39980ce83189fb2402655f8aa0a06e86b8c5d7625e144e8dd",
-        "base64.js": "2eb0d75dc1e1f4ffcdb00c4b6ebe8eeeded319317ec6ed488d15867e024c5588"
+        "base64.js": "ec254d4c29cb1e6280034402e00405543c467ba425aca42b97687d5eb1704e15"
       }
     },
     {
@@ -59,7 +59,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "1bdf2be10a46336a3ca5417473bd0f0d240b5242eec2e6f0e02905ac13e51cd2",
-        "memory.js": "603ae54a1d4eaa062e52da3248f5fc9ba7d6e3a432ea0f541c834ad13f2087ec",
+        "memory.js": "0d9abdf279ff4408e1e124c1ca5616ca2c28cc81ab1191afe1e6c89798ef602d",
         "GUIDE.md": "e5e9f61783775ca2245d4238638f91366d7bdd7ff542f097b4800c4d379cab92"
       }
     },
@@ -76,7 +76,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "ab8de11082ec412fcfa1917818b4cc3de5f57fc83db2772e6abd8e4445f91992",
-        "import.js": "68dfce26f2d74f483007f8c186756d51006231089eff79311a6634cee82e2118"
+        "import.js": "e7af2c8fb64774a7f6d3e62a079227d82f7429ba4cf361adc2728dc962b37ab4"
       }
     },
     {
@@ -93,7 +93,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "3e5999f9c3cc05d63f09e80cf718bb113af2c84e2dcf65a00f58ed78ec2f5287",
-        "api.js": "afdfeb1149c7f08992b60fee6bc972052f91d36e8942607774bb9b062969ca42"
+        "api.js": "79993dbab4cafae7dc17ed31a30a2dfe5a95fff4bf71512cd070533bd11f330c"
       }
     },
     {
@@ -126,7 +126,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "4bf332270f8576549a5ca7c33c70a36f5df5112ab9f5781904024b3cd5514b10",
-        "site.js": "a140c4459c34f0344e4b853732f8116d291a6eda84548505f8b688206aa4f30c"
+        "site.js": "a2ddb16dd80ec57932e5610f535294f608fea20479101fed4e18316a0b337c30"
       }
     },
     {
@@ -143,7 +143,7 @@
       "hashes": {
         "plugin.json": "3030e85ef6a64c5cdffb162d2940c077e5cee46ab80cae38113f323c49963e96",
         "text.js": "eb01e3fcff093d6ad4119d5e22249fe0214788a9c1a4cf661ed2dff9d2d77d8d",
-        "chats.js": "3992f563a5be6b7fff26602b94d88263b1cfed3a8de7751b9b0cf249647cfd33"
+        "chats.js": "959f49ac32915440712043137e3281e63d36bc562e89d81b0e0c1c1bc0b833a2"
       }
     },
     {
@@ -160,7 +160,7 @@
       "hashes": {
         "plugin.json": "7e8a563947393ef8f39616613f4a41727141651e3dc8711daddd6ea800fb12bc",
         "vendor/fflate.js": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83",
-        "plugins.js": "3111d3ebef9edea667d0ac85cd3e53b7ddb95cc483ef120d8609310cb4111633"
+        "plugins.js": "41c8c7654d4fa0821853a413876f7cff0a9431448c3407a7cc7dc0ff16593e99"
       }
     },
     {
@@ -176,7 +176,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "0e6275a6bf348e83a0a717c0a0e71c95c552cb9c6a15fdee5990e5a571754c65",
-        "profiles.js": "832df26dfb9810c878755269624be1e66c61aac47c02be71c9bea78f2db03b9b",
+        "profiles.js": "4c88185836c370de2828fe2e916fc8c7f071438aed44eb23dbb248b19e1dd891",
         "templates.json": "859a8257bf552b8a723ec65e239551363acbc3f7fb02d77a94d23e0f875fa0a8",
         "templates/editor.md": "fc44296694be8d43a7db844deb8c299b22bdc9ab8649b9cf4e59ad40e66290c7",
         "templates/development.md": "eeb8433318d9c753d42280b8cc53321ebfbd397110d1493c34981fc2734c73b3",
@@ -201,8 +201,8 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "68a3a8e274683a03d80db8cc266aba2429cf3d9e1de64cacf729bcfd44eb567e",
-        "records.js": "903c00be72dbcce1c1196a446246a0224a2af547fe68cf9e64bc8442d8b1207a",
-        "export.js": "57c15f6e1952b61d3203a50b1d4d0114d195e489997907958c4707e6d00479dc",
+        "records.js": "6c2572413f40ddda814b8a44869eb91b1b4a1235230c8e2ce8f8817f300dfe37",
+        "export.js": "c60ff615000a275d3fc89457e084886c09d602be26aa1ad044ef410309b9f3ce",
         "schemas.json": "63fe49983ba036b3a49eca7de0f8df32103b4b3b45afd2afcfa7cdde4f03cece"
       }
     },
@@ -227,17 +227,17 @@
         "vendor/iske.js": "057bb3ad981fb88c1efc84460a6691f955413a0238cf903633352ca22424d073",
         "screen.css": "1ccc7487aa92bcd1ae22db53ef64565989598035bdec9105aa694901c69f996a",
         "icons.json": "53dc2b5bab1b94f18db0973921713292b9243dfee62822a78c2832b1fb7706c2",
-        "view.js": "a470061398930c66980843c20c7ba1ed7c085e07bd30984a39933e616af3af4a",
-        "commands.js": "236c1b565e05f468e84509ba708e5cb471f38c644c30cf325c618b5a75fd4ec1",
-        "chat.js": "d08fb0298c5d519586403e879394abce46fdb0b09f84a3f32addf314047cd195",
-        "lists.js": "317090aa3b0efd8d410c0a4df0fb8a31daf27a5a2f2b6f4c67a5437146675568",
-        "actions.js": "d81aad01d3cc458c1f327cad20b5d6dce627c662823e4a0e7faa6236cdbd0426",
+        "view.js": "0cd5fc1ba91065c45d8cf1d7839473c0f994b1eef78a247d96e6e4f8c67421c2",
+        "commands.js": "d0115bb64437630b13a02359ccdab747603259cad384f990d1f8d38b160e11ea",
+        "chat.js": "b1fbfc143c7c8adaa02cdb9d7a9244c6b0bd04e8b885121b4a31937346d93711",
+        "lists.js": "27ae0fb6b9e8045d88e6a84ee3e3343020bd01b375a3cba24ac378988d4b6163",
+        "actions.js": "5c53c73dc8f6b48777cb46afeabb01d5ac821d7e76de4812f5c1abd06ba32ebb",
         "iske-screen.layout": "1320b261f75b89cebd68b7272df093695fbdfe956b600a7614daedc73294c77e",
         "iske-screen.style": "a83d1864f3ab1fe5cf88e810c42c8cc09dbf452303d13f9fb3f1e92fbe1f6796",
-        "iske-screen.js": "33fe2e4c16e0948c873ae29deb61db787816df4beb69870a76bd73cb1ee60a7b",
-        "iske-mount.js": "081214aa75c3e50cb6606d99ae51af6efad1500853d563e40615672863823e68",
-        "sheets.js": "fdad1de76291080cbee5317c35491d605e8bd400c22bf47bd7a8600965609141",
-        "screen.js": "c014d5bbeb3a1b18d5c6074c83f5e82f790965e47b237c32c5f5dd6e7355fe7e"
+        "iske-screen.js": "c7d37f6e2641feaa2ae90d4a8116faa1c7fed39018273f0fdeec12a63557cf85",
+        "iske-mount.js": "d19575d29b4155a1d1a71bfe519184a434e1218d16a6196456a28f5c617c7e35",
+        "sheets.js": "aaa4de299401fae2a976b833f8f4fcee238b174d84fee186e6cf8b3b15d761b7",
+        "screen.js": "aa1d50f5cee61f6b11bfc81ee75079341edd4d6930b6c500a9e05730f2b5a275"
       }
     },
     {
@@ -253,7 +253,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "e27ac4b32ba94443ac17ee1378d7e44e30ebc897c7a7169b0f0d81aae6c083d3",
-        "send.js": "46b5b80f33a7321585e3d89d94c79b497196ea8f4e103f27e00aff62b47c6e82"
+        "send.js": "7926baebc5500e6623c4ceb538ed08acc8c6df246d8a7fff0724344c40f7da26"
       }
     },
     {
@@ -271,7 +271,7 @@
         "plugin.json": "2550813c4080414d1fb7ccc4d763e7c1808f080a302d700787a33b83ef3f20de",
         "vendor/turndown.js": "ead805af2012a8434b58f1dab07b452370a7dcd3e9665ff64fc1d61dd2e38e9a",
         "vendor/turndown-plugin-gfm.js": "cf744cc1b7580f06d64ce236a4ff2630a53d389eccf2133a09d71ca443511912",
-        "routine.js": "28b32bd18348f695939c08c69341e506d8dc634043c17273a6cb96894dadcbb6"
+        "routine.js": "3cb1832a74d3d16a397d83518994c3d71ee438891003b5ba49c2eb4a1d305b96"
       }
     },
     {
@@ -287,7 +287,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "0754146b9323fc55cee9eed5bde01d45fdbb41a24521e439862a13c60f2e2920",
-        "storage.js": "64448f2629ec4ad4a8b4989831a807d17a2a2a33bbaeda7e36a456547291a1ba"
+        "storage.js": "2885ed62c09829f444d7e6e40a3c38fa81995e05329fda8ea260b2d18a294443"
       }
     },
     {
@@ -301,7 +301,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "2e57e0bec9431970bfa24044de63eeb3258259e7a8528e2769eda7f4f6ad375e",
-        "sub-chats.js": "4c27ceb041550bc292492f86c441313a33a5ba63fbbf31e3f8787cbb3f8770a2",
+        "sub-chats.js": "34f272500d501320936ffec6ba59de9ee1b8d1c37446302f0b7dedc9e701f163",
         "GUIDE.md": "6536f24cf0936a54bb8c38229e70086e5b4d49fb458b4aa2d9c77e4af55dc77a"
       }
     }
