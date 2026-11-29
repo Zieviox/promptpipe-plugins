@@ -30,6 +30,21 @@ const text_fetch = async (url) => {
 
 // ---------- catalogues ----------
 
+// One source's offers, its catalogue verified: the official one against the app's own keys,
+// another against the key you accepted when you added it.
+const source_offers = async (s) => {
+  const data = await text_fetch(raw_url(s, "catalogue.json"));
+  const signature = (await text_fetch(raw_url(s, "catalogue.json.sig"))).trim();
+  if (s.id !== OFFICIAL.id && !s.key)
+    throw {
+      code: "failed_precondition",
+      message: "This source has no key: remove it and add it again",
+    };
+  const key = s.id === OFFICIAL.id ? undefined : s.key;
+  const catalogue = await PP.call_send("catalogue_verify", { data, signature, key });
+  return catalogue.entries.map((entry) => ({ ...entry, source: s }));
+};
+
 // Each source's catalogue, verified; what it offers and the updates for installed plugins.
 const catalogue_load = async (state, { source } = {}) => {
   const sources = source ? [source] : [OFFICIAL, ...state.config.sources].filter((s) => s.on);
@@ -37,35 +52,19 @@ const catalogue_load = async (state, { source } = {}) => {
   const failed = [];
   for (const s of sources) {
     try {
-      const data = await text_fetch(raw_url(s, "catalogue.json"));
-      const signature = (await text_fetch(raw_url(s, "catalogue.json.sig"))).trim();
-      // The official catalogue against the app's own keys; another source's against the key you
-      // accepted when you added it.
-      if (s.id !== OFFICIAL.id && !s.key)
-        throw {
-          code: "failed_precondition",
-          message: "This source has no key: remove it and add it again",
-        };
-      const key = s.id === OFFICIAL.id ? undefined : s.key;
-      const catalogue = await PP.call_send("catalogue_verify", { data, signature, key });
-      offers.push(...catalogue.entries.map((entry) => ({ ...entry, source: s })));
+      offers.push(...(await source_offers(s)));
     } catch (error) {
       failed.push({ source: s, error });
     }
   }
   const installed = new Map(state.plugins.map((p) => [p.id, p]));
   const app = state.app.version;
-  const updates = offers.filter((o) => {
-    const plugin = installed.get(o.id);
-    return plugin && version_compare(o.version, plugin.manifest.version) > 0;
-  });
+  const newer = (o) =>
+    installed.has(o.id) && version_compare(o.version, installed.get(o.id).manifest.version) > 0;
+  const runs = (o) => version_compare(o.min_app, app) <= 0;
   return {
-    offers: offers.map((o) => ({
-      ...o,
-      installed: installed.has(o.id),
-      app_too_old: version_compare(o.min_app, app) > 0,
-    })),
-    updates: updates.filter((o) => version_compare(o.min_app, app) <= 0),
+    offers: offers.map((o) => ({ ...o, installed: installed.has(o.id), app_too_old: !runs(o) })),
+    updates: offers.filter((o) => newer(o) && runs(o)),
     failed,
   };
 };
@@ -162,32 +161,21 @@ const link_read = async (url) => {
   return files;
 };
 
-// from: { entry } (a catalogue offer), { url }, { zip } (bytes) or { files } (an AI's answer).
-// A name already taken asks first (`confirmed`); a new block plugin goes into the active profile.
-const plugin_install = async (state, from) => {
-  let files = from.files;
+// The plugin's files: from a catalogue offer, a link, a zip, or as given (an AI's answer).
+const files_get = async (from) => {
   if (from.entry) {
-    const names = Object.keys(from.entry.hashes);
-    const base = from.entry.path;
-    files = {};
-    for (const n of names) files[n] = await text_fetch(raw_url(from.entry.source, `${base}/${n}`));
-  } else if (from.url) files = await link_read(from.url.trim());
-  else if (from.zip) files = zip_read(from.zip);
-  if (!files || !files["plugin.json"])
-    return { error: { code: "invalid_argument", message: "No plugin.json in it" } };
-  const manifest = JSON.parse(files["plugin.json"]);
-  const taken = state.plugins.find((p) => p.id === manifest.id);
-  if (taken && !from.confirmed && taken.copy !== "updated")
-    return { conflict: { plugin: taken, manifest } };
-  const plugin = await PP.call_send("plugin_write", {
-    plugin: manifest.id,
-    files,
-    entry: from.entry || null,
-  });
-  const blocks =
-    !taken &&
-    !(manifest.tags || []).some((t) => ["provider", "theme", "passive", "runtime"].includes(t));
-  if (!blocks) return { plugin };
+    const files = {};
+    for (const n of Object.keys(from.entry.hashes))
+      files[n] = await text_fetch(raw_url(from.entry.source, `${from.entry.path}/${n}`));
+    return files;
+  }
+  if (from.url) return link_read(from.url.trim());
+  if (from.zip) return zip_read(from.zip);
+  return from.files;
+};
+
+// A new block plugin goes into the active profile, on.
+const block_add = async (state, manifest) => {
   const profile = PP.profile_get(state, null);
   const fields = {
     profile: profile.id,
@@ -199,6 +187,23 @@ const plugin_install = async (state, from) => {
   await PP.record_apply((s) =>
     PP.record_create(s, { collection: "blocks", fields, id: PP.id_create() }),
   );
+};
+
+// from: { entry } (a catalogue offer), { url }, { zip } (bytes) or { files } (an AI's answer).
+// A name already taken asks first (`confirmed`); a new block plugin goes into the active profile.
+const plugin_install = async (state, from) => {
+  const files = await files_get(from);
+  if (!files || !files["plugin.json"])
+    return { error: { code: "invalid_argument", message: "No plugin.json in it" } };
+  const manifest = JSON.parse(files["plugin.json"]);
+  const taken = state.plugins.find((p) => p.id === manifest.id);
+  if (taken && !from.confirmed && taken.copy !== "updated")
+    return { conflict: { plugin: taken, manifest } };
+  const entry = from.entry || null;
+  const plugin = await PP.call_send("plugin_write", { plugin: manifest.id, files, entry });
+  const passive = ["provider", "theme", "passive", "runtime"];
+  if (!taken && !(manifest.tags || []).some((t) => passive.includes(t)))
+    await block_add(state, manifest);
   return { plugin };
 };
 
