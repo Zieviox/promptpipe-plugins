@@ -76,7 +76,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "61767a6ee7388ff6609e4892b16247110a9b91d82ef012bb0236f1761256d64e",
-        "import.js": "a9103f0b00346001bef74b1b16b6cf4b74a5570e6b0743c7f2a5c38db4439158"
+        "import.js": "7706c5bd954066825979075a51a2e3380d27a6df25c4a180e4c631bf7ccf2a7a"
       }
     },
     {
@@ -142,7 +142,7 @@
       "built_in": true,
       "hashes": {
         "plugin.json": "a1a483c3278e13e836b48a6e2a92f519d4b533014351f4d504d958333f3cc9d1",
-        "text.js": "e789de62718c411636d4dcc9f5133151d94331330d70493d05b55751856f924e",
+        "text.js": "76ce3675e52203bea294a2ce2ad7a42961567de2edcf2d2a34d58d7f8dc4db2a",
         "chats.js": "41765b25c3aa3a6c7529612c2b8944221fd377576482ec20b77af4f3eb4fd451"
       }
     },
@@ -191,7 +191,7 @@
     {
       "id": "runtime-records",
       "name": "Records and settings",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "description": "The app's records: the generic record operations over every collection, the value that applies (linked or own), and saving each collection where its schema says.",
       "tags": [
         "runtime"
@@ -200,17 +200,17 @@
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
-        "plugin.json": "4948f25481e01b6dd6b871c706bef7c2802f645611983fcbad025397636c72cb",
+        "plugin.json": "e9f9f34111663e2fc13be6efadc1ebb83a6bcabe3af9ab978410533144e8be04",
         "records.js": "e14215777873290aea5a4771f29adee3797c41c48019ea4787ae2fe94f5ed104",
         "export.js": "b8020b12f7239ab745c48ddb34a26d2381644d4741188bb186195b39286e12ff",
-        "schemas.json": "63fe49983ba036b3a49eca7de0f8df32103b4b3b45afd2afcfa7cdde4f03cece"
+        "schemas.json": "5dfbafdf77b51bd1c3d73d2f58a090a6b9deb2154a0423413e073e54c0556a88"
       }
     },
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.1.1",
-      "description": "The app's screen: the chat, the chats list, the site view's bar, Find, every sheet, help mode and the guides, drawn from the State with Preact. Optional: the chat and the Chats drawer drawn by Iske (Settings › Look, preview, not tested).",
+      "version": "1.2.0",
+      "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
         "ui"
@@ -219,25 +219,33 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "fda2166c4c691626280aa7514381038270e5b571bc9cf7d9e0600e4fa947edbd",
+        "plugin.json": "7682d058e0c9420c80083a9bc6b74a0fffb26b4bcd64326f9d5c43de0f426d9e",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
-        "vendor/htm.js": "7a31776e04bd4afde0d4308177d26f377716fcf7e4bd70be590746d6aa594f08",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/sortable.js": "bf4241bc73fef7f11c59a283a69fe8051cdd31c6d8ff5a2b9ba219e7831fcf76",
-        "vendor/iske.js": "057bb3ad981fb88c1efc84460a6691f955413a0238cf903633352ca22424d073",
-        "screen.css": "1ccc7487aa92bcd1ae22db53ef64565989598035bdec9105aa694901c69f996a",
-        "icons.json": "53dc2b5bab1b94f18db0973921713292b9243dfee62822a78c2832b1fb7706c2",
-        "view.js": "0cd5fc1ba91065c45d8cf1d7839473c0f994b1eef78a247d96e6e4f8c67421c2",
-        "commands.js": "84098371b338f27f5a799546402cdc3561ef072664fec085d2c979f09de8bd84",
-        "chat.js": "b1fbfc143c7c8adaa02cdb9d7a9244c6b0bd04e8b885121b4a31937346d93711",
-        "lists.js": "6b2f2f9724c6b19fb7a106b72374429fc1356b0a800cf7b42cd145c77382742a",
-        "actions.js": "5c53c73dc8f6b48777cb46afeabb01d5ac821d7e76de4812f5c1abd06ba32ebb",
-        "iske-screen.layout": "1320b261f75b89cebd68b7272df093695fbdfe956b600a7614daedc73294c77e",
-        "iske-screen.style": "a83d1864f3ab1fe5cf88e810c42c8cc09dbf452303d13f9fb3f1e92fbe1f6796",
-        "iske-screen.js": "c7d37f6e2641feaa2ae90d4a8116faa1c7fed39018273f0fdeec12a63557cf85",
-        "iske-mount.js": "d19575d29b4155a1d1a71bfe519184a434e1218d16a6196456a28f5c617c7e35",
-        "sheets.js": "aaa4de299401fae2a976b833f8f4fcee238b174d84fee186e6cf8b3b15d761b7",
-        "screen.js": "5c96b490c4d44cb7e6e48c95da3b857153ea447ef0ea81cce3f0eb16bfb72bd2"
+        "vendor/iske.js": "6e9352204e433cafabd9ff6bee0ca7a84e5598b6e146deb04debf8576d991ad3",
+        "screen.css": "5592390dda9ef259137ed1dd450640f76b22a6a85f8044afc32e02f12a851aca",
+        "view.js": "996dc4b4080b320cf6962848d56dbdcdb0cd1e8dad3d3c643da221c134f4a536",
+        "commands.js": "5be7ed90e7a9efcd3916e6c62418364ba2ba8549036ee0b73ce973347307b6a6",
+        "actions.js": "05a32cb1d1275851c05ca9eb426c1052b5f41403992ae13903ca84917a0d500b",
+        "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
+        "screen-data.js": "003b36261f39d4b57f5a4ea7d724520d235049fb685d9fd976727bddd2144540",
+        "find.js": "756d92fcdecdbb5e43fc8ec9e231ae3d0dd114e1650656d421b103a814f97851",
+        "app-data.js": "6fd114a7c03e82f13f4c3f052e8afecc6f354b197814c07f60644bfef3923ef6",
+        "sheet-data.js": "2cf1abb97bea5ea272e606ae342e41f90434266d0161cf6f74c9d99d8c828321",
+        "profile-data.js": "73fd6289aaffd9fba1561d230b54cb5c9ec2fee6de8084a9e20ad611b6bc5166",
+        "plugin-data.js": "0a71f8c2c25c70f2c1d1cf73b48eb09ab53597c8b2370212713eb7eafa301064",
+        "info-data.js": "4ec35e5dc25571e61fb195bef9457f969161ffea2d1c7b30a8fc0942bee5c540",
+        "sheets.js": "e424be9458f3124a93626fab74df5012e1bff60f3e66caa4f34af69747cb33fd",
+        "screen-functions.js": "28081691b06c1f1caa92e414345df6a3c01deef30ac8ac0fd314b382c57799ad",
+        "sheet-functions.js": "a20dfe860c2c34f6a0b1675752dc99f1a2126e89648476de2e5ab59baee391ac",
+        "profile-functions.js": "949302a66223cd017da6c7528d1cbabeb65986f11178788bf902f7b89df81d50",
+        "plugin-functions.js": "929843529b348381fc77467b843eb9494ca36ef788010eb9f2a4c0966addb7be",
+        "sheet-writes.js": "a050b05ffbd9b0e8d649cbbe04a79cfb37d7964881a1068be41a4b3942f81686",
+        "screen.layout": "a0d99f48187104bcf337d5b8ccecee7a4a498356ca937234abab063dcb33a166",
+        "sheets.layout": "c9817bd46c45741af8680e1a60273e2838916d1338e81764afded3847dd6126d",
+        "screen.style": "a83d1864f3ab1fe5cf88e810c42c8cc09dbf452303d13f9fb3f1e92fbe1f6796",
+        "mount.js": "7f90f6847a1eced9fb4d10528ccda75b7788c181f9fdacf467f3b8741008b1f7",
+        "screen.js": "10c6ea56d5c6dad7acb8ad83554755f9f55cf7d58fc4db834f0c7de2ac6f89d4"
       }
     },
     {
@@ -293,15 +301,15 @@
     {
       "id": "sub-chats",
       "name": "Sub-chats",
-      "version": "4.0.1",
+      "version": "5.0.0",
       "description": "One chat across several site chats: start a fresh site chat (on any provider) when one gets long, go back to an earlier one, or branch from a reply. The chat file stays one, with a divider where each sub-chat starts.",
       "tags": [],
       "min_app": "1.0.0",
       "path": "sub-chats",
       "built_in": true,
       "hashes": {
-        "plugin.json": "42bd664afac607503d1848a0d4820fafaebf2506649680f2c401142ce87c566d",
-        "sub-chats.js": "34f272500d501320936ffec6ba59de9ee1b8d1c37446302f0b7dedc9e701f163",
+        "plugin.json": "2310b5add7daa25b49c3d7af77068d9d21a7599f7ff14f91a274af1433833d95",
+        "sub-chats.js": "93c5321f9c1c6345a912d47cb72351289cc3a5fc43fc383a83349182160028ee",
         "GUIDE.md": "6536f24cf0936a54bb8c38229e70086e5b4d49fb458b4aa2d9c77e4af55dc77a"
       }
     }
