@@ -94,16 +94,24 @@ const select_toggle = (ids) =>
   });
 
 // Press and hold a chat to start selecting (UC17); the tap that ends the press is then ignored.
-let held_at = 0;
+// When the hold began selecting is ui.held_at; the timer is a handle, kept in the handlers.
 const hold_handlers = (ids) => {
   let timer = 0;
   const cancel = () => clearTimeout(timer);
+  const hold = () => {
+    PP.ui_set(() => ({ held_at: Date.parse(PP.time_get()) }), true);
+    select_toggle(ids);
+  };
+  const tap_eat = (e) => {
+    if (Date.parse(PP.time_get()) - (PP.ui_get().held_at || 0) >= 800) return;
+    e.stopPropagation();
+    e.preventDefault();
+  };
   return {
-    onPointerDown: () =>
-      (timer = setTimeout(() => ((held_at = Date.now()), select_toggle(ids)), 500)),
+    onPointerDown: () => (timer = setTimeout(hold, 500)),
     onPointerUp: cancel,
     onPointerLeave: cancel,
-    onClickCapture: (e) => Date.now() - held_at < 800 && (e.stopPropagation(), e.preventDefault()),
+    onClickCapture: tap_eat,
   };
 };
 
@@ -295,7 +303,7 @@ const site_bar_render = (state) => {
       id: PP.id_create(),
       at: PP.time_get(),
     });
-    if (chat) close(), PP.chat_open(chat.id);
+    if (chat) (close(), PP.chat_open(chat.id));
   };
   const chat_of = (page) => state.chats.find((c) => c.site_url && page.url.startsWith(c.site_url));
   const plugin = shown && state.plugins.find((p) => p.id === shown.provider);
@@ -418,7 +426,7 @@ const find_entries = (state) => [
 // A pick: a chat opens; a setting opens its section with the row lit up; a function runs.
 const find_run = (state, entry) => {
   recent_add(entry);
-  if (entry.chat) return PP.ui_set(() => ({ sheets: [] })), PP.chat_open(entry.chat.id);
+  if (entry.chat) return (PP.ui_set(() => ({ sheets: [] })), PP.chat_open(entry.chat.id));
   if (entry.setting)
     return PP.ui_set(() => ({
       sheets: [
@@ -504,7 +512,7 @@ const find_render = (state) => {
     })}`;
 };
 
-let find_timer = 0;
+let find_timer = 0; // a timer handle, not data
 const find_search = (text) => {
   PP.ui_set(() => ({ query: text }));
   clearTimeout(find_timer);

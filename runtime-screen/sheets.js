@@ -10,21 +10,23 @@ const label = (text) => html`<div class="label">${text}</div>`;
 
 // What a sheet reads when it opens (the page's models, the history, the log): loaded once into
 // ui.loads under a key starting with the sheet's name (opening the sheet again reads it again);
-// undefined while it's on its way. `loading` only stops a second read starting meanwhile.
-const loading = new Set();
+// undefined while it's on its way. ui.loading (the keys being read) only stops a second read
+// starting meanwhile.
 // The types of log entry that count as errors (marked, and a dot on Settings while unseen).
 const LOG_ERRORS = ["error", "send", "site", "history"];
 
 const load_get = (state, key, load) => {
   const loads = state.ui.loads || {};
-  if (!(key in loads) && !loading.has(key)) {
-    loading.add(key);
+  if (!(key in loads) && !(PP.ui_get().loading || []).includes(key)) {
+    PP.ui_set((ui) => ({ loading: [...(ui.loading || []), key] }), true);
     Promise.resolve()
       .then(load)
       .catch((e) => ({ error: e.message }))
       .then((value) => {
-        loading.delete(key);
-        PP.ui_set((ui) => ({ loads: { ...(ui.loads || {}), [key]: value } }));
+        PP.ui_set((ui) => ({
+          loads: { ...(ui.loads || {}), [key]: value },
+          loading: (ui.loading || []).filter((k) => k !== key),
+        }));
       });
   }
   return loads[key];
@@ -1649,7 +1651,7 @@ const live_render = (turn) => {
     (e) =>
       `${String(e.at_s).padStart(4)} s  reply ${String(e.reply_length).padStart(5)}  thinking ${String(e.thinking_length).padStart(5)}${e.thinking_from ? ` (from ${e.thinking_from})` : ""}  stop ${e.stop ? "yes" : "no "}  hidden ${e.hidden ? "yes" : "no"}`,
   );
-  const drawn = PP.draws_get(turn.id);
+  const drawn = (PP.ui_get().draws || {})[turn.id];
   const head = `Updates: the page sent ${d.sent}, the app got ${d.got}${drawn === undefined ? "" : `, the screen drew ${drawn} times`}`;
   const report = [head, ...rows].join("\n");
   return html`<details>

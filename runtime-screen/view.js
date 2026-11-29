@@ -17,7 +17,10 @@ md.renderer.rules.fence = (
 )(md.renderer.rules.fence);
 
 const ui_get = () => PP.state_get().ui;
-const ui_set = (change) => PP.state_set((s) => ({ ...s, ui: { ...s.ui, ...change(s.ui) } }));
+// quiet: a note the screen keeps for itself (what it last told the platform, a draw count), which
+// nothing on screen shows, so it doesn't draw again.
+const ui_set = (change, quiet = false) =>
+  PP.state_set((s) => ({ ...s, ui: { ...s.ui, ...change(s.ui) } }), quiet);
 
 // What went wrong, in plain words: the code names it, and the technical text is kept apart
 // (the failed message's Details) for whoever fixes a plugin. `site`: the provider's name.
@@ -51,7 +54,7 @@ const error_words = (error, site) => {
 // sends, site page problems, history errors, imports' reports; each with its time, type and the
 // details. Kept in the app's log.json (the newest 500), so a missed one can be read later.
 const LOG_MAX = 500;
-let log_timer = 0;
+let log_timer = 0; // a timer handle, not data
 const log_add = (type, text, detail) => {
   const entry = { at: new Date().toISOString(), type, text: String(text || "") };
   if (detail) entry.detail = String(detail);

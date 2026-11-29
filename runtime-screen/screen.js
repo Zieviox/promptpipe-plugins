@@ -226,6 +226,7 @@ const help_render = (state) => {
 };
 
 // The hover "?" (mouse only): its place is in the State, the element it's about is a pointer.
+// Both are handles (an element, a timer), not data, so not in the State.
 let hover_el = null;
 let hover_timer = 0;
 const hover_hide = () => {
@@ -287,9 +288,9 @@ const selecting = () => {
   const chat = document.getElementById("chat");
   return !!(sel && !sel.isCollapsed && sel.anchorNode && chat && chat.contains(sel.anchorNode));
 };
-let held = false;
+// A draw held back while you select text (ui.held) happens once the selection ends.
 document.addEventListener("selectionchange", () => {
-  if (held && !selecting()) ((held = false), redraw());
+  if (PP.ui_get().held && !selecting()) PP.ui_set(() => ({ held: false }));
 });
 
 // ---------- keys and Back ----------
@@ -370,7 +371,7 @@ const reply_changed = (data) => {
     const state = PP.state_get();
     const turns = state.turns.filter((t) => t.chat === send.chat);
     const last = turns[turns.length - 1];
-    if (!last || (send.chat === state.ui.chat && at_bottom)) return;
+    if (!last || (send.chat === state.ui.chat && !state.ui.scrolled_up)) return;
     PP.ui_set((ui) => ({ unseen: { ...ui.unseen, [send.chat]: last.id } }));
     // A reply in a chat you aren't reading: a tappable toast (it never moves your view).
     const chat = state.chats.find((c) => c.id === send.chat);
@@ -420,13 +421,13 @@ const failure_notice = (state, { chat, message, error }) => {
 
 // ---------- drawing ----------
 
-let at_bottom = true;
+// Whether you've scrolled up from the chat's bottom (ui.scrolled_up; drawn again only when it flips).
 addEventListener(
   "scroll",
   (e) => {
     if (e.target.id !== "chat") return;
-    at_bottom = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 40;
-    if (PP.ui_get().scrolled_up === at_bottom) PP.ui_set(() => ({ scrolled_up: !at_bottom }));
+    const at_bottom = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 40;
+    if (!!PP.ui_get().scrolled_up === at_bottom) PP.ui_set(() => ({ scrolled_up: !at_bottom }));
   },
   true,
 );
@@ -520,8 +521,11 @@ const screen_render = (state) => {
 
 // The theme: light or dark (or the system's), the accent, a theme plugin, the scale and text size;
 // the system bars follow.
-let bars = "";
-let keyboard = null; // what the platform was last told about selections (look.selection_ordered)
+// What the platform was last told (ui.told: the bars, the selection order, the page the site view
+// shows), so it's told only of changes.
+const told_set = (change) => PP.ui_set((ui) => ({ told: { ...ui.told, ...change } }), true);
+const told_get = () => PP.ui_get().told || {};
+
 const theme_set = (state) => {
   const root = document.documentElement;
   const mode = PP.setting_get(state, "look.mode");
@@ -533,16 +537,18 @@ const theme_set = (state) => {
   root.style.setProperty("--scale", PP.setting_get(state, "look.scale") / 100);
   root.style.setProperty("--reply-size", `${PP.setting_get(state, "look.text")}px`);
   const background = getComputedStyle(root).getPropertyValue("--bg").trim();
-  if (`${background}${dark}` !== bars)
-    ((bars = `${background}${dark}`),
-      PP.call_send("bars_set", { background, dark }).catch(() => null));
+  if (`${background}${dark}` !== told_get().bars) {
+    told_set({ bars: `${background}${dark}` });
+    PP.call_send("bars_set", { background, dark }).catch(() => null);
+  }
   const ordered = PP.setting_get(state, "look.selection_ordered");
-  if (ordered !== keyboard)
-    ((keyboard = ordered), PP.call_send("keyboard_set", { ordered }).catch(() => null));
+  if (ordered !== told_get().keyboard) {
+    told_set({ keyboard: ordered });
+    PP.call_send("keyboard_set", { ordered }).catch(() => null);
+  }
 };
 
 // After drawing: stay at the bottom, light up the guide's part, and keep the site view's place.
-let view_page = null; // the site page the site view shows (or null)
 const after_draw = (state) => {
   // A change to the draft from elsewhere goes into the box (typing is already there).
   const box = document.getElementById("message");
@@ -550,10 +556,9 @@ const after_draw = (state) => {
   const chat = document.getElementById("chat");
   // A chat just opened shows its newest message; then it follows only when you're at the bottom.
   if (chat && state.ui.bottom) {
-    at_bottom = true;
     chat.scrollTop = chat.scrollHeight;
     PP.ui_set(() => ({ bottom: false, scrolled_up: false }));
-  } else if (chat && at_bottom && PP.setting_get(state, "look.stay_at_bottom"))
+  } else if (chat && !state.ui.scrolled_up && PP.setting_get(state, "look.stay_at_bottom"))
     chat.scrollTop = chat.scrollHeight;
   document.querySelectorAll(".lit").forEach((el) => el.classList.remove("lit"));
   if (state.ui.tour)
@@ -576,9 +581,9 @@ const after_draw = (state) => {
   // hidden, and the one to show is told first, so it can close what it opened over the chat
   // (Qwen's thinking drawer) before you see it.
   const want = state.ui.site_view.open ? state.ui.site_view.page || null : null;
-  if (want !== view_page) {
-    const was = view_page;
-    view_page = want;
+  const was = told_get().view_page || null;
+  if (want !== was) {
+    told_set({ view_page: want });
     if (was) PP.call_send("site_shown", { page: was, shown: false }).catch(() => null);
     const show = () =>
       PP.call_send(
@@ -593,33 +598,43 @@ const after_draw = (state) => {
   }
 };
 
+// The draw timer (a handle, not data, so not in the State).
 let frame = 0;
-let first = true;
 // Changes that come close together are drawn once, on a short timer, not requestAnimationFrame:
 // in the app's browser view a frame only comes when something else asks for one, so a reply's
 // progress waited in the State and showed only at the end (measured on the phone, 2026-11-22).
 
-// How many times the screen drew while each reply came in (by turn id, this session only), for
-// the reply's Live updates.
-const draws = {};
-const draws_get = (turn) => draws[turn];
+// How many times the screen drew while each reply came in (ui.draws, by turn id, this session
+// only), for the reply's Live updates.
+const draws_count = (state) => {
+  const sending = state.sends.filter((s) => s.status === "sending");
+  if (!sending.length) return;
+  PP.ui_set((ui) => {
+    const draws = { ...ui.draws };
+    for (const send of sending) draws[send.turn] = (draws[send.turn] || 0) + 1;
+    return { draws };
+  }, true);
+};
 
 const redraw = () => {
   if (frame) return;
   frame = setTimeout(() => {
     frame = 0;
-    if (selecting()) return void (held = true);
+    if (selecting()) return void PP.ui_set(() => ({ held: true }), true);
     const state = PP.state_get();
     const root = document.getElementById("app");
-    if (first) ((first = false), (root.textContent = ""));
+    // The first draw clears what the page shows while the app starts.
+    if (!state.ui.drawn) {
+      PP.ui_set(() => ({ drawn: true }), true);
+      root.textContent = "";
+    }
     if (!state.config) return preact.render(screen_render(state), root);
     theme_set(state);
     preact.render(screen_render(state), root);
     after_draw(state);
     failures_notice(state);
     PP.iske_draw(state);
-    for (const send of state.sends)
-      if (send.status === "sending") draws[send.turn] = (draws[send.turn] || 0) + 1;
+    draws_count(state);
     if (
       !(PP.setting_get(state, "help.seen") || []).includes("welcome") &&
       !state.ui.tour &&
@@ -631,7 +646,7 @@ const redraw = () => {
 PP.redraw_set(redraw);
 
 PP.plugin_set({
-  functions: { GUIDES, tour_start, screen_render, draws_get },
+  functions: { GUIDES, tour_start, screen_render },
   calls: {
     back_pressed: (data) => ({
       handled: data && data.key === "Alt+S" ? (PP.command_run("site_view"), true) : back_run(),

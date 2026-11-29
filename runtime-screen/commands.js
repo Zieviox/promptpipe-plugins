@@ -76,7 +76,7 @@ const raw_set = (state, on) => {
 };
 
 // The draft is kept per chat on this device (UC7): in the State at once, in its file shortly after.
-let draft_timer = 0;
+let draft_timer = 0; // a timer handle, not data
 const draft_set = (text, fields = {}, quiet = false) => {
   PP.state_set((s) => {
     const id = s.ui.chat || "new";
