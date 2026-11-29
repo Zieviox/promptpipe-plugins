@@ -18,20 +18,21 @@ const send_remove = (state, id) => ({ ...state, sends: state.sends.filter((s) =>
 const send_get = (id) => PP.state_get().sends.find((s) => s.id === id);
 
 // A streaming reply's parts into the send: progress, the thinking and the reply so far, and when
-// the thinking and the writing first showed (how long it thought: the sites don't say).
-const reply_apply = (send, part) => ({
+// the thinking and the writing first showed (how long it thought: the sites don't say). `now`:
+// the time in milliseconds.
+const reply_apply = (send, part, now) => ({
   ...send,
   progress: part.progress ?? send.progress,
   thinking: part.thinking || send.thinking,
   reply: part.reply || send.reply,
-  thinking_at: send.thinking_at || (part.thinking ? Date.now() : 0),
-  writing_at: send.writing_at || (part.reply ? Date.now() : 0),
+  thinking_at: send.thinking_at || (part.thinking ? now : 0),
+  writing_at: send.writing_at || (part.reply ? now : 0),
   updates_got: (send.updates_got || 0) + 1,
 });
 // How long it thought: from the first thinking to the first of the reply (or now); 0 when the
 // thinking only came with the finished reply.
-const thought_ms_get = (send) =>
-  send.thinking_at ? (send.writing_at || Date.now()) - send.thinking_at : 0;
+const thought_ms_get = (send, now = Date.parse(PP.time_get())) =>
+  send.thinking_at ? (send.writing_at || now) - send.thinking_at : 0;
 
 // ---------- attachments (UC48) ----------
 
@@ -333,7 +334,9 @@ const api_send = (id, plan, built) => {
   const progress = (part) =>
     PP.state_set((s) => ({
       ...s,
-      sends: s.sends.map((x) => (x.id === id ? reply_apply(x, part) : x)),
+      sends: s.sends.map((x) =>
+        x.id === id ? reply_apply(x, part, Date.parse(PP.time_get())) : x,
+      ),
     }));
   return PP.hook_get(plan.plugin.id, "chat_send")(built.text, { ...plan.context, progress });
 };
@@ -775,7 +778,9 @@ const reply_changed = (event) => {
   if (!send) return;
   PP.state_set((s) => ({
     ...s,
-    sends: s.sends.map((x) => (x.id === send.id ? reply_apply(x, event) : x)),
+    sends: s.sends.map((x) =>
+      x.id === send.id ? reply_apply(x, event, Date.parse(PP.time_get())) : x,
+    ),
   }));
   if (send.job)
     PP.event_send("job_changed", { job: send.job, status: "sending", reply: event.reply });

@@ -354,7 +354,7 @@ const SHEETS = {
           .map((c) => item({ key: c.id, label: c.label, onClick: () => PP.command_run(c.id) })),
         label("History"),
         item({
-          label: `Saved ${new Date(chat.updated || chat.created || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })} · ${state.turns.filter((t) => t.chat === chat.id).length} messages`,
+          label: `Saved ${new Date(chat.updated || chat.created || PP.time_get()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })} · ${state.turns.filter((t) => t.chat === chat.id).length} messages`,
           sub: "The chat's commits",
           right: "›",
           onClick: () => PP.sheet_open("history", { path: chat.file }),

@@ -357,7 +357,7 @@ const COMMANDS = [
     // Opening it marks what's there as seen (the dot on Settings goes).
     PP.state_set((s) => ({
       ...s,
-      log: { ...(s.log || { entries: [] }), seen_at: new Date().toISOString() },
+      log: { ...(s.log || { entries: [] }), seen_at: PP.time_get() },
     }));
     PP.store_save(PP.state_get(), [{ file: "log" }]).catch(() => null);
     sheet_open("log");
@@ -380,7 +380,7 @@ const RUNS = {
     ),
   log_clear: (s, d) => {
     if (d.choice !== "yes") return;
-    PP.state_set((st) => ({ ...st, log: { entries: [], seen_at: new Date().toISOString() } }));
+    PP.state_set((st) => ({ ...st, log: { entries: [], seen_at: PP.time_get() } }));
     PP.store_save(PP.state_get(), [{ file: "log" }]).catch(() => null);
   },
   // Its text back into the box, or discarded (the dialog's choice).

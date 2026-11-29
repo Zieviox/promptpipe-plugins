@@ -56,7 +56,7 @@ const error_words = (error, site) => {
 const LOG_MAX = 500;
 let log_timer = 0; // a timer handle, not data
 const log_add = (type, text, detail) => {
-  const entry = { at: new Date().toISOString(), type, text: String(text || "") };
+  const entry = { at: PP.time_get(), type, text: String(text || "") };
   if (detail) entry.detail = String(detail);
   PP.state_set((s) => {
     const log = s.log || { entries: [], seen_at: "" };

@@ -453,7 +453,7 @@ const folder_deep_remove = async (state, { folder }) => {
       hidden: true,
     }).catch(() => []);
     for (const e of entries.filter((x) => x.folder)) {
-      const short = `.promptpipe/trash-${Date.now().toString(36)}-${(n += 1)}`;
+      const short = `.promptpipe/trash-${Date.parse(PP.time_get()).toString(36)}-${(n += 1)}`;
       await PP.call_send("file_move", { root: "chats", from: `${current}/${e.name}`, to: short });
       queue.push(short);
     }
