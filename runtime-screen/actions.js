@@ -30,13 +30,7 @@ const site_import = async (state, which, save) => {
   if (!page) return PP.toast("Open the site first", true);
   let chat = state.ui.chat;
   if (!chat && save) {
-    const made = await PP.call_try("site_chat_open", {
-      provider: page.provider,
-      url: page.url,
-      name: page.title,
-      id: PP.id_create(),
-      at: PP.time_get(),
-    });
+    const made = await PP.call_try("site_chat_open", { page });
     if (!made) return;
     chat = made.id;
   }
@@ -241,47 +235,19 @@ const chat_rename = (state, name) => {
   );
 };
 
-// A chat's files deleted (their saved revisions expected, so an outside edit is kept); the paths.
-const chat_files_delete = async (state, chats) => {
-  const paths = chats.flatMap((c) => [
-    `.promptpipe/chats/${c.id}/meta.json`,
-    `.promptpipe/chats/${c.id}/turns.json`,
-    c.file,
-  ]);
-  for (const path of paths) {
-    const expected = (state.revisions || {})[`chats/${path}`];
-    await PP.call_send("file_delete", { root: "chats", path, expected }).catch(
-      PP.error_log(`Deleting a chat: ${path} not deleted`),
-    );
+// Chats deleted (runtime-chats), then said with Undo; the open chat closes if it was one of them.
+const chats_delete_run = async (ids) => {
+  let done;
+  try {
+    done = await PP.chats_delete(ids);
+  } catch (error) {
+    return PP.toast(PP.error_words(error), true);
   }
-  return paths;
-};
-
-// Deleted chats leave the folder, then the State; they stay in the history (UC17). Their messages
-// are loaded first, and the files go before Undo is offered, so an Undo writes them back after
-// the deletes, never between them (N5).
-const chats_delete = async (ids) => {
-  for (const id of ids) await PP.chat_load(id);
-  const state = PP.state_get();
-  const gone = state.chats.filter((c) => ids.includes(c.id));
-  if (!gone.length) return;
-  const label = gone.length === 1 ? `deleted: ${gone[0].name}` : `deleted: ${gone.length} chats`;
-  const paths = await chat_files_delete(state, gone);
-  const remove = (s) => ({
-    state: {
-      ...s,
-      chats: s.chats.filter((c) => !ids.includes(c.id)),
-      turns: s.turns.filter((t) => !ids.includes(t.chat)),
-    },
-    targets: [],
-  });
-  await PP.apply_try(
-    remove,
-    label,
-    gone.length === 1 ? "Chat deleted" : `${gone.length} chats deleted`,
-  );
+  if (!done) return;
+  const undo = { label: "Undo", command: "undo" };
+  PP.toast(done.count === 1 ? "Chat deleted" : `${done.count} chats deleted`, false, null, undo);
   PP.ui_set((ui) => ({ chat: ids.includes(ui.chat) ? null : ui.chat, sheets: [] }));
-  await PP.repo_commit(paths, label).catch((e) => PP.toast(e.message, true));
+  if (done.commit_error) PP.toast(done.commit_error.message, true);
 };
 
 // Another page of the shown page's provider (the site view's ＋), through the pool's page_add.
@@ -361,7 +327,7 @@ PP.plugin_set({
     chat_tag_remove,
     turn_tag_add,
     chat_rename,
-    chats_delete,
+    chats_delete_run,
     chats_move,
     chats_delete_ask,
     folder_rename_run: folder_rename,

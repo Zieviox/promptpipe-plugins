@@ -228,6 +228,16 @@ const site_chat_open = (state, { provider, url, name, id, at }) => {
   if (known) return { state, record: known, targets: [] };
   return chat_create(state, { id, name: name || url, own: { provider }, site_url: url, at });
 };
+// The call: the chat for a page, or for another of its provider's site chats (`url`, `name`);
+// its id and time are made here, not by each caller.
+const site_chat_open_call = (d, state) =>
+  site_chat_open(state, {
+    provider: d.page.provider,
+    url: d.url || d.page.url,
+    name: d.name || d.page.title,
+    id: PP.id_create(),
+    at: PP.time_get(),
+  });
 
 // The page's messages into the chat (all of them, or the newest); with save off, the newest
 // reply decoded by the after-reply hooks, as a preview.
@@ -521,6 +531,49 @@ const chat_load = async (id) => {
   });
 };
 
+// A chat's files deleted (their saved revisions expected, so an outside edit is kept); the paths.
+const chat_files_delete = async (state, chats) => {
+  const paths = chats.flatMap((c) => [
+    `.promptpipe/chats/${c.id}/meta.json`,
+    `.promptpipe/chats/${c.id}/turns.json`,
+    c.file,
+  ]);
+  for (const path of paths) {
+    const expected = (state.revisions || {})[`chats/${path}`];
+    await PP.call_send("file_delete", { root: "chats", path, expected }).catch(
+      PP.error_log(`Deleting a chat: ${path} not deleted`),
+    );
+  }
+  return paths;
+};
+
+// Deleted chats leave the folder, then the State (an action that can be undone); they stay in the
+// history (UC17). Their messages are loaded first, and the files go before the State, so an Undo
+// writes them back after the deletes, never between them (N5). Answers { count, commit_error },
+// or null when none of them is here.
+const chats_delete = async (ids) => {
+  for (const id of ids) await chat_load(id);
+  const state = PP.state_get();
+  const gone = state.chats.filter((c) => ids.includes(c.id));
+  if (!gone.length) return null;
+  const label = gone.length === 1 ? `deleted: ${gone[0].name}` : `deleted: ${gone.length} chats`;
+  const paths = await chat_files_delete(state, gone);
+  const remove = (s) => ({
+    state: {
+      ...s,
+      chats: s.chats.filter((c) => !ids.includes(c.id)),
+      turns: s.turns.filter((t) => !ids.includes(t.chat)),
+    },
+    targets: [],
+  });
+  await PP.record_apply(remove, label, label);
+  const commit_error = await PP.repo_commit(paths, label).then(
+    () => null,
+    (error) => error,
+  );
+  return { count: gone.length, commit_error };
+};
+
 // A plugin's data for a chat (D6), and the operation that sets it.
 const chat_data_get = (state, chat, plugin) =>
   ((state.chat_data || []).find((d) => d.id === `${chat}/${plugin}`) || {}).data;
@@ -595,12 +648,13 @@ PP.plugin_set({
     chats_folder_move,
     chat_files_build,
     chat_load,
+    chats_delete,
     chat_data_get,
     chat_data_set,
   },
   calls: {
     chat_find: (d, state) => chat_find(state, d.query),
-    site_chat_open: (d, state) => site_chat_open(state, d),
+    site_chat_open: site_chat_open_call,
     site_chat_import: (d, state) => site_chat_import(state, d),
     folder_deep_remove: (d, state) => folder_deep_remove(state, d),
     version_show: (d, state) => version_show(state, d),

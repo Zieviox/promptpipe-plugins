@@ -296,13 +296,7 @@ const site_bar_render = (state) => {
   );
   // A page not linked to a chat: a chat linked to it (made if there's none), then opened.
   const open_here = async (page) => {
-    const chat = await PP.call_try("site_chat_open", {
-      provider: page.provider,
-      url: page.url,
-      name: page.title,
-      id: PP.id_create(),
-      at: PP.time_get(),
-    });
+    const chat = await PP.call_try("site_chat_open", { page });
     if (chat) (close(), PP.chat_open(chat.id));
   };
   const chat_of = (page) => state.chats.find((c) => c.site_url && page.url.startsWith(c.site_url));

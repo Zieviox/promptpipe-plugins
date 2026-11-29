@@ -378,7 +378,7 @@ const RUNS = {
   // Its text back into the box, or discarded (the dialog's choice).
   send_dismiss: (s, d) => d.choice && PP.send_dismiss(d.send, d.choice),
   // Confirmed in the dialog first (choice "yes").
-  chats_delete: (s, d) => d.choice === "yes" && PP.chats_delete(d.ids),
+  chats_delete: (s, d) => d.choice === "yes" && PP.chats_delete_run(d.ids),
   folder_delete: (s, d) =>
     d.choice === "yes" && PP.folder_delete_run(d.path).then(() => PP.sheet_close()),
   profile_delete: (s, d) =>

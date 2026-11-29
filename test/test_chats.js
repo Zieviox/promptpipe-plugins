@@ -487,3 +487,28 @@ test("two loads of a chat at once bring its messages in once (M4)", async () => 
   );
   assert.deepEqual(loader.state.loaded, ["c9"]);
 });
+
+test("a site chat is opened from the page alone: the chat linked to it, or a new one with its id and time", () => {
+  const state = {
+    config: { settings: {}, profiles: [], blocks: [] },
+    schemas: JSON.parse(
+      require("node:fs").readFileSync(
+        require("node:path").join(__dirname, "..", "runtime-records", "schemas.json"),
+        "utf8",
+      ),
+    ),
+    plugins: [],
+    chats: [{ id: "c1", name: "Linked", site_url: "https://chat.example/c/1", tags: [] }],
+    turns: [],
+  };
+  const page = { id: "p1", provider: "deepseek", url: "https://chat.example/c/1", title: "Trip" };
+  assert.equal(pp.calls.site_chat_open({ page }, state).record.id, "c1");
+  const made = pp.calls.site_chat_open(
+    { page, url: "https://chat.example/c/2", name: "Other" },
+    state,
+  );
+  assert.equal(made.record.name, "Other");
+  assert.equal(made.record.site_url, "https://chat.example/c/2");
+  assert.ok(made.record.id);
+  assert.ok(made.record.created);
+});

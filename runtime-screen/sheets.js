@@ -1544,14 +1544,7 @@ ${p.text}</textarea
     const page = state.pages[0];
     const read = () => (page ? PP.call_send("site_chat_list", { page: page.id }) : []);
     const chats = load_get(state, "site_chats", read);
-    const open = (c) =>
-      PP.call_try("site_chat_open", {
-        provider: page.provider,
-        url: c.url,
-        name: c.name,
-        id: PP.id_create(),
-        at: PP.time_get(),
-      });
+    const open = (c) => PP.call_try("site_chat_open", { page, url: c.url, name: c.name });
     return {
       title: "On the site",
       rows: [
