@@ -8,7 +8,11 @@ const ROOT = path.join(__dirname, "..");
 
 // A PP with the calls answered by `answers` (name → function of data), the rest unimplemented.
 const pp_build = (answers = {}) => {
-  const pp = { calls: {}, sent: [], state: null };
+  const pp = {
+    calls: {},
+    sent: [],
+    state: { plugins: [], sends: [], pages: [], turns: [], loaded: [], drafts: [], changes: [] },
+  };
   let n = 0;
   pp.id_create = () => `id${(n += 1)}`;
   pp.time_get = () => "2026-11-21T10:00:00.000Z";
@@ -30,7 +34,8 @@ const pp_build = (answers = {}) => {
   pp.base64_encode = (bytes) => Buffer.from(bytes).toString("base64");
   pp.state_set = (change) => (pp.state = change(pp.state));
   pp.event_send = (name, data) => (
-    pp.sent.push({ event: name, data }), (pp.events[name] || []).forEach((f) => f(data))
+    pp.sent.push({ event: name, data }),
+    (pp.events[name] || []).forEach((f) => f(data))
   );
   pp.call_send = async (name, data) => {
     pp.sent.push({ name, data });

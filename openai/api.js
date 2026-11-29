@@ -4,7 +4,8 @@
 // The key never comes here: the platform adds the named credential for its hosts (S6).
 
 const ID = "openai";
-const streams = {}; // request id → what to do with each line
+// Request id → what to do with each line: functions (effect handles), not data, so not in the State.
+const streams = {};
 
 const setting = (chat, key) => PP.plugin_setting_get(PP.state_get(), chat, ID, key);
 

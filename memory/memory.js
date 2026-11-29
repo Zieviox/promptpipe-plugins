@@ -160,61 +160,70 @@ const part_make = async (chat, texts, of_summaries) => {
   return { you, ai, text: `${SIDE.you}:\n${you}\n\n${SIDE.ai}:\n${ai}` };
 };
 
-let making = false;
+// Whether summaries are being made (one run at a time, for any chat): a State field nothing on
+// screen shows.
+const making_set = (on) => PP.state_set((s) => ({ ...s, memory_making: on }), true);
 
-// The summaries the chat will need soon: once the memory comes within `ahead` average messages of
-// the maximum, each finished chunk of older turns (and of summaries) not yet summed up is made.
-const summaries_make = async (chat_id) => {
-  const state = PP.state_get();
-  const chat = state.chats.find((c) => c.id === chat_id);
-  if (making || !chat || setting(chat, "overflow") !== "summary") return;
+// The older turns to sum up when the memory comes within `ahead` average messages of the maximum
+// (with whether names go in), or null when it doesn't yet.
+const summaries_due = (state, chat) => {
   const turns = turns_get(state, chat);
   const named = setting(chat, "names") && new Set(turns.map((t) => site_name(t.page_url))).size > 1;
   const size = turns.reduce((sum, t) => sum + turn_format(t, named).length, 0);
   if (size + setting(chat, "ahead") * (size / Math.max(1, turns.length)) <= setting(chat, "budget"))
-    return;
+    return null;
+  return { older: turns.slice(0, Math.max(0, turns.length - setting(chat, "recent"))), named };
+};
+
+// The texts a chunk sums up: turns at level 0, the summaries of the level below above it.
+const chunk_texts = (below, level, named) => {
+  if (level)
+    return {
+      both: below.map((p) => p.text),
+      you: below.map((p) => p.you || p.text),
+      ai: below.map((p) => p.ai || p.text),
+    };
+  return {
+    both: below.map((t) => turn_format(t, named)),
+    you: below.map((t) => turn_format(t, named, "you")),
+    ai: below.map((t) => turn_format(t, named, "ai")),
+  };
+};
+
+// Each finished chunk of older turns (and of summaries) not yet summed up is made and saved.
+const levels_fill = async (chat, levels, { older, named }) => {
   const chunk = setting(chat, "chunk");
-  const older = turns.slice(0, Math.max(0, turns.length - setting(chat, "recent")));
-  making = true;
-  try {
-    const levels = structuredClone(data_get(state, chat).levels);
-    for (
-      let level = 0, count = older.length;
-      count >= chunk;
-      count = Math.floor(count / chunk), level += 1
-    ) {
-      levels[level] ||= [];
-      for (let i = levels[level].length; (i + 1) * chunk <= count; i += 1) {
-        const from = i * chunk;
-        const below = level
-          ? levels[level - 1].slice(from, from + chunk)
-          : older.slice(from, from + chunk);
-        const texts = level
-          ? {
-              both: below.map((p) => p.text),
-              you: below.map((p) => p.you || p.text),
-              ai: below.map((p) => p.ai || p.text),
-            }
-          : {
-              both: below.map((t) => turn_format(t, named)),
-              you: below.map((t) => turn_format(t, named, "you")),
-              ai: below.map((t) => turn_format(t, named, "ai")),
-            };
-        levels[level].push({
-          from,
-          to: from + chunk,
-          ...(await part_make(chat, texts, level > 0)),
-        });
-        await PP.apply_try(
-          (s) => PP.chat_data_set(s, chat.id, ID, { levels }),
-          `memory: ${chat.name}`,
-        );
-      }
+  let count = older.length;
+  for (let level = 0; count >= chunk; level += 1) {
+    levels[level] ||= [];
+    for (let i = levels[level].length; (i + 1) * chunk <= count; i += 1) {
+      const from = i * chunk;
+      const source = level ? levels[level - 1] : older;
+      const texts = chunk_texts(source.slice(from, from + chunk), level, named);
+      levels[level].push({ from, to: from + chunk, ...(await part_make(chat, texts, level > 0)) });
+      await PP.apply_try(
+        (s) => PP.chat_data_set(s, chat.id, ID, { levels }),
+        `memory: ${chat.name}`,
+      );
     }
+    count = Math.floor(count / chunk);
+  }
+};
+
+// The summaries the chat will need soon.
+const summaries_make = async (chat_id) => {
+  const state = PP.state_get();
+  const chat = state.chats.find((c) => c.id === chat_id);
+  if (state.memory_making || !chat || setting(chat, "overflow") !== "summary") return;
+  const due = summaries_due(state, chat);
+  if (!due) return;
+  making_set(true);
+  try {
+    await levels_fill(chat, structuredClone(data_get(state, chat).levels), due);
   } catch (error) {
     PP.toast(`Memory couldn't make a summary: ${error.message}`, true);
   } finally {
-    making = false;
+    making_set(false);
   }
 };
 
@@ -243,7 +252,7 @@ const chat_section_parse = (text, data = { levels: [] }) => {
   const edits = {};
   for (const line of text.split("\n")) {
     const mark = MARK.exec(line.trim());
-    if (mark) (at = `${mark[1] - 1}/${mark[2] - 1}`), (edits[at] = []);
+    if (mark) ((at = `${mark[1] - 1}/${mark[2] - 1}`), (edits[at] = []));
     else if (at) edits[at].push(line);
   }
   for (const [key, body] of Object.entries(edits)) {

@@ -253,13 +253,21 @@ const writes_build = async (state, target) => {
   return [{ root: "chats", path: `.promptpipe/${target.file}.json`, data: state[target.file] }];
 };
 
-// The revision the app last wrote, per file ("root/path"), kept as each write finishes, and one
-// write per file at a time: saves that overlap (the draft saved while typing, then cleared by a
-// send) each start from the revision the one before them wrote, never from the same old one,
-// which would look like an outside change.
-const known = {};
+// The revision the app last wrote, per file ("root/path"), kept in the State as each write
+// finishes (quietly: nothing on screen shows it), and one write per file at a time: saves that
+// overlap (the draft saved while typing, then cleared by a send) each start from the revision the
+// one before them wrote, never from the same old one, which would look like an outside change.
+// `queues` holds the writes in flight (promises: effect handles, not data, so not in the State).
 const queues = {};
-const revision_known_set = (key, revision) => (known[key] = revision);
+const revision_known_set = (key, revision) =>
+  PP.state_set((s) => ({ ...s, revisions: { ...s.revisions, [key]: revision } }), true);
+
+// The revision a write expects: the State's, or the one in `state` while that State is still
+// being loaded (the first save at start runs before the loaded State is set).
+const revision_expected = (state, key) => {
+  const now = PP.state_get().revisions || {};
+  return key in now ? now[key] : (state.revisions || {})[key];
+};
 
 const write_queued = (key, run) => {
   const next = (queues[key] || Promise.resolve()).then(run, run);
@@ -282,10 +290,15 @@ const store_save = async (state, targets) => {
       seen.add(key);
       const data = typeof w.data === "string" ? w.data : JSON.stringify(w.data, null, 2) + "\n";
       await write_queued(key, async () => {
-        const expected = key in known ? known[key] : (state.revisions || {})[key];
+        const expected = revision_expected(state, key);
         const r = await PP.call_send("file_write", { ...w, data, expected });
-        if (r.outside_change) changes.push({ ...r.outside_change, root: w.root, target });
-        else (known[key] = revisions[key] = r.revision), written.push(w);
+        if (r.outside_change) {
+          changes.push({ ...r.outside_change, root: w.root, target });
+          return;
+        }
+        revision_known_set(key, r.revision);
+        revisions[key] = r.revision;
+        written.push(w);
       });
     }
   }
@@ -409,8 +422,11 @@ const changes_targets = (changes, state) =>
     })
     .filter((t) => !t.chat || state.chats.some((c) => c.id === t.chat));
 
-const undos = [];
-const redos = [];
+// What can be undone and redone is in the State (`undos`, `redos`: newest last, at most 50 undos);
+// a change nothing on screen shows until the next redraw.
+const UNDOS_MAX = 50;
+const stacks_set = (change) =>
+  PP.state_set((s) => ({ ...s, ...change({ undos: s.undos || [], redos: s.redos || [] }) }), true);
 
 // One side of an action's changes put back, saved and committed; a chat no longer there has its
 // files deleted, one whose readable file moved has the other one deleted.
@@ -445,17 +461,19 @@ const changes_apply = async (entry, side, message) => {
 // Undo the newest action (its label back, or null when there's nothing to undo); Redo the newest
 // undone one. A new action clears what could be redone.
 const record_undo = async () => {
-  const entry = undos.pop();
+  const entry = (PP.state_get().undos || []).at(-1);
   if (!entry) return null;
+  stacks_set(({ undos }) => ({ undos: undos.slice(0, -1) }));
   await changes_apply(entry, "before", `undo: ${entry.label}`);
-  redos.push(entry);
+  stacks_set(({ redos }) => ({ redos: [...redos, entry] }));
   return entry.label;
 };
 const record_redo = async () => {
-  const entry = redos.pop();
+  const entry = (PP.state_get().redos || []).at(-1);
   if (!entry) return null;
+  stacks_set(({ redos }) => ({ redos: redos.slice(0, -1) }));
   await changes_apply(entry, "after", `redo: ${entry.label}`);
-  undos.push(entry);
+  stacks_set(({ undos }) => ({ undos: [...undos, entry] }));
   return entry.label;
 };
 
@@ -473,11 +491,11 @@ const record_apply = async (operation, message, undo) => {
   if (result.error) throw result.error;
   if (undo) {
     const changes = changes_get(before, result.state);
-    if (changes.length) {
-      undos.push({ label: undo, changes });
-      if (undos.length > 50) undos.shift();
-      redos.length = 0;
-    }
+    if (changes.length)
+      stacks_set(({ undos }) => ({
+        undos: [...undos, { label: undo, changes }].slice(-UNDOS_MAX),
+        redos: [],
+      }));
   }
   const saved = await store_save(PP.state_get(), result.targets);
   PP.state_set((state) => ({
