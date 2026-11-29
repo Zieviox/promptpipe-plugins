@@ -28,6 +28,28 @@ python3 scripts/catalogue_sign.py        # where the key is: your phone (Termux)
 `scripts/catalogue_sign.py --new-key` makes the keys once (the app repo's `scripts/keys_make.sh`
 runs it for you); `--backup` signs with the backup key.
 
+## Iske (the screen's layout language)
+
+The screen plugin can draw the chat and the Chats drawer with Iske (Settings › Look › "Iske
+screen", a preview, off by default). Iske lives in its own repo, github.com/Zieviox/iske; the
+screen carries one built file of it, `runtime-screen/vendor/iske.js`, at the commit written in
+`runtime-screen/vendor/iske.version`. Never edit or copy that file by hand. To update it:
+
+```sh
+python3 scripts/iske_update.py main      # Iske's newest main; or a tag (v0.2.0) or a commit id
+```
+
+It downloads Iske's Preact build at that version, records the exact commit, and rebuilds
+`catalogue.json`. Then:
+
+1. Raise `version` in `runtime-screen/plugin.json` and run `python3 scripts/catalogue_build.py` again.
+2. Run `npm test` (`test/test_iske_screen.js` checks the Iske screen).
+3. Commit, and sign the catalogue as above.
+
+With no argument it fetches the recorded commit again (to check the file matches it). The
+screen's own layout is `runtime-screen/iske-screen.layout`; the code that feeds it the app's
+data and runs its taps is `iske-screen.js` and `iske-mount.js`.
+
 ## Tests
 
 `npm test` (Node's built-in runner, Playwright's Chromium for the screen and the site routine):
