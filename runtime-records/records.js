@@ -216,6 +216,29 @@ const record_delete = (state, { collection, id }) => {
 
 // ---------- saving (effects) ----------
 
+// A chat's messages not answered yet, and which queues hold (runtime-send's outbox): only what
+// sending them again needs.
+const OUTBOX_KEEP = [
+  "id",
+  "turn",
+  "chat",
+  "message",
+  "attachments",
+  "replaces",
+  "regenerate",
+  "profile",
+  "status",
+  "at",
+  "error",
+  "force",
+];
+const outbox_data = (state) => ({
+  sends: state.sends
+    .filter((x) => x.chat && !x.job)
+    .map((x) => Object.fromEntries(OUTBOX_KEEP.filter((k) => k in x).map((k) => [k, x[k]]))),
+  held: state.held || {},
+});
+
 // The files a target stands for, with what goes in them.
 const writes_build = async (state, target) => {
   if (target.chat) return PP.chat_files_build(state, target.chat);
@@ -224,27 +247,8 @@ const writes_build = async (state, target) => {
   // The log of notices, errors and events (log_add).
   if (target.file === "log")
     return [{ root: "app", path: "log.json", data: state.log || { entries: [], seen_at: "" } }];
-  // A chat's messages not answered yet, and which queues hold (runtime-send's outbox).
-  if (target.file === "outbox") {
-    const keep = [
-      "id",
-      "turn",
-      "chat",
-      "message",
-      "attachments",
-      "replaces",
-      "regenerate",
-      "profile",
-      "status",
-      "at",
-      "error",
-      "force",
-    ];
-    const sends = state.sends
-      .filter((x) => x.chat && !x.job)
-      .map((x) => Object.fromEntries(keep.filter((k) => k in x).map((k) => [k, x[k]])));
-    return [{ root: "app", path: "outbox.json", data: { sends, held: state.held || {} } }];
-  }
+  if (target.file === "outbox")
+    return [{ root: "app", path: "outbox.json", data: outbox_data(state) }];
   if (target.file === "chat_data") {
     const item = state.chat_data.find((d) => d.id === target.id);
     const path = `.promptpipe/chats/${item.chat}/${item.plugin}.json`;
@@ -372,45 +376,40 @@ const path_put = (s, path, value) =>
     ? { ...s, [path[0]]: value }
     : { ...s, [path[0]]: path_put(s[path[0]] || {}, path.slice(1), value) };
 
+// The fields that differ between two versions of a record.
+const keys_changed = (x, y) =>
+  [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(
+    (k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
+  );
+
+// A list's records added, removed, or changed (with which fields), and where each was.
+const list_changes = (path, a, b) => {
+  const out = [];
+  for (const id of new Set([...a.map((r) => r.id), ...b.map((r) => r.id)])) {
+    const x = a.find((r) => r.id === id);
+    const y = b.find((r) => r.id === id);
+    if (x === y) continue;
+    const keys = x && y ? keys_changed(x, y) : null;
+    if (keys && !keys.length) continue;
+    const index = a.indexOf(x);
+    out.push({ path, id, before: x, after: y, keys, index, index_after: b.indexOf(y) });
+  }
+  return out;
+};
+
+// A map's keys whose value changed.
+const map_changes = (path, a, b) =>
+  [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .filter((key) => JSON.stringify(a[key]) !== JSON.stringify(b[key]))
+    .map((key) => ({ path, key, before: a[key], after: b[key] }));
+
 // What an action changed, record by record: added, removed, or which fields of a record changed
 // (so undoing one action never touches what else changed in the meantime, a reply that came in).
 const changes_get = (before, after) => {
-  const out = [];
-  for (const path of LISTS) {
-    const a = path_at(before, path) || [];
-    const b = path_at(after, path) || [];
-    if (a === b) continue;
-    for (const id of new Set([...a.map((r) => r.id), ...b.map((r) => r.id)])) {
-      const x = a.find((r) => r.id === id);
-      const y = b.find((r) => r.id === id);
-      if (x === y) continue;
-      const keys =
-        x && y
-          ? [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(
-              (k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
-            )
-          : null;
-      if (keys && !keys.length) continue;
-      out.push({
-        path,
-        id,
-        before: x,
-        after: y,
-        keys,
-        index: a.indexOf(x),
-        index_after: b.indexOf(y),
-      });
-    }
-  }
-  for (const path of MAPS) {
-    const a = path_at(before, path) || {};
-    const b = path_at(after, path) || {};
-    if (a === b) continue;
-    for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
-      if (JSON.stringify(a[key]) !== JSON.stringify(b[key]))
-        out.push({ path, key, before: a[key], after: b[key] });
-  }
-  return out;
+  const side = (path, empty) => [path_at(before, path) || empty, path_at(after, path) || empty];
+  const lists = LISTS.map((path) => [path, ...side(path, [])]).filter(([, a, b]) => a !== b);
+  const maps = MAPS.map((path) => [path, ...side(path, {})]).filter(([, a, b]) => a !== b);
+  return [...lists.flatMap((l) => list_changes(...l)), ...maps.flatMap((m) => map_changes(...m))];
 };
 
 // The State with one side of the changes put back ("before" undoes, "after" redoes).
