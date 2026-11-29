@@ -131,7 +131,10 @@ const switch_render = (on, label, onClick) =>
     role="switch"
     aria-checked=${String(!!on)}
     aria-label=${label}
-    onClick=${(e) => (e.stopPropagation(), onClick(!on))}
+    onClick=${(e) => {
+      e.stopPropagation();
+      onClick(!on);
+    }}
   ></button>`;
 
 // One row of a sheet: label, a line under it, and what sits on the right.

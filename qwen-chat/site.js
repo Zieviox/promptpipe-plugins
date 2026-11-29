@@ -166,7 +166,10 @@ const site_send = async (data, def) => {
 
 // The site view shows or hides this page: shown, a drawer this opened is closed first.
 const site_shown = async ({ shown: on }) => {
-  if (on && watching.opened_for) await drawer_close(), (watching.opened_for = null);
+  if (on && watching.opened_for) {
+    await drawer_close();
+    watching.opened_for = null;
+  }
   return {};
 };
 

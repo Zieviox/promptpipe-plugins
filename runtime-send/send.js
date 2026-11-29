@@ -577,12 +577,12 @@ const failure_resolve = async (id, choice) => {
   // Check: the page's newest reply, waited for while it's still being written (never for long),
   // saved as this message's reply; nothing there puts the message back with the reason.
   if (choice === "check") {
-    const failed = (message) => (
+    const failed = (message) => {
       PP.state_set((s) =>
         send_set(s, id, { status: "failed", progress: "", error: { code: "not_found", message } }),
-      ),
-      outbox_save()
-    );
+      );
+      return outbox_save();
+    };
     if (!send.page || !PP.state_get().pages.some((p) => p.id === send.page))
       return failed(
         "This message never reached a site page, so there's nothing to check. Tap Retry.",

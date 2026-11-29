@@ -15,7 +15,10 @@ const segments_get = (turns) => {
   const urls = [];
   return turns.reduce((list, t, i) => {
     const last = list[list.length - 1];
-    if (last && (!t.page_url || same(last.url, t.page_url))) return (last.count += 1), list;
+    if (last && (!t.page_url || same(last.url, t.page_url))) {
+      last.count += 1;
+      return list;
+    }
     if (!urls.some((u) => same(u, t.page_url))) urls.push(t.page_url);
     const number = urls.findIndex((u) => same(u, t.page_url)) + 1;
     return [...list, { url: t.page_url, start: i, count: 1, number, model: t.model }];
@@ -88,7 +91,10 @@ const sub_chats_sheet = (state, { cut }) => {
   if (!chat) return { title: "Sub-chats", rows: [PP.item_render({ label: "Open a chat first" })] };
   const segments = segments_get(turns_get(state, chat.id));
   const providers = state.plugins.filter((p) => (p.manifest.tags || []).includes("web"));
-  const pick = (want) => (want_set(chat.id, want), PP.sheet_close());
+  const pick = (want) => {
+    want_set(chat.id, want);
+    PP.sheet_close();
+  };
   const provider_of = (url) =>
     (providers.find((p) => site_name(p.manifest.provider.url) === site_name(url)) || {}).id;
   return {

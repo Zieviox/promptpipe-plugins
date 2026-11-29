@@ -203,7 +203,10 @@ const help_render = (state) => {
         ? html`<div class="help-bar" role="status">
             <span>Help Mode. Tap anything to see what it does.</span>
             <span class="row">
-              <button class="pill" onClick=${() => (off(), PP.command_run("quick_start"))}>Quick Start</button>
+              <button class="pill" onClick=${() => {
+                off();
+                PP.command_run("quick_start");
+              }}>Quick Start</button>
               <button class="pill" onClick=${() => off()}>Done</button>
             </span>
           </div>`
@@ -272,7 +275,10 @@ const hover_render = (ui) =>
         aria-label="What is this?"
         title="What is this?"
         style=${`left:${ui.hover_help.x}px;top:${ui.hover_help.y}px`}
-        onClick=${(e) => (e.stopPropagation(), hover_el && hover_el.isConnected && help_open(hover_el))}
+        onClick=${(e) => {
+          e.stopPropagation();
+          if (hover_el && hover_el.isConnected) help_open(hover_el);
+        }}
       >
         ?
       </button>`
@@ -307,13 +313,19 @@ const key_name = (e) => {
 // the background).
 const back_run = () => {
   const ui = PP.ui_get();
-  const close = (change) => (PP.ui_set(() => change), true);
+  const close = (change) => {
+    PP.ui_set(() => change);
+    return true;
+  };
   if (ui.dialog) return close({ dialog: null });
   if (ui.help_card) return close({ help_card: null });
   if (ui.help) return close({ help: false });
   if (ui.tour) return close({ tour: null });
   if (ui.menu) return close({ menu: false });
-  if (ui.sheets.length) return (PP.sheet_close(), true);
+  if (ui.sheets.length) {
+    PP.sheet_close();
+    return true;
+  }
   if (PP.iske_back()) return true;
   if (ui.selection.on) return close({ selection: { on: false, ids: [] } });
   if (ui.drawer) return close({ drawer: false });
@@ -338,7 +350,10 @@ const back_run = () => {
 
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") return back_run() && e.preventDefault();
-  if (e.key === "F3") return (e.preventDefault(), PP.command_run("find"));
+  if (e.key === "F3") {
+    e.preventDefault();
+    return PP.command_run("find");
+  }
   const name = key_name(e);
   if (["ArrowUp", "Enter"].includes(name)) return; // the message box's own keys
   // In a text box, undo and redo are the text's own.
@@ -348,7 +363,9 @@ addEventListener("keydown", (e) => {
   )
     return;
   const command = [...PP.COMMANDS, ...(PP.plugin_commands || [])].find((c) => c.key === name);
-  if (command) (e.preventDefault(), PP.command_run(command.id));
+  if (!command) return;
+  e.preventDefault();
+  PP.command_run(command.id);
 });
 
 // ---------- what comes in ----------
@@ -508,12 +525,19 @@ const screen_render = (state) => {
         // A tap closes it (a "Reply ready" opens its chat); its button does its action. Only the
         // text is announced, never the buttons.
         const close = () => PP.ui_set((ui) => ({ toasts: ui.toasts.filter((x) => x.id !== t.id) }));
-        const tap = () => (close(), t.open && PP.chat_open(t.open));
+        const tap = () => {
+          close();
+          if (t.open) PP.chat_open(t.open);
+        };
         return html`<div class=${`toast${t.error ? " error" : ""}${t.action ? " act-toast" : ""}`} key=${t.id} onClick=${tap}>
           <span role="status">${t.text}</span>
           ${
             t.action
-              ? html`<button class="ta" onClick=${(e) => (e.stopPropagation(), close(), PP.command_run(t.action.command))}>${t.action.label}</button>`
+              ? html`<button class="ta" onClick=${(e) => {
+                  e.stopPropagation();
+                  close();
+                  PP.command_run(t.action.command);
+                }}>${t.action.label}</button>`
               : null
           }
         </div>`;
@@ -650,11 +674,17 @@ const redraw = () => {
 };
 PP.redraw_set(redraw);
 
+// Alt+S on a hardware keyboard opens the site view (handled, so the app stays).
+const site_view_key = () => {
+  PP.command_run("site_view");
+  return true;
+};
+
 PP.plugin_set({
   functions: { GUIDES, tour_start, screen_render },
   calls: {
     back_pressed: (data) => ({
-      handled: data && data.key === "Alt+S" ? (PP.command_run("site_view"), true) : back_run(),
+      handled: data && data.key === "Alt+S" ? site_view_key() : back_run(),
     }),
   },
   events: { share_received, reply_changed, page_changed: page_logged },

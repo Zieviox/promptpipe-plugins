@@ -290,14 +290,16 @@ const site_bar_render = (state) => {
   const linked = state.chats.find((c) => shown && c.site_url && shown.url.startsWith(c.site_url));
   const go = (e) =>
     e.key === "Enter" && PP.call_try("page_navigate", { page: shown.id, to: e.target.value });
-  const close = () => (
-    PP.ui_set(() => ({ site_view: { open: false, page: null } })),
-    PP.call_try("view_set", { page: null })
-  );
+  const close = () => {
+    PP.ui_set(() => ({ site_view: { open: false, page: null } }));
+    return PP.call_try("view_set", { page: null });
+  };
   // A page not linked to a chat: a chat linked to it (made if there's none), then opened.
   const open_here = async (page) => {
     const chat = await PP.call_try("site_chat_open", { page });
-    if (chat) (close(), PP.chat_open(chat.id));
+    if (!chat) return;
+    close();
+    PP.chat_open(chat.id);
   };
   const chat_of = (page) => state.chats.find((c) => c.site_url && page.url.startsWith(c.site_url));
   const plugin = shown && state.plugins.find((p) => p.id === shown.provider);
@@ -336,7 +338,10 @@ const site_bar_render = (state) => {
           ? linked
             ? html`<div class="foot linkrow">
                 <span class="grow">Linked to chat: ${linked.name}</span>
-                <button class="pill" onClick=${() => (close(), PP.chat_open(linked.id))}>Open chat</button>
+                <button class="pill" onClick=${() => {
+                  close();
+                  PP.chat_open(linked.id);
+                }}>Open chat</button>
               </div>`
             : html`<button class="item prim linkrow" onClick=${() => open_here(shown)}>Open in PromptPipe</button>`
           : null
@@ -405,6 +410,12 @@ const recent_add = (entry) => {
   }
 };
 
+// The sheets closed for a chat Find or a search result opened.
+const sheets_leave_for = (chat) => {
+  PP.ui_set(() => ({ sheets: [] }));
+  return PP.chat_open(chat);
+};
+
 // Everything Find knows: chats, functions (the commands) and settings, each with where it lives.
 const find_entries = (state) => [
   ...state.chats.map((c) => ({ id: c.id, label: c.name, place: "Chat", chat: c })),
@@ -422,7 +433,7 @@ const find_entries = (state) => [
 // A pick: a chat opens; a setting opens its section with the row lit up; a function runs.
 const find_run = (state, entry) => {
   recent_add(entry);
-  if (entry.chat) return (PP.ui_set(() => ({ sheets: [] })), PP.chat_open(entry.chat.id));
+  if (entry.chat) return sheets_leave_for(entry.chat.id);
   if (entry.setting)
     return PP.ui_set(() => ({
       sheets: [
@@ -503,7 +514,7 @@ const find_render = (state) => {
         key: `${m.chat}/${m.turn.id}`,
         label: `${chat.name} · ${(m.turn.at || "").slice(0, 16).replace("T", " ")}`,
         sub: snippet_build(`${m.turn.message} ⟶ ${m.turn.reply}`, all),
-        onClick: () => (PP.ui_set(() => ({ sheets: [] })), PP.chat_open(m.chat)),
+        onClick: () => sheets_leave_for(m.chat),
       });
     })}`;
 };

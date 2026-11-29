@@ -47,15 +47,21 @@ const chat_step = (state, by) => {
 const draft_get = (state) =>
   state.drafts.find((d) => d.id === (state.ui.chat || "new")) || { text: "", attachments: [] };
 
+// A failure said in an error toast; the step that failed goes on with undefined.
+const toast_error = (error) => {
+  PP.toast(PP.error_words(error), true);
+  return undefined;
+};
+
 // Undo and Redo your actions (the newest first), said in a toast that offers the other.
 const undo_run = async () => {
-  const label = await PP.record_undo().catch((e) => (PP.toast(PP.error_words(e), true), undefined));
+  const label = await PP.record_undo().catch(toast_error);
   if (label === undefined) return;
   if (!label) return PP.toast("Nothing to undo");
   PP.toast(`Undone: ${label}`, false, null, { label: "Redo", command: "redo" });
 };
 const redo_run = async () => {
-  const label = await PP.record_redo().catch((e) => (PP.toast(PP.error_words(e), true), undefined));
+  const label = await PP.record_redo().catch(toast_error);
   if (label === undefined) return;
   if (!label) return PP.toast("Nothing to redo");
   PP.toast(`Redone: ${label}`, false, null, { label: "Undo", command: "undo" });
@@ -176,7 +182,7 @@ const site_view_toggle = async (state) => {
       const added = await PP.page_add(
         PP.provider_build(state, plugin),
         plugin.manifest.provider.url,
-      ).catch((error) => (PP.toast(error.message, true), undefined));
+      ).catch(toast_error);
       if (added === undefined) return;
       if (added) page = added.id;
       else if (!page) return PP.toast("That's the most pages at once (Settings › Sites)", true);

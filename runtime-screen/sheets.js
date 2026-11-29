@@ -171,7 +171,10 @@ const profile_dropdown = (state, current, sub, pick, edit = true) => {
         ? html`<div class="ddlist">
           ${state.config.profiles.map(
             (p) => html`<div class="ddrow" key=${p.id}>
-              <button class="item grow" onClick=${() => (PP.ui_set(() => ({ profile_menu: false })), pick(p))}>
+              <button class="item grow" onClick=${() => {
+                PP.ui_set(() => ({ profile_menu: false }));
+                pick(p);
+              }}>
                 <span class=${`radio${p.id === current.id ? " on" : ""}`}></span><span class="grow">${p.name}</span>
               </button>
               <button class="pill" onClick=${() => PP.sheet_open("profile", { id: p.id })}>Edit</button>
@@ -487,7 +490,10 @@ const SHEETS = {
         label("More"),
         item({
           label: "Choose on the site",
-          onClick: () => (own({ model: null }), PP.command_run("site_view")),
+          onClick: () => {
+            own({ model: null });
+            PP.command_run("site_view");
+          },
         }),
         item({ label: "Read the page again", onClick: () => load_clear("models") }),
         html`<small>Saved for this provider and set on the page before each message.</small>`,
@@ -1569,7 +1575,10 @@ ${p.text}</textarea
         }),
         item({
           label: "Edit and send again",
-          onClick: () => (PP.draft_set(turn.message, { replaces: turn.id }), PP.sheet_close()),
+          onClick: () => {
+            PP.draft_set(turn.message, { replaces: turn.id });
+            PP.sheet_close();
+          },
         }),
         item({
           label: "Run the reply plugins again",
@@ -1587,7 +1596,10 @@ ${p.text}</textarea
         item({
           label: "Check against the site",
           sub: "Takes the site's version of this reply if it's different (one cut short, say)",
-          onClick: () => (PP.sheet_close(), PP.turn_check_run(turn.id)),
+          onClick: () => {
+            PP.sheet_close();
+            PP.turn_check_run(turn.id);
+          },
         }),
         item({
           label: "Copy the thinking",
@@ -1606,15 +1618,15 @@ ${p.text}</textarea
         item({
           label: "Delete this message and reply",
           cls: "danger",
-          onClick: () => (
-            PP.sheet_close(),
+          onClick: () => {
+            PP.sheet_close();
             PP.dialog_open({
               title: "Delete this message and its reply? It stays in the chat's history.",
               choices: [["yes", "Delete"]],
               command: "turn_delete",
               data: { id: turn.id },
-            })
-          ),
+            });
+          },
         }),
         ...(PP.plugin_commands || [])
           .filter((c) => c.place === "Reply")

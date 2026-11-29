@@ -186,7 +186,10 @@ const reply_read = async (provider, before, limits = {}, old = null) => {
   // Numbers only (never text), kept for every reply: how it grew on the page, and how many
   // progress updates went to the app (the reply's sheet shows them under Live updates).
   let sent = 0;
-  const progress = (data) => ((sent += 1), PP.event_send("reply_changed", data));
+  const progress = (data) => {
+    sent += 1;
+    PP.event_send("reply_changed", data);
+  };
   const diagnostics = () => ({ log: log.slice(-30), sent });
   while (!(total && Date.now() - start >= total) && !(idle && Date.now() - active >= idle)) {
     if (PP.cancelled()) {

@@ -80,7 +80,10 @@ const provider_menu_render = (state) => {
     return page ? (page.status === "ready" ? "" : page.status === "busy" ? "busy" : "off") : "none";
   };
   const plain = (label, run) =>
-    html`<button class="mi" onClick=${() => (close(), run())}>${label}</button>`;
+    html`<button class="mi" onClick=${() => {
+      close();
+      run();
+    }}>${label}</button>`;
   return html`<div class="menu" role="menu">
     ${providers.map(
       (p) => html`<button class="mi pv" key=${p.id} onClick=${() => pick(p)}>
@@ -345,7 +348,10 @@ const send_render = (state, send) => {
     </div>`;
   }
   if (send.status === "queued") {
-    const edit = () => (PP.draft_set(send.message), PP.send_dismiss(send.id, "discard"));
+    const edit = () => {
+      PP.draft_set(send.message);
+      PP.send_dismiss(send.id, "discard");
+    };
     return html`<div class="turn queued" key=${send.id}>
       ${you}
       <div class="chips choices">
@@ -519,6 +525,12 @@ const box_sync = (el, text) => {
 };
 addEventListener("resize", () => box_size(document.getElementById("message")));
 
+// Quick Edit from the box's button: the keyboard goes first, so the sheet has the screen.
+const quick_edit_open = () => {
+  document.activeElement?.blur();
+  PP.command_run("quick_edit");
+};
+
 const composer_render = (state) => {
   const draft = PP.draft_get(state);
   const busy = state.sends.some(
@@ -527,10 +539,14 @@ const composer_render = (state) => {
   const stop = busy && !draft.text.trim();
   const key = (e) => {
     const enter_sends = PP.setting_get(state, "look.enter_sends");
-    if (e.key === "Enter" && (e.ctrlKey || (enter_sends && !e.shiftKey)))
-      return e.preventDefault(), PP.command_run("send");
-    if (e.key === "ArrowUp" && !e.target.value)
-      return e.preventDefault(), PP.command_run("last_edit");
+    if (e.key === "Enter" && (e.ctrlKey || (enter_sends && !e.shiftKey))) {
+      e.preventDefault();
+      return PP.command_run("send");
+    }
+    if (e.key === "ArrowUp" && !e.target.value) {
+      e.preventDefault();
+      return PP.command_run("last_edit");
+    }
   };
   // An edit: the send replaces that message (and its reply); said over the box, × to send it as a
   // new message instead.
@@ -551,17 +567,22 @@ const composer_render = (state) => {
     const el = e.currentTarget.querySelector("textarea");
     if (!el || e.target === el) return;
     if (document.activeElement === el) return e.preventDefault();
-    if (!e.target.closest("button")) e.preventDefault(), el.focus();
+    if (e.target.closest("button")) return;
+    e.preventDefault();
+    el.focus();
   };
   return html`${edit_bar}<div class=${`composer${state.ui.composer.big ? " big" : ""}`} onMouseDown=${edge}>
-    ${PP.icon_render("stackadd", "Quick Edit and add", () => (document.activeElement?.blur(), PP.command_run("quick_edit")), false, "icon", "quick_edit")}
+    ${PP.icon_render("stackadd", "Quick Edit and add", quick_edit_open, false, "icon", "quick_edit")}
     <div class="boxscroll">
       <textarea
         id="message"
         rows="1"
         placeholder=${PP.raw_get(state) ? "Message (profile off)" : "Message"}
         aria-label="Message"
-        onInput=${(e) => (box_size(e.target), PP.draft_type(e.target.value))}
+        onInput=${(e) => {
+          box_size(e.target);
+          PP.draft_type(e.target.value);
+        }}
         onKeyDown=${key}
       ></textarea>
     </div>
