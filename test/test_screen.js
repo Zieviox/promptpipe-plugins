@@ -133,7 +133,7 @@ test("Find finds a function and a dialog runs its command (UC18)", { timeout: 60
 });
 
 test(
-  "a setting and a block switch write back (Settings, Quick Edit)",
+  "a setting and a block toggle write back (Settings, Quick Edit)",
   { timeout: 60000 },
   async () => {
     const browser = await chromium.launch();

@@ -5,7 +5,7 @@
 // Iske runs controlled: the State says where you are (the drawer, the site menu, the top sheet,
 // the dialog, the toast, help mode, a guide), and Iske's ‹, ✕ and > come back as the app's own
 // changes. Taps run the functions in screen-functions.js and the sheets' function files; what
-// Iske's boxes and switches write goes back through the app.
+// Iske's text boxes and toggles write goes back through the app.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 const LAYOUT = [
@@ -64,7 +64,7 @@ const nav_answer = (e) => {
   PP.back_run();
 };
 
-// A tap on an @function: found by name with the row's item (by its data path), else logged.
+// A tap on an @function: found by name with the list item (by its data path), else logged.
 const effect_run = (e, store) => {
   if (e.type === "nav") return nav_answer(e);
   if (e.type !== "run") return;
@@ -98,7 +98,7 @@ const value_write = (store, a) => {
   if (name === "SV" && sub === "URL" && page) PP.typed_set(`url:${page.id}`, text);
 };
 
-// A row moved in a data list (a profile's blocks): the list found by its key in the last view.
+// An item moved in a data list (a profile's blocks): the list found by its key in the last view.
 const move_write = (store, a) => {
   const list = live.ui && live.ui.last && live.ui.last.lists[a.k];
   const path = list && list.path;

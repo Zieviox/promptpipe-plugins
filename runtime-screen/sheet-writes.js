@@ -1,5 +1,5 @@
 "use strict";
-// What the sheets' switches, picks and text boxes write (sheets.layout), back through the app:
+// What the sheets' toggles, picks and text boxes write (sheets.layout), back through the app:
 // Iske writes into S, mount.js hands the write here by its path under S. Typed text is kept as
 // you type (ui.typed, so a redraw keeps it) and saved shortly after you stop.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).

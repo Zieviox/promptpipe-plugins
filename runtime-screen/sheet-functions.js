@@ -1,7 +1,7 @@
 "use strict";
 // What the sheets' @functions do (sheets.layout): each gets the State and the list item its line
 // sits in (or null); the sheet's own data (an id, a path) is the top sheet's. Ported from the old
-// sheets.js. What the sheets' fields and switches write is in sheet-writes.js.
+// sheets.js. What the sheets' fields and toggles write is in sheet-writes.js.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 const cmd = (id, data) => () => PP.command_run(id, data);
