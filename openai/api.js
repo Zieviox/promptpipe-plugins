@@ -67,7 +67,9 @@ const chat_send = async (text, context) => {
   ];
   const model = PP.model_get(state, chat);
   if (!model)
-    throw { code: "failed_precondition", message: "Pick a model first (Model and Options)" };
+    return {
+      error: { code: "failed_precondition", message: "Pick a model first (Model and Options)" },
+    };
   const id = PP.id_create();
   const got = { reply: "", thinking: "" };
   streams[id] = line_read(got, context.progress);

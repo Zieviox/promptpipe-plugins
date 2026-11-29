@@ -52,7 +52,7 @@ test("Base64 encodes the message and decodes a reply with words around it (UC45)
   const encoded = Buffer.from("A decoded answer, with ünïcode.").toString("base64");
   const decoded = pp.reply_decode(`Here it is:\n\n${encoded}\n\nThanks`, false);
   assert.equal(decoded.text, "A decoded answer, with ünïcode.");
-  assert.throws(() => pp.reply_decode("No base64 here at all, sorry.", false), /no base64/);
+  assert.match(pp.reply_decode("No base64 here at all, sorry.", false).error.message, /no base64/);
 });
 
 test("Memory sends everything below the maximum, summaries above it, and keeps edits (UC43)", () => {

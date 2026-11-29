@@ -180,9 +180,12 @@ const model_list = async (state, chat) => {
     return PP.hook_get(provider, "model_list")(state, chat);
   const opened = page || (await PP.page_add(PP.provider_build(state, plugin)));
   if (!opened)
-    throw {
-      code: "resource_exhausted",
-      message: "Every page is in use: close one in the AI Page, or allow more in Settings › Sites",
+    return {
+      error: {
+        code: "resource_exhausted",
+        message:
+          "Every page is in use: close one in the AI Page, or allow more in Settings › Sites",
+      },
     };
   return PP.call_send("site_model_list", { page: opened.id });
 };

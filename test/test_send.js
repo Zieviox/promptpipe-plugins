@@ -257,7 +257,8 @@ test("Model and Options opens its page through the pool: tracked and within the 
     pages: [],
     config: { ...pp.state.config, settings: { "sites.pages": 0 } },
   };
-  await assert.rejects(pp.model_list(pp.state, pp.state.chats[0]), { code: "resource_exhausted" });
+  const full = await pp.model_list(pp.state, pp.state.chats[0]);
+  assert.equal(full.error.code, "resource_exhausted");
 });
 
 test("page_changed keeps the pool's pages up to date; a closed page leaves it", () => {

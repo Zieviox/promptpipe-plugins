@@ -64,7 +64,8 @@ test("a source is added with its own key, and its catalogue is checked against t
       body: d.url.endsWith(".pub") ? `${KEY}\n` : d.url.endsWith(".sig") ? "sig\n" : "{}",
     }),
     catalogue_verify: (d) => (
-      seen.push(d), { entries: [{ id: "extra", version: "1.0.0", min_app: "1.0.0" }] }
+      seen.push(d),
+      { entries: [{ id: "extra", version: "1.0.0", min_app: "1.0.0" }] }
     ),
   });
   const state = { app: { version: "1.0.0" }, config: { sources: [] }, plugins: [] };
@@ -75,9 +76,8 @@ test("a source is added with its own key, and its catalogue is checked against t
   });
   assert.equal(seen[0].key, KEY);
   assert.equal(seen[0].signature, "sig");
-  await assert.rejects(pp.source_verify(state, { url: "not a repo" }), {
-    code: "invalid_argument",
-  });
+  const refused = await pp.source_verify(state, { url: "not a repo" });
+  assert.equal(refused.error.code, "invalid_argument");
 
   const official = await pp.catalogue_load({
     ...state,

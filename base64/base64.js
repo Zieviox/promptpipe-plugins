@@ -7,17 +7,21 @@ const BAD = /[�\u0000-\u0008\u000E-\u001F]/g;
 
 const text_encode = (text) => PP.base64_encode(new TextEncoder().encode(text));
 
-// One base64 string to text (repaired unless strict): { text, fixes }, or an error when strict and damaged.
+// What can't be decoded: error data, as a record operation answers it.
+const refuse = (message) => ({ error: { code: "invalid_argument", message } });
+
+// One base64 string to text (repaired unless strict): { text, fixes }, or { error } when strict
+// and damaged.
 const text_decode = (raw, strict) => {
   const fixes = [];
   let s = raw.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
   if (/[^A-Za-z0-9+/]/.test(s)) {
-    if (strict) throw new Error("the base64 has characters that don't belong");
+    if (strict) return refuse("the base64 has characters that don't belong");
     s = s.replace(/[^A-Za-z0-9+/]/g, "");
     fixes.push("removed characters that don't belong");
   }
   if (s.length % 4 === 1) {
-    if (strict) throw new Error("the base64 is cut off");
+    if (strict) return refuse("the base64 is cut off");
     s = s.slice(0, -1);
     fixes.push("dropped a stray character");
   }
@@ -27,7 +31,7 @@ const text_decode = (raw, strict) => {
   try {
     return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), fixes };
   } catch {
-    if (strict) throw new Error("the decoded bytes aren't UTF-8 text");
+    if (strict) return refuse("the decoded bytes aren't UTF-8 text");
     return {
       text: new TextDecoder().decode(bytes),
       fixes: [...fixes, "some bytes weren't UTF-8 (shown as �)"],
@@ -58,24 +62,20 @@ const words_find = (text) => {
 const bad_count = (text) => (text.match(BAD) || []).length;
 
 // The reply decoded. Up to 3 trailing words (a sign-off that looks like base64) are tried
-// without; a garbled last 15% is dropped; text that never was base64 is refused.
+// without; a garbled last 15% is dropped; text that never was base64 is refused ({ error }).
 const reply_decode = (reply, strict) => {
   const words = words_find(reply);
-  if (words.join("").length < 16) throw new Error("no base64 in the reply");
+  if (words.join("").length < 16) return refuse("no base64 in the reply");
   let best = null;
   for (let cut = 0; cut <= Math.min(3, words.length - 1); cut += 1) {
-    let out;
-    try {
-      out = text_decode(words.slice(0, words.length - cut).join(""), strict);
-    } catch (error) {
-      if (cut === 0 && strict) throw error;
-      continue;
-    }
+    const out = text_decode(words.slice(0, words.length - cut).join(""), strict);
+    if (out.error && cut === 0 && strict) return out;
+    if (out.error) continue;
     if (cut) out.fixes.push(`left out ${cut} word${cut > 1 ? "s" : ""} after it`);
     if (!best || bad_count(out.text) < bad_count(best.text)) best = out;
     if (!bad_count(out.text)) break;
   }
-  if (!best) throw new Error("the base64 in the reply doesn't decode");
+  if (!best) return refuse("the base64 in the reply doesn't decode");
   const first_bad = best.text.search(BAD);
   if (!strict && first_bad > best.text.length * 0.85) {
     best.text = best.text
@@ -89,7 +89,7 @@ const reply_decode = (reply, strict) => {
     bad_count(best.text) > Math.max(2, best.text.length * 0.03) ||
     readable < best.text.length * 0.6
   )
-    throw new Error("the reply doesn't decode to readable text");
+    return refuse("the reply doesn't decode to readable text");
   return best;
 };
 
@@ -107,16 +107,16 @@ const send_before = (text, context) => {
   return `${instruction}${encode ? "\nBlocks marked [base64 block] are base64 encoded UTF-8; decode them first." : ""}\n\n${marked}`;
 };
 
+// A reply that doesn't decode fails the send (a hook fails by throwing), unless "keep" is on.
 const reply_after = (reply, context) => {
-  try {
-    const out = reply_decode(reply, setting(context, "strict"));
+  const out = reply_decode(reply, setting(context, "strict"));
+  if (!out.error) {
     if (out.fixes.length) context.notes.push(`Base64: repaired: ${out.fixes.join(", ")}`);
     return out.text;
-  } catch (error) {
-    if (!setting(context, "keep")) throw error;
-    context.notes.push(`Base64: not decoded: ${error.message}`);
-    return reply;
   }
+  if (!setting(context, "keep")) throw out.error;
+  context.notes.push(`Base64: not decoded: ${out.error.message}`);
+  return reply;
 };
 
 // A message as a site shows it, back to what you typed (an import): this plugin's instruction lines
@@ -125,14 +125,11 @@ const INSTRUCTION =
   /^.*(Reply with base64 only|base64 encoded UTF-8; decode (it|them) first).*$/gim;
 const decoded = (raw) => {
   if (/[ \t]/.test(raw.trim())) return null; // base64 has line breaks at most, never spaces
-  try {
-    const text = text_decode(raw.replace(/\s+/g, ""), true).text;
-    const readable =
-      text.replace(/[^\p{L}\p{N}\p{P}\p{Zs}\n\t]/gu, "").length / Math.max(1, text.length);
-    return readable > 0.9 ? text : null;
-  } catch {
-    return null;
-  }
+  const { text, error } = text_decode(raw.replace(/\s+/g, ""), true);
+  if (error) return null;
+  const readable =
+    text.replace(/[^\p{L}\p{N}\p{P}\p{Zs}\n\t]/gu, "").length / Math.max(1, text.length);
+  return readable > 0.9 ? text : null;
 };
 const sent_unwrap = (text) =>
   String(text || "")
@@ -151,12 +148,8 @@ const sent_unwrap = (text) =>
 // Under every reply, whether or not the plugin is on: the reply replaced with its decoded text
 // (what came back stays as it was, under the reply's More: What went out and what came back).
 const reply_show = async (state, { turn }) => {
-  let out;
-  try {
-    out = reply_decode(turn.received || turn.reply, false);
-  } catch (error) {
-    return PP.toast(`Not base64: ${error.message}`, true);
-  }
+  const out = reply_decode(turn.received || turn.reply, false);
+  if (out.error) return PP.toast(`Not base64: ${out.error.message}`, true);
   const done = await PP.apply_try(
     (s) =>
       PP.record_set(s, {

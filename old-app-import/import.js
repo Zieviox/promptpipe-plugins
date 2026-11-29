@@ -289,7 +289,9 @@ const chat_file_parse = (text) => {
     let info = {};
     try {
       info = JSON.parse(parts[i]);
-    } catch {}
+    } catch {
+      // a marker without readable details: the turn is read without them
+    }
     const sections = {};
     const pieces = (parts[i + 1] || "").split(/^<!-- pp:(you|think|ai|raw) -->[ \t]*$/m); // legacy
     for (let j = 1; j < pieces.length; j += 2) sections[pieces[j]] ??= pieces[j + 1]; // legacy

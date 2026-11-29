@@ -76,19 +76,20 @@ const source_verify = async (state, { url }) => {
   const clean = String(url || "")
     .trim()
     .replace(/\/+$/, "");
+  const refuse = (code, message) => ({ error: { code, message } });
   if (!/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(clean))
-    throw {
-      code: "invalid_argument",
-      message: "Give a GitHub repository, like https://github.com/name/repo",
-    };
+    return refuse(
+      "invalid_argument",
+      "Give a GitHub repository, like https://github.com/name/repo",
+    );
   if (clean === OFFICIAL.url || state.config.sources.some((s) => s.url === clean))
-    throw { code: "already_exists", message: "That source is already in the list" };
+    return refuse("already_exists", "That source is already in the list");
   const source = { url: clean, on: true };
   const key = (await text_fetch(raw_url(source, "catalogue.pub"))).trim().toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(key))
-    throw { code: "invalid_argument", message: "Its catalogue.pub isn't a public key" };
+    return refuse("invalid_argument", "Its catalogue.pub isn't a public key");
   const loaded = await catalogue_load(state, { source: { ...source, id: "new", key } });
-  if (loaded.failed.length) throw loaded.failed[0].error;
+  if (loaded.failed.length) return { error: loaded.failed[0].error };
   return { source: { ...source, key }, count: loaded.offers.length };
 };
 

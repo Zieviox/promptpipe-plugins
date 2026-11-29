@@ -425,7 +425,7 @@ const SHEETS = {
 
   models: (state) => {
     const chat = PP.chat_get(state);
-    const read = load_get(state, "models", () => PP.model_list(state, chat));
+    const read = load_get(state, "models", () => PP.call_send("model_list", { chat }));
     const own = (fields) =>
       PP.apply_try((s) =>
         chat

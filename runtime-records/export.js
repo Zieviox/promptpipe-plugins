@@ -104,7 +104,9 @@ const prompts_parse = (text, name = "") => {
   try {
     const data = JSON.parse(text);
     if (Array.isArray(data.prompts)) return data.prompts;
-  } catch {}
+  } catch {
+    // not JSON: a Markdown or text file, read below
+  }
   const head = /^#\s+(.+)\n+/.exec(text);
   return [
     {

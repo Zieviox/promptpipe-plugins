@@ -260,11 +260,13 @@ const send_run = async (id) => {
   let waiting = false;
   try {
     const plan = await send_plan(state, send, chat, path);
+    if (plan.error) return await send_fail(id, plan.error);
     const built = await message_get(state, send, path.versioned, plan.context);
     const api = plan.plugin.manifest.tags.includes("api");
     const answer = api ? await api_send(id, plan, built) : await site_send(id, plan, built, path);
     waiting = !answer;
     if (waiting) return;
+    if (answer.error) return await send_fail(id, answer.error);
     // A message sent as typed (the profile off) gets its reply as it came, too.
     const notes = { chat: plan.view, notes: built.notes };
     const reply = send.plain ? answer.reply : await PP.hook_run("reply_after", answer.reply, notes);
@@ -302,9 +304,11 @@ const send_plan = async (state, send, chat, { turns, parent }) => {
   const view = chat ? { ...chat, own } : send.profile ? { own: { profile: send.profile } } : null;
   const plugin = state.plugins.find((p) => p.id === PP.provider_get(state, view));
   if (!plugin)
-    throw { code: "failed_precondition", message: "No provider yet: get one from the header" };
+    return {
+      error: { code: "failed_precondition", message: "No provider yet: get one from the header" },
+    };
   const refused = attachments_check(plugin, send.attachments);
-  if (refused) throw { code: "failed_precondition", message: refused };
+  if (refused) return { error: { code: "failed_precondition", message: refused } };
   const provider = provider_build(state, plugin);
   const url = route.url === "new" ? provider.url : route.url || (chat && chat.site_url);
   const first = !chat || !turns.length || route.url === "new";
@@ -351,7 +355,8 @@ const site_send = async (id, plan, built, path) => {
     total_min: PP.setting_get(state, "sites.total_min"),
   };
   const send = send_get(id);
-  const attachments = await files_read(send);
+  const { files: attachments, error } = await files_read(send);
+  if (error) return { error };
   await versions_show(page, send, path);
   const site_ref = send.regenerate && path.versioned && path.versioned.site_ref;
   if (site_ref) return PP.call_send("site_regenerate", { page, site_ref, limits });
@@ -395,17 +400,20 @@ const page_show = async (id, page, { url, first, plugin, view }) => {
     await PP.call_send("site_model_set", { page, model, options });
 };
 
-// The attachments' contents, read from the chat's folder, for the page to hand the site.
+// The attachments' contents, read from the chat's folder, for the page to hand the site
+// ({ files }, or { error } when one isn't there any more).
 const files_read = async (send) => {
   const files = [];
   for (const a of send.attachments || []) {
     const read = { root: "chats", path: a.path, encoding: "base64" };
     const [file] = await PP.call_send("file_read", read);
     if (!file)
-      throw { code: "not_found", message: `The attached file ${a.name} isn't there any more` };
+      return {
+        error: { code: "not_found", message: `The attached file ${a.name} isn't there any more` },
+      };
     files.push({ name: a.name, mime_type: a.mime_type, data: file.data });
   }
-  return files;
+  return { files };
 };
 
 // The site shows the versions the app shows on the way to where this goes (a message switched to

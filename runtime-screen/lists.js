@@ -400,7 +400,9 @@ const recent_add = (entry) => {
       ...recent_get().filter((r) => r.id !== entry.id),
     ];
     localStorage.setItem("pp:find_recent", JSON.stringify(list.slice(0, 4)));
-  } catch {}
+  } catch {
+    // storage blocked: Find just shows no recent picks
+  }
 };
 
 // Everything Find knows: chats, functions (the commands) and settings, each with where it lives.
