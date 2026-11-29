@@ -193,7 +193,7 @@ test("the message box keeps what you type and select (UC7)", { timeout: 60000 },
     assert.equal(await page.inputValue("#message"), "hello there", "typing replaced the selection");
 
     for (let i = 0; i < 3; i++)
-      await page.keyboard.press("Shift+Enter"), await page.keyboard.type("x");
+      (await page.keyboard.press("Shift+Enter"), await page.keyboard.type("x"));
     const grown = await height();
     assert.ok(grown > empty * 2, `the box grew with its lines (${empty} → ${grown})`);
     assert.ok(
@@ -354,6 +354,45 @@ test(
         ),
         "the thinking is above the reply",
       );
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  },
+);
+
+test(
+  "a message that fails in another chat is told once, from its failed status",
+  { timeout: 60000 },
+  async () => {
+    const core = core_build();
+    const server = await server_start(core);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 400, height: 800 } });
+      await page.goto(`http://127.0.0.1:${server.address().port}/`);
+      await page.waitForSelector("#message", { timeout: 15000 });
+      await page.click("text=Skip");
+      const told = await page.evaluate(async () => {
+        const chat = PP.id_create();
+        await PP.apply_try((s) =>
+          PP.chat_create(s, { id: chat, message: "Trip", folder: "", own: {} }),
+        );
+        const failed = {
+          id: "f1",
+          turn: "t9",
+          chat,
+          message: "Plan it",
+          status: "failed",
+          error: { code: "unavailable", message: "down" },
+        };
+        PP.state_set((s) => ({ ...s, ui: { ...s.ui, chat: null }, sends: [...s.sends, failed] }));
+        await new Promise((r) => setTimeout(r, 200));
+        PP.state_set((s) => ({ ...s, sends: [...s.sends] })); // another draw: told only once
+        await new Promise((r) => setTimeout(r, 200));
+        return PP.state_get().ui.toasts.filter((t) => /didn't send/.test(t.text)).length;
+      });
+      assert.equal(told, 1);
     } finally {
       await browser.close();
       server.close();

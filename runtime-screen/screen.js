@@ -289,7 +289,7 @@ const selecting = () => {
 };
 let held = false;
 document.addEventListener("selectionchange", () => {
-  if (held && !selecting()) (held = false), redraw();
+  if (held && !selecting()) ((held = false), redraw());
 });
 
 // ---------- keys and Back ----------
@@ -312,7 +312,7 @@ const back_run = () => {
   if (ui.help) return close({ help: false });
   if (ui.tour) return close({ tour: null });
   if (ui.menu) return close({ menu: false });
-  if (ui.sheets.length) return PP.sheet_close(), true;
+  if (ui.sheets.length) return (PP.sheet_close(), true);
   if (PP.iske_back()) return true;
   if (ui.selection.on) return close({ selection: { on: false, ids: [] } });
   if (ui.drawer) return close({ drawer: false });
@@ -335,7 +335,7 @@ const back_run = () => {
 
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") return back_run() && e.preventDefault();
-  if (e.key === "F3") return e.preventDefault(), PP.command_run("find");
+  if (e.key === "F3") return (e.preventDefault(), PP.command_run("find"));
   const name = key_name(e);
   if (["ArrowUp", "Enter"].includes(name)) return; // the message box's own keys
   // In a text box, undo and redo are the text's own.
@@ -345,7 +345,7 @@ addEventListener("keydown", (e) => {
   )
     return;
   const command = [...PP.COMMANDS, ...(PP.plugin_commands || [])].find((c) => c.key === name);
-  if (command) e.preventDefault(), PP.command_run(command.id);
+  if (command) (e.preventDefault(), PP.command_run(command.id));
 });
 
 // ---------- what comes in ----------
@@ -391,10 +391,20 @@ const page_logged = (event) => {
   );
 };
 
-// A message that didn't send in a chat you aren't reading: said at once, and a tap opens it (it's
-// kept there, and the chat list marks it "Didn't send").
-const send_failed = ({ chat, message, error }) => {
-  const state = PP.state_get();
+// A message that didn't send, told once, from the State (its send's failed status, no event): in
+// the log, and in a chat you aren't reading a toast whose tap opens it (it's kept there, and the
+// chat list marks it "Didn't send"). Messages that failed before the app started aren't told again.
+const failures_notice = (state) => {
+  const failed = state.sends.filter((s) => s.status === "failed").map((s) => s.id);
+  const noticed = state.ui.noticed;
+  if (!noticed) return PP.ui_set(() => ({ noticed: failed }));
+  const fresh = state.sends.filter((s) => failed.includes(s.id) && !noticed.includes(s.id));
+  if (!fresh.length) return;
+  PP.ui_set(() => ({ noticed: [...noticed, ...fresh.map((s) => s.id)] }));
+  for (const send of fresh) failure_notice(state, send);
+};
+
+const failure_notice = (state, { chat, message, error }) => {
   const record = chat && state.chats.find((c) => c.id === chat);
   const first = String(message || "")
     .split("\n")[0]
@@ -480,10 +490,10 @@ const screen_render = (state) => {
   const main = iske
     ? html`<div id="iske-host" class="iske-host" key="iske"></div>`
     : ui.site_view.open
-    ? PP.site_bar_render(state)
-    : html`${PP.header_render(state)}${
-        ui.menu ? PP.provider_menu_render(state) : null
-      }${PP.chat_render(state)}${PP.new_reply_render(state)}
+      ? PP.site_bar_render(state)
+      : html`${PP.header_render(state)}${
+          ui.menu ? PP.provider_menu_render(state) : null
+        }${PP.chat_render(state)}${PP.new_reply_render(state)}
       ${PP.composer_render(state)}`;
   return html`${banners_render(state)}${main} ${ui.drawer && !iske ? PP.drawer_render(state) : null}
     ${ui.sheets.length ? PP.sheet_render(state) : null}
@@ -524,11 +534,11 @@ const theme_set = (state) => {
   root.style.setProperty("--reply-size", `${PP.setting_get(state, "look.text")}px`);
   const background = getComputedStyle(root).getPropertyValue("--bg").trim();
   if (`${background}${dark}` !== bars)
-    (bars = `${background}${dark}`),
-      PP.call_send("bars_set", { background, dark }).catch(() => null);
+    ((bars = `${background}${dark}`),
+      PP.call_send("bars_set", { background, dark }).catch(() => null));
   const ordered = PP.setting_get(state, "look.selection_ordered");
   if (ordered !== keyboard)
-    (keyboard = ordered), PP.call_send("keyboard_set", { ordered }).catch(() => null);
+    ((keyboard = ordered), PP.call_send("keyboard_set", { ordered }).catch(() => null));
 };
 
 // After drawing: stay at the bottom, light up the guide's part, and keep the site view's place.
@@ -601,11 +611,12 @@ const redraw = () => {
     if (selecting()) return void (held = true);
     const state = PP.state_get();
     const root = document.getElementById("app");
-    if (first) (first = false), (root.textContent = "");
+    if (first) ((first = false), (root.textContent = ""));
     if (!state.config) return preact.render(screen_render(state), root);
     theme_set(state);
     preact.render(screen_render(state), root);
     after_draw(state);
+    failures_notice(state);
     PP.iske_draw(state);
     for (const send of state.sends)
       if (send.status === "sending") draws[send.turn] = (draws[send.turn] || 0) + 1;
@@ -626,5 +637,5 @@ PP.plugin_set({
       handled: data && data.key === "Alt+S" ? (PP.command_run("site_view"), true) : back_run(),
     }),
   },
-  events: { share_received, reply_changed, send_failed, page_changed: page_logged },
+  events: { share_received, reply_changed, page_changed: page_logged },
 });

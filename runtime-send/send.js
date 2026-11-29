@@ -420,8 +420,8 @@ const versions_show = async (page, send, { turns, parent }) => {
 };
 
 // A send that failed. A reply cut short is kept with the error, and the chat's queue holds. Else
-// the message waits in the failed list with its reason, and whoever asked hears why: the screen
-// (`send_failed`), another app (its job's `job_changed`, failed, H3).
+// the message waits in the failed list with its reason (the screen tells you from there), and
+// another app that asked hears why (its job's `job_changed`, failed, H3).
 const send_fail = async (id, error) => {
   const send = send_get(id);
   if (!send) return;
@@ -433,7 +433,6 @@ const send_fail = async (id, error) => {
   const reason = { code: error.code || "", message: error.message || String(error) };
   PP.state_set((s) => send_set(s, id, { status: "failed", error, progress: "", force: false }));
   outbox_save();
-  PP.event_send("send_failed", { send: id, chat: send.chat, message: send.message, error: reason });
   if (send.job) PP.event_send("job_changed", { job: send.job, status: "failed", error: reason });
 };
 
