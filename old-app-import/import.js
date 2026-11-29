@@ -258,61 +258,62 @@ const yaml_value = (v) => {
   }
 };
 
-// The old chat file: front matter, then each message after its `<!-- pp:turn {...} -->` marker,
-// its parts after `<!-- pp:you|think|ai|raw -->` markers alone on their line.
-const chat_file_parse = (text) => {
+// The old chat file's front matter: its fields, tags and toggles.
+const meta_parse = (text) => {
   const meta = { tags: [], toggles: {} };
   const head = /^---\n([\s\S]*?)\n---/.exec(text);
   for (const line of head ? head[1].split("\n") : []) {
     const kv = /^(\w+):\s?(.*)$/.exec(line);
     if (!kv) continue;
-    if (kv[1] === "tags")
-      meta.tags = (
-        kv[2]
+    const value = kv[2];
+    if (kv[1] === "tags") {
+      const items =
+        value
           .trim()
           .replace(/^\[|\]$/g, "")
-          .match(/"(?:[^"\\]|\\.)*"|[^,]+/g) || []
-      )
-        .map(yaml_value)
-        .filter(Boolean);
-    else if (kv[1] === "toggles" || kv[1] === "switches" /* legacy */)
-      meta.toggles = Object.fromEntries(
-        [...String(yaml_value(kv[2])).matchAll(/(\S+)=(on|off)/g)].map((m) => [
-          m[1],
-          m[2] === "on",
-        ]),
-      );
-    else if (kv[1] === "site") meta.provider ||= yaml_value(kv[2]);
-    else meta[kv[1]] = yaml_value(kv[2]);
+          .match(/"(?:[^"\\]|\\.)*"|[^,]+/g) || [];
+      meta.tags = items.map(yaml_value).filter(Boolean);
+    } else if (kv[1] === "toggles" || kv[1] === "switches" /* legacy */) {
+      const pairs = [...String(yaml_value(value)).matchAll(/(\S+)=(on|off)/g)];
+      meta.toggles = Object.fromEntries(pairs.map((m) => [m[1], m[2] === "on"]));
+    } else if (kv[1] === "site") meta.provider ||= yaml_value(value);
+    else meta[kv[1]] = yaml_value(value);
   }
-  const turns = [];
+  return meta;
+};
+
+// One old turn: its marker's details, and its parts after `<!-- pp:you|think|ai|raw -->` markers.
+const old_turn_parse = (marker, body) => {
+  let info = {};
+  try {
+    info = JSON.parse(marker);
+  } catch {
+    // a marker without readable details: the turn is read without them
+  }
+  const sections = {};
+  const pieces = (body || "").split(/^<!-- pp:(you|think|ai|raw) -->[ \t]*$/m); // legacy
+  for (let j = 1; j < pieces.length; j += 2) sections[pieces[j]] ??= pieces[j + 1]; // legacy
+  const drop = (s) => (s || "").replace(/^\s*###[^\n]*\n/, "").trim();
+  const fences = [...(sections.raw || "").matchAll(/^(`{4,})text\n([\s\S]*?)\n\1$/gm)].map(
+    (f) => f[2],
+  );
+  const thinking = (sections.think || "").replace(/<\/?details>|<summary>Thinking<\/summary>/g, "");
+  return {
+    info,
+    message: drop(sections.you),
+    reply: drop(sections.ai),
+    thinking: thinking.trim(),
+    sent: fences[0] || "",
+    received: fences[1] || "",
+  };
+};
+
+// The old chat file: front matter, then each message after its `<!-- pp:turn {...} -->` marker.
+const chat_file_parse = (text) => {
   const parts = text.split(/^## [^\n]*\n+<!-- pp:turn (.*?) -->[ \t]*$/m);
-  for (let i = 1; i < parts.length; i += 2) {
-    let info = {};
-    try {
-      info = JSON.parse(parts[i]);
-    } catch {
-      // a marker without readable details: the turn is read without them
-    }
-    const sections = {};
-    const pieces = (parts[i + 1] || "").split(/^<!-- pp:(you|think|ai|raw) -->[ \t]*$/m); // legacy
-    for (let j = 1; j < pieces.length; j += 2) sections[pieces[j]] ??= pieces[j + 1]; // legacy
-    const drop = (s) => (s || "").replace(/^\s*###[^\n]*\n/, "").trim();
-    const fences = [...(sections.raw || "").matchAll(/^(`{4,})text\n([\s\S]*?)\n\1$/gm)].map(
-      (f) => f[2],
-    );
-    turns.push({
-      info,
-      message: drop(sections.you),
-      reply: drop(sections.ai),
-      thinking: (sections.think || "")
-        .replace(/<\/?details>|<summary>Thinking<\/summary>/g, "")
-        .trim(),
-      sent: fences[0] || "",
-      received: fences[1] || "",
-    });
-  }
-  return { meta, turns };
+  const turns = [];
+  for (let i = 1; i < parts.length; i += 2) turns.push(old_turn_parse(parts[i], parts[i + 1]));
+  return { meta: meta_parse(text), turns };
 };
 
 // Memory's summary files (.memory/<chat>/lod<L>.md): items with message ranges and two sides.
@@ -345,15 +346,12 @@ const memory_parse = (text, level, chunk) =>
     })
     .sort((a, b) => a.from - b.from);
 
-const chat_import = async (state, root, path, chunk, profiles, text) => {
-  const { meta, turns } = chat_file_parse(text);
-  const id = PP.id_create();
-  const profile = profiles[meta.profile];
+// The chat record from the old file's front matter: its profile and toggles by their new ids.
+const old_chat_build = (meta, id, path, profile, at) => {
   const toggles = Object.fromEntries(
     Object.entries(meta.toggles).map(([key, on]) => [(profile && profile.blocks[key]) || key, on]),
   );
-  const at = meta.created || PP.time_get();
-  const chat = {
+  return {
     id,
     name: meta.title || path.replace(/\.md$/, "").split("/").pop(),
     file: path,
@@ -367,33 +365,48 @@ const chat_import = async (state, root, path, chunk, profiles, text) => {
     created: at,
     updated: meta.updated || at,
   };
-  const records = turns.map((t) => {
-    const data = t.info.data || {};
-    const url = (data["sub-chats"] || {}).url || (data.memory || {}).url || meta.source || "";
-    return {
-      id: PP.id_create(),
-      chat: id,
-      at: t.info.at || at,
-      message: t.message,
-      reply: t.reply,
-      thinking: t.thinking,
-      sent: t.sent,
-      received: t.received || t.reply,
-      tags: t.info.tags || [],
-      notes: t.info.notes || [],
-      profile: t.info.profile || "",
-      page_url: url,
-      model: meta.model || "",
-      ...(t.info.error && { error: t.info.error }),
-    };
-  });
+};
+
+// One old turn as a Turn (its site page from Sub-chats' or Memory's data, else the chat's source).
+const old_turn_build = (t, meta, id, at) => {
+  const data = t.info.data || {};
+  const url = (data["sub-chats"] || {}).url || (data.memory || {}).url || meta.source || "";
+  return {
+    id: PP.id_create(),
+    chat: id,
+    at: t.info.at || at,
+    message: t.message,
+    reply: t.reply,
+    thinking: t.thinking,
+    sent: t.sent,
+    received: t.received || t.reply,
+    tags: t.info.tags || [],
+    notes: t.info.notes || [],
+    profile: t.info.profile || "",
+    page_url: url,
+    model: meta.model || "",
+    ...(t.info.error && { error: t.info.error }),
+  };
+};
+
+// Memory's summary files for the chat, level by level.
+const memory_read = async (root, path, chunk) => {
   const levels = [];
   for (let level = 1; level < 10; level += 1) {
     const lod = await text_read(`${root}/.memory/${path.replace(/\.md$/, "")}/lod${level}.md`);
     if (!lod) break;
     levels.push(memory_parse(lod, level, chunk));
   }
-  return { chat, turns: records, memory: levels.length ? { levels } : null };
+  return levels.length ? { levels } : null;
+};
+
+const chat_import = async (state, root, path, chunk, profiles, text) => {
+  const { meta, turns } = chat_file_parse(text);
+  const id = PP.id_create();
+  const at = meta.created || PP.time_get();
+  const chat = old_chat_build(meta, id, path, profiles[meta.profile], at);
+  const records = turns.map((t) => old_turn_build(t, meta, id, at));
+  return { chat, turns: records, memory: await memory_read(root, path, chunk) };
 };
 
 // ---------- the import ----------
@@ -449,6 +462,62 @@ const duplicates_remove = async (state, data = {}) => {
   await checked();
 };
 
+// The old prompt library's prompts not here yet.
+const prompts_import = async (chats, known) => {
+  const library =
+    (await json_read(`${chats[0]}/prompt-library.json`)) ||
+    (await json_read(`${chats[0]}/system-prompts.json`)); // legacy
+  return ((library && library.prompts) || [])
+    .filter((p) => !known.has(p.id))
+    .map((p) => ({
+      id: p.id || PP.id_create(),
+      name: p.name || "",
+      text: p.text || "",
+      pinned: !!p.pinned,
+      updated: p.edited || p.created || PP.time_get(),
+    }));
+};
+
+// Every chat file in the old chats folders (shallowest first, each text once: a folder copied
+// into itself holds the same chats again), added to `acc` with its memory.
+const chats_import = async (acc, chats, chunk, profiles) => {
+  const seen = new Set();
+  for (const root of chats) {
+    for (const path of paths_shallow_first(root, await files_walk(root, false))) {
+      if (!path.endsWith(".md") || acc.next.chats.some((c) => c.file === path)) continue;
+      const text = await text_read(`${root}/${path}`);
+      if (!text || seen.has(text)) continue;
+      seen.add(text);
+      const made = await chat_import(acc.next, root, path, chunk, profiles, text);
+      const n = acc.next;
+      acc.next = {
+        ...n,
+        chats: [...n.chats, made.chat],
+        turns: [...n.turns, ...made.turns],
+        loaded: [...n.loaded, made.chat.id],
+      };
+      acc.targets.push({ chat: made.chat.id });
+      if (made.memory) {
+        acc.next = PP.chat_data_set(acc.next, made.chat.id, "memory", made.memory).state;
+        acc.targets.push({ file: "chat_data", id: `${made.chat.id}/memory` });
+      }
+      acc.count += 1;
+    }
+  }
+};
+
+// What was brought in, backed up or not, for the report.
+const report_build = (count, profiles, prompts, old, chats, backups) => [
+  `**Brought in:** ${count} chats, ${profiles} profiles, ${prompts} prompts${old ? ", your settings" : ""}.`,
+  `**Chats from:** ${chats.join(", ") || "no chats folder found"}.`,
+  ...backups.map((b) =>
+    b.backup
+      ? `**Backed up:** ${b.path} (${Math.ceil(b.size / MB)} MB) to \`${b.backup}\` in the app folder.`
+      : `**Not backed up:** ${b.path}, ${b.why}. It's unchanged apart from a .nomedia marker, so nothing is lost, and it isn't deleted while it has no backup. Once that's fixed (free some space, say), use Settings › Chats and Storage › Import the old app's content again for a backup.`,
+  ),
+];
+
+// The old app's content, once (X5): its folders backed up, its settings, profiles, prompts and chats.
 const old_import = async () => {
   const state = PP.state_get();
   if (PP.setting_get(state, DONE)) return;
@@ -463,60 +532,18 @@ const old_import = async () => {
   const imported = old
     ? config_import(PP.state_get(), old)
     : { state: PP.state_get(), profiles: {} };
-  let next = imported.state;
-  const library =
-    (await json_read(`${chats[0]}/prompt-library.json`)) ||
-    (await json_read(`${chats[0]}/system-prompts.json`)); // legacy
-  const known = new Set(next.prompts.map((p) => p.id));
-  const prompts = ((library && library.prompts) || [])
-    .filter((p) => !known.has(p.id))
-    .map((p) => ({
-      id: p.id || PP.id_create(),
-      name: p.name || "",
-      text: p.text || "",
-      pinned: !!p.pinned,
-      updated: p.edited || p.created || PP.time_get(),
-    }));
-  next = { ...next, prompts: [...next.prompts, ...prompts] };
-  const targets = [{ file: "config" }, { file: "prompts" }];
-  let count = 0;
-  const seen = new Set();
-  for (const root of chats) {
-    for (const path of paths_shallow_first(root, await files_walk(root, false))) {
-      if (!path.endsWith(".md") || next.chats.some((c) => c.file === path)) continue;
-      const text = await text_read(`${root}/${path}`);
-      if (!text || seen.has(text)) continue; // the same chat again (a folder copied into itself)
-      seen.add(text);
-      const made = await chat_import(next, root, path, chunk, imported.profiles, text);
-      next = {
-        ...next,
-        chats: [...next.chats, made.chat],
-        turns: [...next.turns, ...made.turns],
-        loaded: [...next.loaded, made.chat.id],
-      };
-      if (made.memory) next = PP.chat_data_set(next, made.chat.id, "memory", made.memory).state;
-      targets.push(
-        { chat: made.chat.id },
-        ...(made.memory ? [{ file: "chat_data", id: `${made.chat.id}/memory` }] : []),
-      );
-      count += 1;
-    }
-  }
-  next = PP.record_set(next, {
-    collection: "settings",
-    fields: { [DONE]: { at: PP.time_get(), folders: backups, chats } },
-  }).state;
-  await PP.record_apply(() => ({ state: next, targets }), `import: the old app (${count} chats)`);
+  const prompts = await prompts_import(chats, new Set(imported.state.prompts.map((p) => p.id)));
+  const next = { ...imported.state, prompts: [...imported.state.prompts, ...prompts] };
+  const acc = { next, targets: [{ file: "config" }, { file: "prompts" }], count: 0 };
+  await chats_import(acc, chats, chunk, imported.profiles);
+  const done = { [DONE]: { at: PP.time_get(), folders: backups, chats } };
+  const final = PP.record_set(acc.next, { collection: "settings", fields: done }).state;
+  await PP.record_apply(
+    () => ({ state: final, targets: acc.targets }),
+    `import: the old app (${acc.count} chats)`,
+  );
   const profiles = Object.keys(imported.profiles).length;
-  report_open([
-    `**Brought in:** ${count} chats, ${profiles} profiles, ${prompts.length} prompts${old ? ", your settings" : ""}.`,
-    `**Chats from:** ${chats.join(", ") || "no chats folder found"}.`,
-    ...backups.map((b) =>
-      b.backup
-        ? `**Backed up:** ${b.path} (${Math.ceil(b.size / MB)} MB) to \`${b.backup}\` in the app folder.`
-        : `**Not backed up:** ${b.path}, ${b.why}. It's unchanged apart from a .nomedia marker, so nothing is lost, and it isn't deleted while it has no backup. Once that's fixed (free some space, say), use Settings › Chats and Storage › Import the old app's content again for a backup.`,
-    ),
-  ]);
+  report_open(report_build(acc.count, profiles, prompts.length, old, chats, backups));
 };
 
 // Delete the old app's folders, after you say so (only folders named PromptPipe can go): only the
