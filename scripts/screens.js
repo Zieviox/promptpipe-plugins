@@ -1,7 +1,6 @@
 "use strict";
 // Screenshots of the screen with the wireframe's sample content (design/ux/wireframe.html), for
 // comparing the two side by side: node scripts/screens.js <folder> [light]
-const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const { core_build, server_start, sample_put } = require("../test/standin.js");

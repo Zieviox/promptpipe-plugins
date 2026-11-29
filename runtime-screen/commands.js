@@ -359,7 +359,7 @@ const COMMANDS = [
   C("quick_start", "Quick Start", "Help", "", () => sheet_open("quick_start")),
   C("find", "Find", "everywhere", "Ctrl+K", () => sheet_open("find")),
   C("undo", "Undo", "everywhere", "Ctrl+Z", undo_run),
-  C("logs", "Logs", "Settings › Advanced", "", (state) => {
+  C("logs", "Logs", "Settings › Advanced", "", () => {
     // Opening it marks what's there as seen (the dot on Settings goes).
     PP.log_seen_set();
     sheet_open("log");

@@ -24,18 +24,29 @@ const site_set = (state, item) => {
   if (chat && state.turns.some((t) => t.chat === chat.id))
     return PP.confirm_open(
       `Continue this chat on ${item.NAME}? It starts a new conversation there, and Memory carries the context.`,
-      "Yes", "provider_switch", { chat: chat.id, provider: item.ID },
+      "Yes",
+      "provider_switch",
+      { chat: chat.id, provider: item.ID },
     );
   PP.apply_try((s) =>
     chat
-      ? PP.record_set(s, { collection: "chats", id: chat.id, fields: { own: { provider: item.ID } } })
+      ? PP.record_set(s, {
+          collection: "chats",
+          id: chat.id,
+          fields: { own: { provider: item.ID } },
+        })
       : PP.record_set(s, { collection: "settings", fields: { "chats.provider": item.ID } }),
   );
 };
 
 const selection_set = (id) =>
   PP.ui_set((ui) => ({
-    selection: { on: true, ids: ui.selection.ids.includes(id) ? ui.selection.ids.filter((x) => x !== id) : [...ui.selection.ids, id] },
+    selection: {
+      on: true,
+      ids: ui.selection.ids.includes(id)
+        ? ui.selection.ids.filter((x) => x !== id)
+        : [...ui.selection.ids, id],
+    },
   }));
 
 // Opening a chat closes the drawer, as the old one did (iske_layer_close is below, called later).
@@ -47,46 +58,81 @@ const chat_open = (state, item) => {
 const selection_close = () => PP.ui_set(() => ({ selection: { on: false, ids: [] } }));
 
 const CHAT_FNS = {
-  chat_sheet: cmd("chat_sheet"), find: cmd("find"), help: cmd("help_mode"),
+  chat_sheet: cmd("chat_sheet"),
+  find: cmd("find"),
+  help: cmd("help_mode"),
   copy_mine: (s, item) => copy(item.TEXT),
-  edit_mine: (s, item) => PP.draft_set(item.TEXT, item.KIND === "turn" ? { replaces: item.ID } : {}),
+  edit_mine: (s, item) =>
+    PP.draft_set(item.TEXT, item.KIND === "turn" ? { replaces: item.ID } : {}),
   copy: (s, item) => copy(item.TEXT),
-  quote: (s, item) => PP.draft_set(`${PP.draft_get(s).text}${item.TEXT.split("\n").map((l) => `> ${l}`).join("\n")}\n\n`),
+  quote: (s, item) =>
+    PP.draft_set(
+      `${PP.draft_get(s).text}${item.TEXT.split("\n")
+        .map((l) => `> ${l}`)
+        .join("\n")}\n\n`,
+    ),
   send_again: (s, item) => {
     const turn = turn_get(s, item.ID);
-    if (turn) PP.message_send({ chat: turn.chat, message: turn.message, replaces: turn.id, regenerate: true });
+    if (turn)
+      PP.message_send({
+        chat: turn.chat,
+        message: turn.message,
+        replaces: turn.id,
+        regenerate: true,
+      });
   },
   turn_more: (s, item) => PP.sheet_open("turn", { id: item.ID }),
-  tag_add: (s, item) => PP.dialog_open({ title: "Tag this message (name# numbers it)", ok: "Add", command: "turn_tag_add", data: { id: item.ID } }),
+  tag_add: (s, item) =>
+    PP.dialog_open({
+      title: "Tag this message (name# numbers it)",
+      ok: "Add",
+      command: "turn_tag_add",
+      data: { id: item.ID },
+    }),
   version_prev: (s, item) => version_set(s, item, -1),
   version_next: (s, item) => version_set(s, item, 1),
   retry: (s, item) => PP.call_try("failure_resolve", { send: item.ID, choice: "retry" }),
   fail_edit: (s, item) => PP.call_try("failure_resolve", { send: item.ID, choice: "edit" }),
   send_now: (s, item) => PP.send_now(item.ID),
-  dismiss: (s, item) => send_get(s, item.ID) && PP.dialog_open({
-    title: "Remove this message? Its text can go back in the message box.",
-    choices: [["back", "Put it back in the box"], ["discard", "Discard it"]],
-    command: "send_dismiss", data: { send: item.ID },
-  }),
+  dismiss: (s, item) =>
+    send_get(s, item.ID) &&
+    PP.dialog_open({
+      title: "Remove this message? Its text can go back in the message box.",
+      choices: [
+        ["back", "Put it back in the box"],
+        ["discard", "Discard it"],
+      ],
+      command: "send_dismiss",
+      data: { send: item.ID },
+    }),
   edit_cancel: (s) => PP.draft_set(PP.draft_get(s).text, { replaces: null }),
-  quick_edit: cmd("quick_edit"), bigger: cmd("composer_big"), send: cmd("send"), stop: cmd("stop"),
+  quick_edit: cmd("quick_edit"),
+  bigger: cmd("composer_big"),
+  send: cmd("send"),
+  stop: cmd("stop"),
 };
 
 const DRAWER_FNS = {
-  site_pick: site_set, site_view: cmd("site_view"), site_chats: cmd("site_chats"),
+  site_pick: site_set,
+  site_view: cmd("site_view"),
+  site_chats: cmd("site_chats"),
   provider_sheet: () => PP.sheet_open("provider"),
   get_providers: () => PP.sheet_open("plugins", { tab: "catalogue", filter: "provider" }),
-  select: (s) => (s.ui.selection.on ? selection_close() : PP.ui_set(() => ({ selection: { on: true, ids: [] } }))),
-  chat_new: cmd("chat_new"), folder_new: cmd("folder_new"),
+  select: (s) =>
+    s.ui.selection.on ? selection_close() : PP.ui_set(() => ({ selection: { on: true, ids: [] } })),
+  chat_new: cmd("chat_new"),
+  folder_new: cmd("folder_new"),
   tag_pick: (s, item) => PP.ui_set(() => ({ query: item.NAME })),
-  pin_picked: (s) => PP.chats_move(s.ui.selection.ids, { pinned: 0 }, "chats: pinned").then(selection_close),
+  pin_picked: (s) =>
+    PP.chats_move(s.ui.selection.ids, { pinned: 0 }, "chats: pinned").then(selection_close),
   move_picked: (s) => PP.sheet_open("move", { ids: s.ui.selection.ids }),
   delete_picked: (s) => PP.chats_delete_ask(s.ui.selection.ids),
   chat_open,
   pin: (s, item) => PP.chats_move([item.ID], { pinned: 0 }, "chats: pinned"),
   unpin: (s, item) => PP.chats_move([item.ID], { folder: "" }, "chats: unpinned"),
   folder_edit: (s, item) => item && PP.sheet_open("folder", { path: item.PATH }),
-  settings: cmd("settings"), quick_start: cmd("quick_start"),
+  settings: cmd("settings"),
+  quick_start: cmd("quick_start"),
 };
 const FNS = { ...CHAT_FNS, ...DRAWER_FNS };
 
@@ -118,7 +164,9 @@ const live = { ui: null, host: null, dark: null };
 
 const theme_dark_get = (state) => {
   const mode = PP.setting_get(state, "look.mode");
-  return mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  return (
+    mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
+  );
 };
 
 const iske_screen_open = (host, state) => {
@@ -128,9 +176,14 @@ const iske_screen_open = (host, state) => {
   app.warnings.forEach((w) => PP.log_add("ui", `Iske screen: ${w}`));
   live.dark = theme_dark_get(state);
   return Iske.mount(root.querySelector(".phone"), {
-    preact, app, store: { state: Iske.initState(app), data: PP.iske_data_get(state) },
-    env: { dark: live.dark }, md: PP.iske_md, msym: false,
-    onEffect: (e) => effect_run(e, live.ui.store), onStore: value_set,
+    preact,
+    app,
+    store: { state: Iske.initState(app), data: PP.iske_data_get(state) },
+    env: { dark: live.dark },
+    md: PP.iske_md,
+    msym: false,
+    onEffect: (e) => effect_run(e, live.ui.store),
+    onStore: value_set,
   });
 };
 

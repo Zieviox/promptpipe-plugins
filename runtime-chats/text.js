@@ -14,7 +14,7 @@ const yaml_parse = (text) => {
   if (!value.startsWith('"')) return value;
   try {
     return JSON.parse(value);
-  } catch (error) {
+  } catch {
     return value;
   }
 };

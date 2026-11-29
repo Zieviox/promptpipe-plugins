@@ -25,7 +25,8 @@ const plugin_get = (state, chat) =>
 // The site's dot: ready (green), busy (pulsing), off (amber), none (red), as the old header's.
 const site_state_get = (state, chat) => {
   const page = state.pages.find((p) => p.provider === PP.provider_get(state, chat));
-  if (state.sends.some((s) => s.chat === (chat && chat.id) && s.status === "sending")) return "busy";
+  if (state.sends.some((s) => s.chat === (chat && chat.id) && s.status === "sending"))
+    return "busy";
   if (!page) return state.pages.length ? "off" : "none";
   return page.status === "ready" ? "ready" : page.status === "failed" ? "none" : "off";
 };
@@ -41,8 +42,14 @@ const turn_item_build = (state, turn, site) => {
   const versions = PP.versions_get(state, turn);
   const many = versions.list.length > 1;
   const reply = {
-    ROLE: "reply", ID: turn.id, KIND: "turn", SITE: turn.model ? `${site} · ${turn.model}` : site,
-    TEXT: turn.reply || "", THINKING: turn.thinking || "", SAVED: true, TIME: clock(turn.at),
+    ROLE: "reply",
+    ID: turn.id,
+    KIND: "turn",
+    SITE: turn.model ? `${site} · ${turn.model}` : site,
+    TEXT: turn.reply || "",
+    THINKING: turn.thinking || "",
+    SAVED: true,
+    TIME: clock(turn.at),
     THINK_LABEL: thinking_label_build(turn.thinking, turn.thought_ms, false),
     VERSION_TEXT: many ? `${versions.index + 1}/${versions.list.length}` : "",
     TAGS: (turn.tags || []).map((t) => ({ NAME: `#${t}` })),
@@ -63,9 +70,16 @@ const send_status_format = (send, site) => {
 const send_item_build = (state, send, site) => {
   const live = !!send.thinking && !send.reply;
   const reply = {
-    ROLE: "reply", ID: send.id, KIND: "send", SITE: site, TEXT: send.reply || "",
-    THINKING: send.thinking || "", THINK_LABEL: thinking_label_build(send.thinking, PP.thought_ms_get(send), live),
-    STATUS: send_status_format(send, site), FAILED: send.status === "failed", QUEUED: send.status === "queued" && !send.force,
+    ROLE: "reply",
+    ID: send.id,
+    KIND: "send",
+    SITE: site,
+    TEXT: send.reply || "",
+    THINKING: send.thinking || "",
+    THINK_LABEL: thinking_label_build(send.thinking, PP.thought_ms_get(send), live),
+    STATUS: send_status_format(send, site),
+    FAILED: send.status === "failed",
+    QUEUED: send.status === "queued" && !send.force,
     PROBLEM: send.status === "failed" ? PP.error_words(send.error, site) : "",
   };
   return [{ ROLE: "user", ID: send.id, KIND: "send", TEXT: send.message || "" }, reply];
@@ -84,7 +98,8 @@ const messages_get = (state) => {
 
 // ---------- the Chats drawer ----------
 
-const pinned_get = (state) => (state.folders.find((f) => f.id === "") || { pinned: [] }).pinned || [];
+const pinned_get = (state) =>
+  (state.folders.find((f) => f.id === "") || { pinned: [] }).pinned || [];
 const file_folder_get = (file) => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "");
 
 const chat_status_format = (state, chat) => {
@@ -95,19 +110,36 @@ const chat_status_format = (state, chat) => {
 };
 
 const chat_item_build = (state, chat) => ({
-  ID: chat.id, NAME: chat.name, SUB: chat_status_format(state, chat),
-  CURRENT: chat.id === state.ui.chat, PICKED: state.ui.selection.ids.includes(chat.id),
+  ID: chat.id,
+  NAME: chat.name,
+  SUB: chat_status_format(state, chat),
+  CURRENT: chat.id === state.ui.chat,
+  PICKED: state.ui.selection.ids.includes(chat.id),
 });
 
 // A folder and the folders inside it (the layout's Folder group uses itself, one level each).
 const folder_item_build = (state, path) => {
   const prefix = `${path}/`;
-  const all = [...new Set([...state.chats.map((c) => file_folder_get(c.file)), ...state.folders.map((f) => f.id)])];
-  const kids = [...new Set(all.filter((f) => f.startsWith(prefix)).map((f) => prefix + f.slice(prefix.length).split("/")[0]))];
+  const all = [
+    ...new Set([
+      ...state.chats.map((c) => file_folder_get(c.file)),
+      ...state.folders.map((f) => f.id),
+    ]),
+  ];
+  const kids = [
+    ...new Set(
+      all
+        .filter((f) => f.startsWith(prefix))
+        .map((f) => prefix + f.slice(prefix.length).split("/")[0]),
+    ),
+  ];
   const pinned = pinned_get(state);
   return {
-    PATH: path, NAME: path.split("/").pop(),
-    CHATS: state.chats.filter((c) => file_folder_get(c.file) === path && !pinned.includes(c.id)).map((c) => chat_item_build(state, c)),
+    PATH: path,
+    NAME: path.split("/").pop(),
+    CHATS: state.chats
+      .filter((c) => file_folder_get(c.file) === path && !pinned.includes(c.id))
+      .map((c) => chat_item_build(state, c)),
     FOLDERS: kids.sort().map((f) => folder_item_build(state, f)),
   };
 };
@@ -115,18 +147,41 @@ const folder_item_build = (state, path) => {
 const drawer_get = (state) => {
   const pinned = pinned_get(state);
   const query = (state.ui.query || "").toLowerCase();
-  const top = [...new Set([...state.chats.map((c) => file_folder_get(c.file)), ...state.folders.map((f) => f.id)])]
-    .filter((f) => f && !f.includes("/")).sort();
+  const top = [
+    ...new Set([
+      ...state.chats.map((c) => file_folder_get(c.file)),
+      ...state.folders.map((f) => f.id),
+    ]),
+  ]
+    .filter((f) => f && !f.includes("/"))
+    .sort();
   const sel = state.ui.selection;
   return {
     QUERY: state.ui.query || "",
-    TAGS: [...new Set(state.chats.flatMap((c) => c.tags || []))].sort().slice(0, 12).map((t) => ({ NAME: `#${t}` })),
-    FOUND: query ? state.chats.filter((c) => `${c.name} ${(c.tags || []).map((t) => `#${t}`).join(" ")}`.toLowerCase().includes(query)).map((c) => chat_item_build(state, c)) : [],
-    PINNED: pinned.map((id) => state.chats.find((c) => c.id === id)).filter(Boolean).map((c) => chat_item_build(state, c)),
+    TAGS: [...new Set(state.chats.flatMap((c) => c.tags || []))]
+      .sort()
+      .slice(0, 12)
+      .map((t) => ({ NAME: `#${t}` })),
+    FOUND: query
+      ? state.chats
+          .filter((c) =>
+            `${c.name} ${(c.tags || []).map((t) => `#${t}`).join(" ")}`
+              .toLowerCase()
+              .includes(query),
+          )
+          .map((c) => chat_item_build(state, c))
+      : [],
+    PINNED: pinned
+      .map((id) => state.chats.find((c) => c.id === id))
+      .filter(Boolean)
+      .map((c) => chat_item_build(state, c)),
     FOLDERS: top.map((f) => folder_item_build(state, f)),
-    LOOSE: state.chats.filter((c) => !file_folder_get(c.file) && !pinned.includes(c.id))
-      .sort((a, b) => (b.updated || "").localeCompare(a.updated || "")).map((c) => chat_item_build(state, c)),
-    SELECTING: sel.on, SEL_TEXT: `${sel.ids.length} selected`,
+    LOOSE: state.chats
+      .filter((c) => !file_folder_get(c.file) && !pinned.includes(c.id))
+      .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))
+      .map((c) => chat_item_build(state, c)),
+    SELECTING: sel.on,
+    SEL_TEXT: `${sel.ids.length} selected`,
   };
 };
 
@@ -136,7 +191,9 @@ const sites_get = (state, chat) =>
   state.plugins
     .filter((p) => (p.manifest.tags || []).includes("provider"))
     .map((p) => ({
-      ID: p.id, NAME: p.manifest.name, STATE: site_state_get(state, { own: { provider: p.id } }),
+      ID: p.id,
+      NAME: p.manifest.name,
+      STATE: site_state_get(state, { own: { provider: p.id } }),
       MODEL: PP.model_get(state, { own: { provider: p.id } }) || "Model as the site has it",
       ON: p.id === PP.provider_get(state, chat),
     }));
@@ -146,13 +203,17 @@ const data_get = (state) => {
   const plugin = plugin_get(state, chat);
   const model = PP.model_get(state, chat);
   const draft = PP.draft_get(state);
-  const busy = state.sends.some((s) => s.chat === state.ui.chat && s.chat && ["waiting", "sending"].includes(s.status));
+  const busy = state.sends.some(
+    (s) => s.chat === state.ui.chat && s.chat && ["waiting", "sending"].includes(s.status),
+  );
   const log = state.log || { entries: [], seen_at: "" };
   return {
     TITLE: chat ? chat.name : "New chat",
     SITE_PILL: [`${plugin ? plugin.manifest.name : "No provider"}${model ? ` · ${model}` : ""}`],
     SITE_STATE: site_state_get(state, chat),
-    LOG_ERROR: log.entries.some((e) => PP.LOG_ERRORS.includes(e.type) && e.at > (log.seen_at || "")),
+    LOG_ERROR: log.entries.some(
+      (e) => PP.LOG_ERRORS.includes(e.type) && e.at > (log.seen_at || ""),
+    ),
     HELP_BUTTON: !!PP.setting_get(state, "help.button"),
     MESSAGES: messages_get(state),
     DRAFT: draft.text,
@@ -164,4 +225,6 @@ const data_get = (state) => {
   };
 };
 
-PP.plugin_set({ functions: { iske_data_get: data_get, iske_md: ISKE_MD, iske_site_state: site_state_get } });
+PP.plugin_set({
+  functions: { iske_data_get: data_get, iske_md: ISKE_MD, iske_site_state: site_state_get },
+});

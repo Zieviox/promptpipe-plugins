@@ -6,7 +6,6 @@
 // import that stops part way loses nothing when it runs again. Old names are read once here and
 // nowhere else in the app.
 
-const ID = "old-app-import";
 const PACKAGE = "dev.zieviox.promptpipe"; // legacy
 const DONE = "import.old";
 

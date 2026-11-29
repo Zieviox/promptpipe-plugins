@@ -1333,7 +1333,7 @@ ${p.text}</textarea
       prefix: "Bearer",
     };
     const put = (key) => (e) =>
-      PP.ui_set((ui) => ({ credential_form: { ...form, [key]: e.target.value } }));
+      PP.ui_set(() => ({ credential_form: { ...form, [key]: e.target.value } }));
     return {
       title: "Add a credential",
       rows: [
