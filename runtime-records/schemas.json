@@ -130,6 +130,14 @@
       "description": "Only if you were already there. Scrolled up, your place never moves."
     },
     {
+      "key": "look.iske_screen",
+      "type": "toggle",
+      "label": "Iske screen (preview, not tested)",
+      "default": false,
+      "section": "Look",
+      "description": "The chat and the Chats drawer drawn by Iske, the new layout language. Sheets and Find stay as they are."
+    },
+    {
       "key": "look.enter_sends",
       "type": "toggle",
       "label": "Enter sends",

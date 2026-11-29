@@ -1,0 +1,167 @@
+"use strict";
+/* global markdownit */
+// The chat screen and the Chats drawer drawn by Iske (Settings › Look › "Iske screen", off by
+// default). The layout is iske-screen.layout; this file turns the State into Iske's data, runs
+// each @function as the app's own command, and writes what Iske's controls change (the draft,
+// the drawer's search) back through the app. Sheets, Find, the site view, help mode, guides,
+// dialogs and toasts stay the old screen's, drawn over it.
+// NOT TESTED, up for refinement (Gtex 2026-11-29, rushed for the release).
+
+const md_lib = markdownit({ html: false, linkify: true, breaks: true });
+// Iske's Markdown wrapper speaks marked + DOMPurify; markdown-it with html off escapes HTML itself.
+const ISKE_MD = {
+  marked: { parse: (s) => md_lib.render(s), parseInline: (s) => md_lib.renderInline(s) },
+  purify: { sanitize: (s) => s },
+};
+
+const clock = (iso) =>
+  iso
+    ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
+    : "";
+
+const plugin_of = (state, chat) =>
+  state.plugins.find((p) => p.id === PP.provider_get(state, chat)) || null;
+
+// The site's dot: ready (green), busy (pulsing), off (amber), none (red), as the old header's.
+const site_state = (state, chat) => {
+  const page = state.pages.find((p) => p.provider === PP.provider_get(state, chat));
+  if (state.sends.some((s) => s.chat === (chat && chat.id) && s.status === "sending")) return "busy";
+  if (!page) return state.pages.length ? "off" : "none";
+  return page.status === "ready" ? "ready" : page.status === "failed" ? "none" : "off";
+};
+
+const think_label = (text, ms, live) => {
+  if (!text) return "";
+  const secs = Math.max(1, Math.round((ms || 0) / 1000));
+  return live ? `Thinking · ${secs} s` : ms ? `Thought for ${secs} s` : "Thought";
+};
+
+// Your message, then the reply, for a saved turn.
+const turn_items = (state, turn, site) => {
+  const versions = PP.versions_get(state, turn);
+  const many = versions.list.length > 1;
+  const reply = {
+    ROLE: "reply", ID: turn.id, KIND: "turn", SITE: turn.model ? `${site} · ${turn.model}` : site,
+    TEXT: turn.reply || "", THINKING: turn.thinking || "", SAVED: true, TIME: clock(turn.at),
+    THINK_LABEL: think_label(turn.thinking, turn.thought_ms, false),
+    VERSION_TEXT: many ? `${versions.index + 1}/${versions.list.length}` : "",
+    TAGS: (turn.tags || []).map((t) => ({ NAME: `#${t}` })),
+    PROBLEM: turn.error ? "This reply was cut short. The site may have the rest." : "",
+  };
+  return [{ ROLE: "user", ID: turn.id, KIND: "turn", TEXT: turn.message || "" }, reply];
+};
+
+const send_words = (send, site) => {
+  if (send.status === "failed") return "";
+  if (send.status === "queued") return send.force ? "Sending next" : "Waiting to send";
+  if (send.reply) return "Writing…";
+  if (/chars$/.test(send.progress || "")) return "Thinking…";
+  return send.progress || `Waiting for ${site || "the site"}…`;
+};
+
+// Your message, then what is happening to it, for a send on its way, queued or failed.
+const send_items = (state, send, site) => {
+  const live = !!send.thinking && !send.reply;
+  const reply = {
+    ROLE: "reply", ID: send.id, KIND: "send", SITE: site, TEXT: send.reply || "",
+    THINKING: send.thinking || "", THINK_LABEL: think_label(send.thinking, PP.thought_ms_get(send), live),
+    STATUS: send_words(send, site), FAILED: send.status === "failed", QUEUED: send.status === "queued" && !send.force,
+    PROBLEM: send.status === "failed" ? PP.error_words(send.error, site) : "",
+  };
+  return [{ ROLE: "user", ID: send.id, KIND: "send", TEXT: send.message || "" }, reply];
+};
+
+const messages_get = (state) => {
+  const id = state.ui.chat;
+  const plugin = plugin_of(state, PP.chat_get(state));
+  const site = plugin ? plugin.manifest.name : "AI";
+  const sends = state.sends.filter((s) => s.chat === id && s.chat);
+  return [
+    ...PP.turns_shown(state, id).flatMap((t) => turn_items(state, t, site)),
+    ...sends.flatMap((s) => send_items(state, s, site)),
+  ];
+};
+
+// ---------- the Chats drawer ----------
+
+const pinned_ids = (state) => (state.folders.find((f) => f.id === "") || { pinned: [] }).pinned || [];
+const folder_of = (file) => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "");
+
+const chat_sub = (state, chat) => {
+  if (state.sends.some((s) => s.chat === chat.id && s.status === "failed")) return "Didn't send";
+  if (state.sends.some((s) => s.chat === chat.id && s.status === "sending")) return "Replying…";
+  if (state.ui.unseen[chat.id]) return "Reply ready";
+  return (chat.tags || []).map((t) => `#${t}`).join(" ");
+};
+
+const chat_item = (state, chat) => ({
+  ID: chat.id, NAME: chat.name, SUB: chat_sub(state, chat),
+  CURRENT: chat.id === state.ui.chat, PICKED: state.ui.selection.ids.includes(chat.id),
+});
+
+// A folder and the folders inside it (one level per Iske piece, which uses itself).
+const folder_item = (state, path) => {
+  const prefix = `${path}/`;
+  const all = [...new Set([...state.chats.map((c) => folder_of(c.file)), ...state.folders.map((f) => f.id)])];
+  const kids = [...new Set(all.filter((f) => f.startsWith(prefix)).map((f) => prefix + f.slice(prefix.length).split("/")[0]))];
+  const pinned = pinned_ids(state);
+  return {
+    PATH: path, NAME: path.split("/").pop(),
+    CHATS: state.chats.filter((c) => folder_of(c.file) === path && !pinned.includes(c.id)).map((c) => chat_item(state, c)),
+    FOLDERS: kids.sort().map((f) => folder_item(state, f)),
+  };
+};
+
+const drawer_get = (state) => {
+  const pinned = pinned_ids(state);
+  const query = (state.ui.query || "").toLowerCase();
+  const top = [...new Set([...state.chats.map((c) => folder_of(c.file)), ...state.folders.map((f) => f.id)])]
+    .filter((f) => f && !f.includes("/")).sort();
+  const sel = state.ui.selection;
+  return {
+    QUERY: state.ui.query || "",
+    TAGS: [...new Set(state.chats.flatMap((c) => c.tags || []))].sort().slice(0, 12).map((t) => ({ NAME: `#${t}` })),
+    FOUND: query ? state.chats.filter((c) => `${c.name} ${(c.tags || []).map((t) => `#${t}`).join(" ")}`.toLowerCase().includes(query)).map((c) => chat_item(state, c)) : [],
+    PINNED: pinned.map((id) => state.chats.find((c) => c.id === id)).filter(Boolean).map((c) => chat_item(state, c)),
+    FOLDERS: top.map((f) => folder_item(state, f)),
+    LOOSE: state.chats.filter((c) => !folder_of(c.file) && !pinned.includes(c.id))
+      .sort((a, b) => (b.updated || "").localeCompare(a.updated || "")).map((c) => chat_item(state, c)),
+    SELECTING: sel.on, SEL_TEXT: `${sel.ids.length} selected`,
+  };
+};
+
+// ---------- State → data ----------
+
+const sites_get = (state, chat) =>
+  state.plugins
+    .filter((p) => (p.manifest.tags || []).includes("provider"))
+    .map((p) => ({
+      ID: p.id, NAME: p.manifest.name, STATE: site_state(state, { own: { provider: p.id } }),
+      MODEL: PP.model_get(state, { own: { provider: p.id } }) || "Model as the site has it",
+      ON: p.id === PP.provider_get(state, chat),
+    }));
+
+const data_get = (state) => {
+  const chat = PP.chat_get(state);
+  const plugin = plugin_of(state, chat);
+  const model = PP.model_get(state, chat);
+  const draft = PP.draft_get(state);
+  const busy = state.sends.some((s) => s.chat === state.ui.chat && s.chat && ["waiting", "sending"].includes(s.status));
+  const log = state.log || { entries: [], seen_at: "" };
+  return {
+    TITLE: chat ? chat.name : "New chat",
+    SITE_PILL: [`${plugin ? plugin.manifest.name : "No provider"}${model ? ` · ${model}` : ""}`],
+    SITE_STATE: site_state(state, chat),
+    LOG_ERROR: log.entries.some((e) => PP.LOG_ERRORS.includes(e.type) && e.at > (log.seen_at || "")),
+    HELP_BUTTON: !!PP.setting_get(state, "help.button"),
+    MESSAGES: messages_get(state),
+    DRAFT: draft.text,
+    EDITING: !!(draft.replaces && state.turns.find((t) => t.id === draft.replaces)),
+    STOP: busy && !draft.text.trim(),
+    SITES: sites_get(state, chat),
+    UPDATES: ((state.catalogue && state.catalogue.updates) || []).length,
+    ...drawer_get(state),
+  };
+};
+
+PP.plugin_set({ functions: { iske_data_get: data_get, iske_md: ISKE_MD, iske_site_state: site_state } });

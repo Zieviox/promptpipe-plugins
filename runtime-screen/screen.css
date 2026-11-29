@@ -318,3 +318,6 @@ details .item { margin-top: 6px; }
 .versions { display: inline-flex; align-items: center; gap: 0; margin-left: auto; color: var(--muted); font-size: 12.5px; }
 .versions .act { width: 26px; height: 26px; }
 .versions .svg svg { width: 15px; height: 15px; }
+
+/* Iske screen (Settings › Look, preview, not tested): Iske draws inside this host’s shadow root. */
+.iske-host{position:fixed;inset:0;z-index:1}

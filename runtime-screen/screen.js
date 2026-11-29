@@ -313,6 +313,7 @@ const back_run = () => {
   if (ui.tour) return close({ tour: null });
   if (ui.menu) return close({ menu: false });
   if (ui.sheets.length) return PP.sheet_close(), true;
+  if (PP.iske_back()) return true;
   if (ui.selection.on) return close({ selection: { on: false, ids: [] } });
   if (ui.drawer) return close({ drawer: false });
   // The site view: a panel the site has open over the chat closes first (the provider knows it),
@@ -474,13 +475,17 @@ const banners_render = (state) => [
 const screen_render = (state) => {
   const ui = state.ui;
   if (!state.config) return html`<p style="padding:24px">Starting…</p>`;
-  const main = ui.site_view.open
+  // Settings › Look › "Iske screen" (preview, not tested): Iske draws the chat and the drawer.
+  const iske = PP.setting_get(state, "look.iske_screen") && !ui.site_view.open;
+  const main = iske
+    ? html`<div id="iske-host" class="iske-host" key="iske"></div>`
+    : ui.site_view.open
     ? PP.site_bar_render(state)
     : html`${PP.header_render(state)}${
         ui.menu ? PP.provider_menu_render(state) : null
       }${PP.chat_render(state)}${PP.new_reply_render(state)}
       ${PP.composer_render(state)}`;
-  return html`${banners_render(state)}${main} ${ui.drawer ? PP.drawer_render(state) : null}
+  return html`${banners_render(state)}${main} ${ui.drawer && !iske ? PP.drawer_render(state) : null}
     ${ui.sheets.length ? PP.sheet_render(state) : null}
     ${state.changes.length ? PP.change_render(state) : null}
     ${ui.dialog ? dialog_render(state) : null} ${ui.tour ? tour_render(state) : null}
@@ -601,6 +606,7 @@ const redraw = () => {
     theme_set(state);
     preact.render(screen_render(state), root);
     after_draw(state);
+    PP.iske_draw(state);
     for (const send of state.sends)
       if (send.status === "sending") draws[send.turn] = (draws[send.turn] || 0) + 1;
     if (

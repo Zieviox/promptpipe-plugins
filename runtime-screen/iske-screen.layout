@@ -1,0 +1,79 @@
+// PromptPipe's chat screen and Chats drawer in Iske (Settings › Look › "Iske screen").
+// NOT TESTED, up for refinement (Gtex 2026-11-29, rushed for the release).
+// Data comes from iske-screen.js (State → data); every @function is a PP command there.
+// Sheets, Find, the site view, help mode, guides, dialogs and toasts are still the old screen's.
+
+# Chat + hd | ☰ > Chats + bd@LOG_ERROR | @TITLE T @chat_sheet | @SITE_PILL C_pill >> Site menu + bd@SITE_STATE | 🔍 b_find @find | ? @help + hd@HELP_BUTTON-
+
+## Say hello: type a message and send. T_hint + hd@MESSAGES
+
+// Your message is a bubble on the right; the reply is plain Markdown under the site's name.
+## @MESSAGES L + pl ab
+### You + hd@ROLE-reply
+#### @TEXT T + bu ec
+#### Copy @copy_mine | Edit @edit_mine
+### @SITE + hd@ROLE-user
+#### @THINK_LABEL + ec hd@THINKING-
+##### @THINKING T
+#### @STATUS T_hint + hd@STATUS-
+#### @TEXT T
+#### @PROBLEM T + hd@PROBLEM-
+#### Retry @retry + hd@FAILED- | Edit @fail_edit + hd@FAILED- | Dismiss @dismiss + hd@FAILED-
+#### Send now @send_now + hd@QUEUED- | Remove @dismiss + hd@QUEUED-
+#### ⋯ + ec hd@SAVED- | ◂ @version_prev + hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next + hd@VERSION_TEXT- | @TIME T_hint
+##### Copy @copy | Quote @quote | Send again @send_again | More @turn_more
+##### @TAGS C + hd@TAGS-
+##### Add tag @tag_add
+
+// The message bar, stuck to the bottom.
+## Editing your message · sent as a new version of it T_hint + hd@EDITING- | ✕ @edit_cancel + hd@EDITING-
+## Bar + ab cp
+### Message t :: @DRAFT + ml6
+### ⊕ @quick_edit | ⤢ @bigger | ▷ @send + hd@STOP | ■ @stop + hd@STOP-
+### Send U ctrl+enter @send
+
+# Site menu
+## @SITES L
+### @NAME @site_pick + bd@STATE
+#### @MODEL T
+## -
+## Show the page @site_view
+## Open a chat from the site @site_chats
+## Site, model and profile… @provider_sheet
+## Get providers @get_providers
+
+# Chats + dfs | ✓ @select | ✕ <
+## New chat b_prim @chat_new | Folder b @folder_new
+## Search chats, #tag t :: @QUERY + sr
+## @TAGS C + hd@TAGS-
+### @NAME @tag_pick
+## @SEL_TEXT T + hd@SELECTING- | Pin @pin_picked + hd@SELECTING- | Move @move_picked + hd@SELECTING- | Delete b_danger @delete_picked + hd@SELECTING-
+
+## Found @FOUND L + hd@QUERY-
+### @NAME @chat_open + ht@CURRENT ht@PICKED
+#### @SUB T
+
+## Pinned @PINNED L + e hd@QUERY
+### @NAME @chat_open + ht@CURRENT ht@PICKED
+#### @SUB T
+#### Unpin U hold @unpin
+
+## @FOLDERS L + hd@QUERY
+### Folder @NAME @CHATS @FOLDERS
+
+## @LOOSE L + hd@QUERY
+### @NAME @chat_open + ht@CURRENT ht@PICKED
+#### @SUB T
+#### Pin U hold @pin
+
+## Settings @settings + bd@UPDATES ab
+## Quick start @quick_start + ab
+
+// A folder uses itself for its subfolders; it stops where FOLDERS is empty.
+# Folder $name $chats $folders
+## $name + ec | ✎ @folder_edit
+### $chats L
+#### @NAME @chat_open + ht@CURRENT ht@PICKED
+##### @SUB T
+### $folders L
+#### Folder @NAME @CHATS @FOLDERS

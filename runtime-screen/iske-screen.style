@@ -1,0 +1,96 @@
+// Style sheet. Lines starting with // are notes.
+
+// The mode you set by hand. The other one is built from it.
+main dark
+
+// Size of everything, in %. Text also follows text-scale (like the phone's font size).
+scale 100
+text-scale 100
+
+// Lists: grouped (M3 segmented list, the default) or flat.
+lists grouped
+
+// Density: 0 (M3 default) down to -4. Each step takes 4 off rows, bars, fields and
+// buttons (Material density: 4px interval; a 56 row goes down to 40 at -4).
+density 0
+
+// Motion: M3 scheme (standard or expressive), speed in % (0 = no motion).
+motion standard
+motion-speed 100
+// An animation: "!name", then from / to (x, y, slide, scale, fade, turn), time
+//   (short1..extra-long4 or ms), ease (standard, emphasized, ...-accelerate,
+//   ...-decelerate, four numbers, or spring fast / default / slow).
+// The layout plays it with !name> (opens), !name< (closes, played backwards), !name (both).
+// Defining a built-in name (drawer, panel, expand) replaces that part's default.
+!rise
+from y 24 fade 0
+to y 0 fade 1
+time medium2
+ease emphasized-decelerate
+
+// Three seeds, from the PP wireframe (dark). Every other colour, in both modes, is built from them.
+%primary #f0a068
+%neutral #17181d
+%neutral-variant #8f8b85
+// Only %primary is needed. Also possible: %secondary, %tertiary, %error
+//   (%neutral = backgrounds and text, %neutral-variant = outlines and muted text)
+
+// To set another colour by hand, add its line, like: %error #ba1a1a
+// Names: on-primary, secondary-container, on-secondary-container,
+//   surface, on-surface, on-surface-variant, surface-container,
+//   surface-container-high, surface-container-highest, outline, outline-variant,
+//   error, on-error, switch-on, switch-knob
+
+// Styles: "# name", then one prop per line. A blank line ends it.
+//   background, color   a %colour or #hex
+//   radius              corner size in px
+//   text-size           1 to 5
+//   text-weight         regular, medium, bold, or 100 to 900
+//   gap, margin         0 to 4
+//   width               px, or a % like 50%
+//   grow                share of a row
+//   align               start, center or end
+//   ring                a %colour: a round outline (the wireframe's Find button)
+// A style named after a letter styles every line with that letter:
+//   b button, t text field, x switch, s slider, dt date,
+//   T text, I image, L list. An ID (b12, b_danger) adds to it.
+
+
+# 12
+background %secondary-container
+color %on-secondary-container
+radius 20
+
+# bar
+text-size 3
+text-weight 600
+
+# prim
+background %primary
+color %on-primary
+align center
+
+# danger
+background %error
+color %on-error
+
+// Muted chips: tags that come from the chat, not this message. Used as C_muted.
+# muted
+color %outline
+
+// The wireframe's Find button: a round accent outline. Used as b_find.
+# find
+ring %primary
+
+// The site pill in the chat top bar: fully round, like the wireframe. Used as C_pill.
+# pill
+radius 999
+
+// M3 supporting text (BodyMedium, on-surface-variant): T_hint
+# hint
+color %on-surface-variant
+text-size 2
+
+# black
+background #222222
+color #ffffff
