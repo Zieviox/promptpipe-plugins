@@ -2,52 +2,34 @@
 // Storage: an outside change answered in the shared dialog (D7), the local API's token (UC37),
 // connections (UC40.6), the storage check (UC36), and the first things after the app starts.
 
-// The shared dialog's answer. theirs: take the file as it is now (a kept edit of a readable chat
-// is read back into the chat); ours: write the app's version over it; both: keep theirs beside
-// it as a copy, then write ours.
-const change_resolve = async (state, { change, choice }) => {
+// Ours (or both, after theirs is copied aside): the app's version written over what's there now.
+const ours_write = async (change) => {
   const { root, path } = change;
-  if (choice === "both") {
-    const copy = path.replace(/(\.\w+)?$/, (ext) => ` (outside copy)${ext || ""}`);
-    await PP.call_send("file_move", { root, from: path, to: copy, copy: true, overwrite: false });
-  }
-  if (choice === "ours" || choice === "both") {
-    PP.revision_known_set(`${root}/${path}`, change.theirs); // overwrite what's there now
-    const written = await PP.store_save(PP.state_get(), [change.target]);
-    PP.state_set((s) => ({
-      ...s,
-      revisions: { ...s.revisions, ...written.revisions },
-      changes: [...s.changes.filter((c) => c !== change), ...written.changes],
-    }));
-    return written;
-  }
-  const [file] = await PP.call_send("file_read", { root, path });
-  PP.revision_known_set(`${root}/${path}`, file.revision);
-  const chat = state.chats.find((c) => c.file === path);
-  let sections = {};
-  PP.state_set((s) => {
-    const next = {
-      ...s,
-      revisions: { ...s.revisions, [`${root}/${path}`]: file.revision },
-      changes: s.changes.filter((c) => c !== change),
-    };
-    if (path === "config.json") return { ...next, config: JSON.parse(file.data) };
-    if (!chat) return next;
-    const edited = PP.chat_parse(file.data);
-    const turns = next.turns.map((t) => {
-      const e = edited.turns.find((x) => x.id === t.id);
-      return e
-        ? { ...t, message: e.message, reply: e.reply, thinking: e.thinking || t.thinking }
-        : t;
-    });
-    const chats = next.chats.map((c) =>
-      c.id === chat.id ? { ...c, name: edited.name, tags: edited.tags } : c,
-    );
-    sections = edited.sections;
-    return { ...next, turns, chats };
+  PP.revision_known_set(`${root}/${path}`, change.theirs); // overwrite what's there now
+  const written = await PP.store_save(PP.state_get(), [change.target]);
+  PP.state_set((s) => ({
+    ...s,
+    changes: [...s.changes.filter((c) => c !== change), ...written.changes],
+  }));
+  return written;
+};
+
+// A readable chat as edited outside, read back into the State: its name, tags and each message
+// (by id); answers the plugins' edited sections.
+const chat_read_back = (s, chat, data) => {
+  const edited = PP.chat_parse(data);
+  const turns = s.turns.map((t) => {
+    const e = edited.turns.find((x) => x.id === t.id);
+    return e ? { ...t, message: e.message, reply: e.reply, thinking: e.thinking || t.thinking } : t;
   });
-  if (!chat) return;
-  // A plugin's edited section (Memory's summaries) goes back into its data (D6, D7).
+  const chats = s.chats.map((c) =>
+    c.id === chat.id ? { ...c, name: edited.name, tags: edited.tags } : c,
+  );
+  return { state: { ...s, turns, chats }, sections: edited.sections };
+};
+
+// A plugin's edited section (Memory's summaries) back into its data (D6, D7), then the chat saved.
+const sections_read_back = async (chat, sections) => {
   const parsed = Object.keys(sections).filter((p) => PP.hook_get(p, "chat_section_parse"));
   for (const plugin of parsed) {
     const parse = PP.hook_get(plugin, "chat_section_parse");
@@ -61,6 +43,31 @@ const change_resolve = async (state, { change, choice }) => {
     (s) => ({ state: s, targets: [{ chat: chat.id }, ...data] }),
     `outside edit: ${chat.name}`,
   );
+};
+
+// The shared dialog's answer. theirs: take the file as it is now (a kept edit of a readable chat
+// is read back into the chat); ours: write the app's version over it; both: keep theirs beside
+// it as a copy, then write ours.
+const change_resolve = async (state, { change, choice }) => {
+  const { root, path } = change;
+  if (choice === "both") {
+    const copy = path.replace(/(\.\w+)?$/, (ext) => ` (outside copy)${ext || ""}`);
+    await PP.call_send("file_move", { root, from: path, to: copy, copy: true, overwrite: false });
+  }
+  if (choice === "ours" || choice === "both") return ours_write(change);
+  const [file] = await PP.call_send("file_read", { root, path });
+  PP.revision_known_set(`${root}/${path}`, file.revision);
+  const chat = state.chats.find((c) => c.file === path);
+  let sections = {};
+  PP.state_set((s) => {
+    const next = { ...s, changes: s.changes.filter((c) => c !== change) };
+    if (path === "config.json") return { ...next, config: JSON.parse(file.data) };
+    if (!chat) return next;
+    const back = chat_read_back(next, chat, file.data);
+    sections = back.sections;
+    return back.state;
+  });
+  if (chat) await sections_read_back(chat, sections);
 };
 
 // A new local API token: its hash in the settings (the core checks requests against it), its
@@ -177,37 +184,52 @@ const outbox_load = (outbox) => ({
   held: outbox.held || {},
 });
 
+// The record schemas, with the chats folder's default the core's (it reads the setting itself).
+const schemas_load = async () => {
+  const schemas = JSON.parse(PP.content_read("runtime-records", "schemas.json"));
+  const folders = await PP.call_send("chats_folder_get", {}).catch(
+    PP.error_log("Loading: the default chats folder", { default: "" }),
+  );
+  schemas.settings = schemas.settings.map((d) =>
+    d.key === "storage.chats_folder" ? { ...d, default: folders.default } : d,
+  );
+  return schemas;
+};
+
+// A file read for loading, its revision noted in `revisions`; one that isn't there reads as
+// `fallback`, and a read that fails is logged and taken for none.
+const load_read = async (revisions, root, path, fallback) => {
+  const [file] = await PP.call_send("file_read", { root, path }).catch(
+    PP.error_log(`Loading: ${path}`, []),
+  );
+  if (!file) return fallback;
+  revisions[`${root}/${path}`] = file.revision;
+  return JSON.parse(file.data);
+};
+
+// A first start: the profile you have, made from Plain and saved as the default.
+const profile_first = async (state) => {
+  const made = PP.profile_create(state, { template: "plain", name: "Plain", id: PP.id_create() });
+  const settings = { ...made.state.config.settings, "chats.profile": made.record.id };
+  const next = { ...made.state, config: { ...made.state.config, settings } };
+  const saved = await PP.store_save(next, [{ file: "config" }]);
+  return { ...next, revisions: { ...next.revisions, ...saved.revisions } };
+};
+
 // Everything the app keeps, read into the State once: settings, the prompt library, folders,
 // counters, drafts, every chat's meta (not its turns), the credentials' listing. A first start
 // makes the profile you have from Plain.
 const state_load = async (state) => {
-  const schemas = JSON.parse(PP.content_read("runtime-records", "schemas.json"));
-  // The default chats folder is the core's (it reads the setting itself).
-  const folders = await PP.call_send("chats_folder_get", {}).catch(
-    PP.error_log("Loading: the default chats folder", { default: "" }),
-  );
-  const chats_default = folders.default;
-  schemas.settings = schemas.settings.map((d) =>
-    d.key === "storage.chats_folder" ? { ...d, default: chats_default } : d,
-  );
   const revisions = {};
-  const read = async (root, path, fallback) => {
-    // A file that isn't there reads as none; a read that fails is logged and taken for none.
-    const [file] = await PP.call_send("file_read", { root, path }).catch(
-      PP.error_log(`Loading: ${path}`, []),
-    );
-    if (!file) return fallback;
-    revisions[`${root}/${path}`] = file.revision;
-    return JSON.parse(file.data);
-  };
+  const read = (root, path, fallback) => load_read(revisions, root, path, fallback);
   const config = { ...CONFIG_NEW, ...(await read("app", "config.json", {})) };
   const metas = await PP.call_send("file_read", {
     root: "chats",
     pattern: ".promptpipe/chats/*/meta.json",
   }).catch(PP.error_log("Loading: the chats' list", []));
-  let next = {
+  const next = {
     ...state,
-    schemas,
+    schemas: await schemas_load(),
     config,
     revisions,
     prompts: await read("chats", ".promptpipe/prompts.json", []),
@@ -222,16 +244,8 @@ const state_load = async (state) => {
       PP.error_log("Loading: the keys' list", []),
     ),
   };
-  next = { ...next, log: log_load(next.log, PP.state_get().log) };
-  if (!config.profiles.length) {
-    const made = PP.profile_create(next, { template: "plain", name: "Plain", id: PP.id_create() });
-    next = made.state;
-    const settings = { ...next.config.settings, "chats.profile": made.record.id };
-    next = { ...next, config: { ...next.config, settings } };
-    const saved = await PP.store_save(next, [{ file: "config" }]);
-    next = { ...next, revisions: { ...next.revisions, ...saved.revisions } };
-  }
-  return next;
+  const loaded = { ...next, log: log_load(next.log, PP.state_get().log) };
+  return config.profiles.length ? loaded : profile_first(loaded);
 };
 
 PP.plugin_set({
