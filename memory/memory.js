@@ -34,28 +34,31 @@ const turns_get = (state, chat) =>
       : state.turns.filter((t) => t.chat === chat.id);
 const data_get = (state, chat) => PP.chat_data_get(state, chat.id, ID) || { levels: [] };
 
-// The parts that stand for the older turns: the finest summaries first, then (oldest first) a
-// run of `chunk` same-level parts is swapped for the coarser summary of them while it's too
-// long; turns no summary covers yet go in clipped; the oldest are dropped last.
-const older_build = (older, levels, chunk, room, n) => {
-  let items = [];
+// The finest parts: each run of older turns the first level sums up as that summary, the rest as
+// the turns themselves.
+const finest_get = (older, levels) => {
+  const items = [];
+  const first = levels[0] || [];
   for (let i = 0; i < older.length; ) {
-    const part = (levels[0] || []).find((p) => p.from === i && p.to <= older.length);
+    const part = first.find((p) => p.from === i && p.to <= older.length);
+    const size = part ? part.to - part.from : 1;
     items.push(
       part
-        ? {
-            level: 1,
-            index: (levels[0] || []).indexOf(part),
-            text: part.text,
-            size: part.to - part.from,
-          }
-        : { level: 0, text: older[i], size: 1 },
+        ? { level: 1, index: first.indexOf(part), text: part.text, size }
+        : { level: 0, text: older[i], size },
     );
-    i += part ? part.to - part.from : 1;
+    i += size;
   }
-  const length = () => items.reduce((sum, item) => sum + item.text.length + 2, 0);
-  for (let level = 1; length() > room && level <= levels.length; level += 1) {
-    for (let at = 0; length() > room && at < items.length; at += 1) {
+  return items;
+};
+
+const items_length = (items) => items.reduce((sum, item) => sum + item.text.length + 2, 0);
+
+// While it's too long, oldest first: a whole run of `chunk` parts of one level is swapped for the
+// coarser summary of them.
+const coarsen = (items, levels, chunk, room) => {
+  for (let level = 1; items_length(items) > room && level <= levels.length; level += 1) {
+    for (let at = 0; items_length(items) > room && at < items.length; at += 1) {
       const run = items.slice(at, at + chunk);
       const whole =
         run.length === chunk && run.every((x) => x.level === level) && run[0].index % chunk === 0;
@@ -68,8 +71,16 @@ const older_build = (older, levels, chunk, room, n) => {
         });
     }
   }
-  items = items.map((x) => (x.level ? x : { ...x, text: clip(x.text, n) }));
-  while (items.length && length() > room) items.shift();
+  return items;
+};
+
+// The parts that stand for the older turns: the finest summaries first, then coarser ones while
+// it's too long; turns no summary covers yet go in clipped; the oldest are dropped last.
+const older_build = (older, levels, chunk, room, n) => {
+  const items = coarsen(finest_get(older, levels), levels, chunk, room).map((x) =>
+    x.level ? x : { ...x, text: clip(x.text, n) },
+  );
+  while (items.length && items_length(items) > room) items.shift();
   return items.map((x) => x.text);
 };
 
