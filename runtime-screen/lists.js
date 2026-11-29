@@ -518,7 +518,11 @@ const find_search = (text) => {
   clearTimeout(find_timer);
   find_timer = setTimeout(async () => {
     const results =
-      text.length >= 2 ? await PP.chat_find(PP.state_get(), text).catch(() => []) : [];
+      text.length >= 2
+        ? await PP.chat_find(PP.state_get(), text).catch(
+            PP.error_log("Find: searching the chats", []),
+          )
+        : [];
     PP.ui_set(() => ({ find_results: results }));
   }, 120);
 };

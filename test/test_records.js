@@ -279,3 +279,13 @@ test("undo and redo your actions: only what the action changed, saved again", as
   );
   assert.equal(await pp2.record_redo(), null);
 });
+
+test("an error a step goes on without is logged with what was being done, and the fallback used", () => {
+  const pp2 = plugins_load(["runtime-records"]);
+  const value = pp2.error_log("Loading: x.json", [])(new Error("disk gone"));
+  assert.deepEqual(value, []);
+  const entry = pp2.state.log.entries.at(-1);
+  assert.equal(entry.type, "error");
+  assert.equal(entry.text, "Loading: x.json");
+  assert.equal(entry.detail, "disk gone");
+});

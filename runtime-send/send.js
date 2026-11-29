@@ -63,13 +63,11 @@ const attachments_check = (plugin, attachments = []) => {
 // A chat's messages not answered yet (queued, failed) are kept in the app's outbox.json, so text
 // you typed is never lost to a closed app or an error; one on its way when the app closed comes
 // back as failed (storage's state_load).
+// When the save fails it's kept in memory, and the next change saves it again.
 const outbox_save = async () => {
-  try {
-    const saved = await PP.store_save(PP.state_get(), [{ file: "outbox" }]);
-    PP.state_set((s) => ({ ...s, revisions: { ...s.revisions, ...saved.revisions } }));
-  } catch {
-    // kept in memory; the next change saves it again
-  }
+  await PP.store_save(PP.state_get(), [{ file: "outbox" }]).catch(
+    PP.error_log("The outbox wasn't saved (kept; the next change saves it again)"),
+  );
 };
 
 // Why a chat's queue holds, or null: one of its messages failed, the reply before was cut short
@@ -418,7 +416,9 @@ const versions_show = async (page, send, { turns, parent }) => {
     const versions = tree.filter((x) => (x.parent || null) === (t.parent || null));
     const refs = versions.map((x) => x.site_ref).filter(Boolean);
     if (versions.length > 1 && t.site_ref)
-      await PP.call_send("site_version_set", { page, want: t.site_ref, refs }).catch(() => null);
+      await PP.call_send("site_version_set", { page, want: t.site_ref, refs }).catch(
+        PP.error_log("Showing the site's version of a reply"),
+      );
   }
 };
 
@@ -529,7 +529,7 @@ const turn_save = async (id, answer) => {
   // A reply that came back whole lets a queue held by the one before go on (a pause stays).
   const why = (PP.state_get().held || {})[chat.id];
   if (!answer.error && why && why !== "paused") hold_set(chat.id, null);
-  PP.call_send("vibration_start", {}).catch(() => {});
+  PP.call_send("vibration_start", {}).catch(PP.error_log("Vibration"));
   if (send.job) {
     const done = {
       job: send.job,
@@ -770,7 +770,7 @@ const page_changed = (event) => {
   PP.record_apply(
     (s) => PP.record_set(s, { collection: "chats", id: chat.id, fields: { site_url: event.url } }),
     `linked: ${chat.name}`,
-  ).catch(() => null);
+  ).catch(PP.error_log(`Linking ${chat.name} to its site chat`));
 };
 
 const reply_changed = (event) => {

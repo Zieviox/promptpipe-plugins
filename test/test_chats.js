@@ -190,6 +190,27 @@ test("a chat loaded without its messages is never saved over them", async () => 
   );
 });
 
+test("a chat whose saved messages can't be read isn't saved (taken for none, they'd be written over)", async () => {
+  const pp = plugins_load(["runtime-records", "runtime-chats"], {
+    file_read: () => {
+      throw Object.assign(new Error("read failed"), { code: "permission_denied" });
+    },
+  });
+  const state = {
+    config: {
+      settings: {},
+      profiles: [{ id: "p", name: "Plain", plugin_settings: {} }],
+      blocks: [],
+    },
+    schemas: { settings: [] },
+    plugins: [],
+    chats: [{ id: "c9", name: "Old", file: "Old.md", tags: [] }],
+    turns: [{ id: "t2", chat: "c9", message: "new one", reply: "r" }],
+    loaded: ["c9"],
+  };
+  await assert.rejects(pp.chat_files_build(state, "c9"), /read failed/);
+});
+
 test("adding the site's messages skips what's here, unwraps PromptPipe's, and runs reply plugins", async () => {
   const site = [
     { message: "BLOCK TEXT\n\nhello", reply: "aGk=", thinking: "" }, // sent by PromptPipe, base64 reply

@@ -324,7 +324,9 @@ const back_run = () => {
   if (ui.site_view.open) {
     const page = ui.site_view.page;
     (async () => {
-      const panel = page && (await PP.call_send("site_back", { page }).catch(() => null));
+      const panel =
+        page &&
+        (await PP.call_send("site_back", { page }).catch(PP.error_log("Back on the site page")));
       if (!(panel && panel.closed)) PP.command_run("site_view");
     })();
     return true;
@@ -539,12 +541,12 @@ const theme_set = (state) => {
   const background = getComputedStyle(root).getPropertyValue("--bg").trim();
   if (`${background}${dark}` !== told_get().bars) {
     told_set({ bars: `${background}${dark}` });
-    PP.call_send("bars_set", { background, dark }).catch(() => null);
+    PP.call_send("bars_set", { background, dark }).catch(PP.error_log("The system bars' colors"));
   }
   const ordered = PP.setting_get(state, "look.selection_ordered");
   if (ordered !== told_get().keyboard) {
     told_set({ keyboard: ordered });
-    PP.call_send("keyboard_set", { ordered }).catch(() => null);
+    PP.call_send("keyboard_set", { ordered }).catch(PP.error_log("The selection order setting"));
   }
 };
 
@@ -584,15 +586,18 @@ const after_draw = (state) => {
   const was = told_get().view_page || null;
   if (want !== was) {
     told_set({ view_page: want });
-    if (was) PP.call_send("site_shown", { page: was, shown: false }).catch(() => null);
+    if (was)
+      PP.call_send("site_shown", { page: was, shown: false }).catch(
+        PP.error_log("Telling the site page it's hidden"),
+      );
     const show = () =>
       PP.call_send(
         "view_set",
         want ? { page: want, region: PP.region_get() } : { page: null },
-      ).catch(() => null);
+      ).catch(PP.error_log("Showing the site view"));
     if (want)
       PP.call_send("site_shown", { page: want, shown: true })
-        .catch(() => null)
+        .catch(PP.error_log("Telling the site page it's shown"))
         .finally(show);
     else show();
   }

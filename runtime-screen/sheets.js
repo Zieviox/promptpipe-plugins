@@ -1670,10 +1670,11 @@ const SECTION_EXTRAS = {
       label: "Remove the old app's nested history folders",
       sub: "Copies the old app made of its chats folder inside itself, hundreds of levels deep",
       onClick: async () => {
+        // None there is the core's not_found; anything else is logged.
         const deep = await PP.call_send("file_list", {
           root: "chats",
           folder: "history/history",
-        }).catch(() => null);
+        }).catch((e) => (e.code === "not_found" ? null : PP.error_log("Old nested folders")(e)));
         if (!deep) return PP.toast("There are none in the chats folder");
         PP.toast("Removing them, level by level…");
         const r = await PP.call_try("folder_deep_remove", { folder: "history" });

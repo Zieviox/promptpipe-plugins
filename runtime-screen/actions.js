@@ -128,8 +128,11 @@ const files_attach = async (state) => {
 const old_files_delete = async (result, message) => {
   const gone = ((result && result.moves) || []).filter((m) => m.from !== m.to).map((m) => m.from);
   for (const path of gone)
-    await PP.call_send("file_delete", { root: "chats", path }).catch(() => null);
-  if (gone.length) await PP.repo_commit(gone, message).catch(() => null);
+    await PP.call_send("file_delete", { root: "chats", path }).catch(
+      PP.error_log(`${message}: ${path} not deleted at its old place`),
+    );
+  if (gone.length)
+    await PP.repo_commit(gone, message).catch(PP.error_log(`${message}: not added to the history`));
   return result;
 };
 
@@ -247,7 +250,9 @@ const chat_files_delete = async (state, chats) => {
   ]);
   for (const path of paths) {
     const expected = (state.revisions || {})[`chats/${path}`];
-    await PP.call_send("file_delete", { root: "chats", path, expected }).catch(() => null);
+    await PP.call_send("file_delete", { root: "chats", path, expected }).catch(
+      PP.error_log(`Deleting a chat: ${path} not deleted`),
+    );
   }
   return paths;
 };

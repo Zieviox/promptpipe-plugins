@@ -17,7 +17,10 @@ const exists = (folder) =>
     () => false,
   );
 const text_read = async (path) =>
-  ((await device("file_read", { path }).catch(() => []))[0] || {}).data;
+  (
+    (await device("file_read", { path }).catch(PP.error_log(`Old app: ${path} not read`, [])))[0] ||
+    {}
+  ).data;
 const json_read = async (path) => {
   try {
     return JSON.parse(await text_read(path));
@@ -72,7 +75,9 @@ const MB = 1024 * 1024;
 // backup, and the report says why (H6). The import never changes the old folders apart from the
 // marker, so it goes ahead either way.
 const folder_back_up = async (state, base) => {
-  await device("file_write", { path: `${base}/.nomedia`, data: "" }).catch(() => null);
+  await device("file_write", { path: `${base}/.nomedia`, data: "" }).catch(
+    PP.error_log("Old app: the backup's .nomedia marker not written"),
+  );
   const size = await folder_size(base);
   const free = state.app.free_bytes;
   if (free !== undefined && size + 500 * MB > free) {

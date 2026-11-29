@@ -355,11 +355,7 @@ const COMMANDS = [
   C("undo", "Undo", "everywhere", "Ctrl+Z", undo_run),
   C("logs", "Logs", "Settings › Advanced", "", (state) => {
     // Opening it marks what's there as seen (the dot on Settings goes).
-    PP.state_set((s) => ({
-      ...s,
-      log: { ...(s.log || { entries: [] }), seen_at: PP.time_get() },
-    }));
-    PP.store_save(PP.state_get(), [{ file: "log" }]).catch(() => null);
+    PP.log_seen();
     sheet_open("log");
   }),
   C("redo", "Redo", "everywhere", "Ctrl+Shift+Z", redo_run),
@@ -378,11 +374,7 @@ const RUNS = {
       "message deleted",
       "Message deleted",
     ),
-  log_clear: (s, d) => {
-    if (d.choice !== "yes") return;
-    PP.state_set((st) => ({ ...st, log: { entries: [], seen_at: PP.time_get() } }));
-    PP.store_save(PP.state_get(), [{ file: "log" }]).catch(() => null);
-  },
+  log_clear: (s, d) => d.choice === "yes" && PP.log_clear(),
   // Its text back into the box, or discarded (the dialog's choice).
   send_dismiss: (s, d) => d.choice && PP.send_dismiss(d.send, d.choice),
   // Confirmed in the dialog first (choice "yes").

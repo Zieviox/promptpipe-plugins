@@ -451,7 +451,7 @@ const folder_deep_remove = async (state, { folder }) => {
       root: "chats",
       folder: current,
       hidden: true,
-    }).catch(() => []);
+    }).catch(PP.error_log(`Trash: ${current} couldn't be listed`, []));
     for (const e of entries.filter((x) => x.folder)) {
       const short = `.promptpipe/trash-${Date.parse(PP.time_get()).toString(36)}-${(n += 1)}`;
       await PP.call_send("file_move", { root: "chats", from: `${current}/${e.name}`, to: short });
@@ -487,9 +487,9 @@ const file_name = (f) =>
 
 // A chat's turns: from the files a pattern read, or by its own path if the pattern didn't bring
 // it: a chat must never look empty (and then be saved empty) because a listing missed its messages.
+// A file that isn't there reads as none; a read that fails fails the load.
 const turns_read = async (dir, files) => {
-  const by_path = () =>
-    PP.call_send("file_read", { root: "chats", path: `${dir}/turns.json` }).catch(() => []);
+  const by_path = () => PP.call_send("file_read", { root: "chats", path: `${dir}/turns.json` });
   const file = files.find((f) => file_name(f) === "turns") || (await by_path())[0];
   return file ? JSON.parse(file.data) : [];
 };
@@ -541,8 +541,8 @@ const chat_files_build = async (state, id) => {
   const meta = state.chats.find((c) => c.id === id);
   const loaded = (state.loaded || []).includes(id);
   const dir = `.promptpipe/chats/${id}`;
-  const read = () => PP.call_send("file_read", { root: "chats", path: `${dir}/turns.json` });
-  const [file] = await read().catch(() => []);
+  // A read that fails fails the save: taken for none, the saved messages would be written over.
+  const [file] = await PP.call_send("file_read", { root: "chats", path: `${dir}/turns.json` });
   const disk = file ? JSON.parse(file.data) : [];
   const mine = state.turns.filter((t) => t.chat === id);
   // A chat that was loaded without its messages (a listing that missed them) would be saved with

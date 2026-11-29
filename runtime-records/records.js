@@ -221,7 +221,7 @@ const writes_build = async (state, target) => {
   if (target.chat) return PP.chat_files_build(state, target.chat);
   if (target.file === "config") return [{ root: "app", path: "config.json", data: state.config }];
   if (target.file === "drafts") return [{ root: "app", path: "drafts.json", data: state.drafts }];
-  // The log of notices, errors and events (runtime-screen's log_add).
+  // The log of notices, errors and events (log_add).
   if (target.file === "log")
     return [{ root: "app", path: "log.json", data: state.log || { entries: [], seen_at: "" } }];
   // A chat's messages not answered yet, and which queues hold (runtime-send's outbox).
@@ -271,7 +271,7 @@ const revision_expected = (state, key) => {
 
 const write_queued = (key, run) => {
   const next = (queues[key] || Promise.resolve()).then(run, run);
-  queues[key] = next.catch(() => null);
+  queues[key] = next.catch(() => null); // the caller gets the error from `next`; the queue goes on
   return next;
 };
 
@@ -315,6 +315,42 @@ const repo_commit = async (paths, message) => {
   const where = { folder: setting_get(state, "storage.chats_folder"), auto_push: git("auto_push") };
   return PP.call_send("repo_commit", { paths, message, ...author, ...where });
 };
+
+// ---------- the log (effects) ----------
+
+// One place for all logs (Settings › Advanced › Logs, and Find): every notice shown, failed
+// sends, site page problems, history errors, imports' reports, errors a step went on without; each
+// with its time, type and the details. Kept in the app's log.json (the newest 500), so a missed one
+// can be read later.
+const LOG_MAX = 500;
+let log_timer = 0; // a timer handle, not data
+
+// The log as it was when the save failed stays in the State and goes with the next save: the log
+// can't report its own failure.
+const log_save = () => store_save(PP.state_get(), [{ file: "log" }]).catch(() => null);
+
+// The log changed (entries added, cleared, marked seen), and saved shortly after.
+const log_set = (change) => {
+  PP.state_set((s) => ({ ...s, log: change(s.log || { entries: [], seen_at: "" }) }));
+  clearTimeout(log_timer);
+  log_timer = setTimeout(log_save, 1500);
+};
+const log_add = (type, text, detail) => {
+  const entry = { at: PP.time_get(), type, text: String(text || "") };
+  if (detail) entry.detail = String(detail);
+  log_set((log) => ({ ...log, entries: [...log.entries, entry].slice(-LOG_MAX) }));
+};
+const log_seen = () => log_set((log) => ({ ...log, seen_at: PP.time_get() }));
+const log_clear = () => log_set(() => ({ entries: [], seen_at: PP.time_get() }));
+
+// For a step that goes on without what failed (`fallback` in its place): the error is logged with
+// what was being done.
+const error_log =
+  (what, fallback = null) =>
+  (error) => {
+    log_add("error", what, (error && error.message) || String(error));
+    return fallback;
+  };
 
 // ---------- undo and redo (app actions) ----------
 
@@ -434,11 +470,7 @@ const changes_apply = async (entry, side, message) => {
   PP.state_set((s) => changes_put(s, entry.changes, side));
   const state = PP.state_get();
   const saved = await store_save(state, changes_targets(entry.changes, state));
-  PP.state_set((s) => ({
-    ...s,
-    revisions: { ...s.revisions, ...saved.revisions },
-    changes: [...(s.changes || []), ...saved.changes],
-  }));
+  PP.state_set((s) => ({ ...s, changes: [...(s.changes || []), ...saved.changes] }));
   const gone = [];
   for (const c of entry.changes.filter((x) => x.path[0] === "chats")) {
     const now = c[side];
@@ -453,9 +485,12 @@ const changes_apply = async (entry, side, message) => {
       gone.push(other.file);
   }
   for (const path of gone.filter(Boolean))
-    await PP.call_send("file_delete", { root: "chats", path }).catch(() => null);
+    await PP.call_send("file_delete", { root: "chats", path }).catch(
+      error_log(`${message}: ${path} not deleted`),
+    );
   const paths = [...saved.written.filter((w) => w.root === "chats").map((w) => w.path), ...gone];
-  if (paths.length) await repo_commit(paths, message).catch(() => null);
+  if (paths.length)
+    await repo_commit(paths, message).catch(error_log(`${message}: not added to the history`));
 };
 
 // Undo the newest action (its label back, or null when there's nothing to undo); Redo the newest
@@ -498,11 +533,7 @@ const record_apply = async (operation, message, undo) => {
       }));
   }
   const saved = await store_save(PP.state_get(), result.targets);
-  PP.state_set((state) => ({
-    ...state,
-    revisions: { ...state.revisions, ...saved.revisions },
-    changes: [...(state.changes || []), ...saved.changes],
-  }));
+  PP.state_set((state) => ({ ...state, changes: [...(state.changes || []), ...saved.changes] }));
   const paths = saved.written.filter((w) => w.root === "chats").map((w) => w.path);
   // The change is saved either way; a commit that fails is reported, not taken as a failed change.
   if (message && paths.length) {
@@ -526,6 +557,10 @@ PP.plugin_set({
     plugin_setting_get,
     record_validate,
     revision_known_set,
+    log_add,
+    log_seen,
+    log_clear,
+    error_log,
     record_list,
     record_get,
     record_create,

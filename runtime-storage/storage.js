@@ -113,10 +113,14 @@ const storage_verify = async () => {
   return out;
 };
 
-// The log as saved (legacy: entries written before 2026-11-24 named their type `kind`).
-const log_load = (log) => ({
+// The log as saved (legacy: entries written before 2026-11-24 named their type `kind`), with what
+// went wrong while loading (logged meanwhile, in `during`) after it.
+const log_load = (log, during) => ({
   ...log,
-  entries: log.entries.map((e) => (e.type ? e : { ...e, type: e.kind })), // legacy: `kind`
+  entries: [
+    ...log.entries.map((e) => (e.type ? e : { ...e, type: e.kind })), // legacy: `kind`
+    ...((during && during.entries) || []),
+  ],
 });
 
 // After loading: the provider's site page in the background, so it's ready to log in or send
@@ -179,14 +183,19 @@ const outbox_load = (outbox) => ({
 const state_load = async (state) => {
   const schemas = JSON.parse(PP.content_read("runtime-records", "schemas.json"));
   // The default chats folder is the core's (it reads the setting itself).
-  const folders = await PP.call_send("chats_folder_get", {}).catch(() => ({ default: "" }));
+  const folders = await PP.call_send("chats_folder_get", {}).catch(
+    PP.error_log("Loading: the default chats folder", { default: "" }),
+  );
   const chats_default = folders.default;
   schemas.settings = schemas.settings.map((d) =>
     d.key === "storage.chats_folder" ? { ...d, default: chats_default } : d,
   );
   const revisions = {};
   const read = async (root, path, fallback) => {
-    const [file] = await PP.call_send("file_read", { root, path }).catch(() => []);
+    // A file that isn't there reads as none; a read that fails is logged and taken for none.
+    const [file] = await PP.call_send("file_read", { root, path }).catch(
+      PP.error_log(`Loading: ${path}`, []),
+    );
     if (!file) return fallback;
     revisions[`${root}/${path}`] = file.revision;
     return JSON.parse(file.data);
@@ -195,7 +204,7 @@ const state_load = async (state) => {
   const metas = await PP.call_send("file_read", {
     root: "chats",
     pattern: ".promptpipe/chats/*/meta.json",
-  }).catch(() => []);
+  }).catch(PP.error_log("Loading: the chats' list", []));
   let next = {
     ...state,
     schemas,
@@ -205,12 +214,15 @@ const state_load = async (state) => {
     folders: await read("chats", ".promptpipe/folders.json", []),
     counters: await read("chats", ".promptpipe/counters.json", {}),
     drafts: await read("app", "drafts.json", []),
-    log: log_load(await read("app", "log.json", { entries: [], seen_at: "" })),
+    log: await read("app", "log.json", { entries: [], seen_at: "" }),
     ...outbox_load(await read("app", "outbox.json", { sends: [], held: {} })),
     chats: metas.map((f) => JSON.parse(f.data)),
     chat_data: [],
-    credentials: await PP.call_send("credential_list", {}).catch(() => []),
+    credentials: await PP.call_send("credential_list", {}).catch(
+      PP.error_log("Loading: the keys' list", []),
+    ),
   };
+  next = { ...next, log: log_load(next.log, PP.state_get().log) };
   if (!config.profiles.length) {
     const made = PP.profile_create(next, { template: "plain", name: "Plain", id: PP.id_create() });
     next = made.state;
