@@ -35,79 +35,102 @@ const block_name_get = (state, block) => {
   return (text || "").trim().split("\n")[0].slice(0, 40) || "(empty system prompt)";
 };
 
+// The message being built (this build's own record): the parts in order (the message's place has
+// key "message"), the trace, notes, the blocks sent, the message's text, the hooks' context.
+const joined = (b) =>
+  b.parts
+    .map((p) => (p.key === "message" ? b.text : p.text))
+    .filter((t) => t.trim())
+    .join(JOIN);
+
+// The depth prompts that are on (placed by a plugin that takes them, else before your message).
+const depth_get = (state, live) =>
+  live
+    .filter((x) => x.type === "prompt" && x.send === "depth" && prompt_text_get(state, x))
+    .map((x) => ({
+      text: prompt_text_get(state, x),
+      number: x.number || 0,
+      name: block_name_get(state, x),
+    }));
+
+// A system prompt sent this time (by its Send setting, the message's count and whether it's first).
+const prompt_add = (b, state, block, name) => {
+  const body = prompt_text_get(state, block);
+  const { count, first } = b.context;
+  if (block.send === "depth" || !body || !prompt_send_get(block, count, first)) return;
+  b.parts.push({ key: block.id, text: body });
+  b.sent.push(name);
+  b.trace.push({ label: `System prompt · ${name}`, text: body });
+};
+
+// A plugin's `block_text`: text added as its own part (it may place the depth prompts itself).
+const text_add = async (b, block, name, adds, note) => {
+  const out = await adds({ ...b.context, message: b.text, text_block: block.text_block, note });
+  if (out && out.depth_used) b.context.depth_used = true;
+  const body = typeof out === "string" ? out : (out && out.text) || "";
+  if (body.trim()) b.parts.push({ key: block.id, text: body.trim() });
+  b.trace.push({ label: `${name} · text`, text: body });
+};
+
+// A plugin's `send_before` on the parts it was picked for, one at a time.
+const picked_change = async (b, block, changes, note) => {
+  const picked = b.parts.filter((p) => (block.picked || []).includes(p.key));
+  for (const [i, p] of picked.entries()) {
+    const pick = { ...b.context, note, pick: { i, n: picked.length } };
+    if (p.key === "message") b.text = await changes(b.text, pick);
+    else p.text = await changes(p.text, pick);
+  }
+};
+
+// A plugin's block: its text added, or its `send_before` on your message, the picked parts, or
+// everything so far.
+const plugin_block_run = async (b, block, name, hook_get) => {
+  const note = (n) => b.notes.push(`${name}: ${n}`);
+  const adds = hook_get(block.plugin, "block_text");
+  const changes = hook_get(block.plugin, "send_before");
+  if (adds) return text_add(b, block, name, adds, note);
+  if (!changes) return;
+  if (block.scope === "message") b.text = await changes(b.text, { ...b.context, note });
+  else if (block.scope === "picked") await picked_change(b, block, changes, note);
+  else
+    b.parts.splice(0, b.parts.length, {
+      key: "changed",
+      text: await changes(joined(b), { ...b.context, note }),
+    });
+  b.trace.push({ label: `${name} · before`, text: block.scope === "message" ? b.text : joined(b) });
+};
+
+// The depth prompts no plugin placed go before your message; the blocks sent are noted.
+const depth_place = (b, depth, profile) => {
+  if (depth.length && !b.context.depth_used) {
+    const at = b.parts.findIndex((p) => p.key === "message");
+    const texts = depth.map((d) => ({ key: "depth", text: d.text }));
+    b.parts.splice(at < 0 ? b.parts.length : at, 0, ...texts);
+  }
+  const where = b.context.depth_used ? "" : ", before your message";
+  b.sent.push(...depth.map((d) => `${d.name} (depth ${d.number}${where})`));
+  if (b.sent.length) b.notes.push(`${profile.name}: ${b.sent.join(", ")}`);
+};
+
 // The message for a chat. hook_get(plugin, hook) gives a plugin's `block_text` or `send_before`
 // function, or nothing. Returns { text, trace, notes, blocks }.
 const message_build = async (state, { chat, message, count, first }, hook_get) => {
   const profile = PP.profile_get(state, chat);
-  const parts = []; // { key, text } in order; the message's place has key "message"
-  const trace = [{ label: "You", text: message }];
-  const notes = [];
-  const sent = [];
-  let text = message;
   const live = blocks_get(state, profile).filter(
-    (b) => b.type === "message" || PP.block_on_get(state, chat, b),
+    (x) => x.type === "message" || PP.block_on_get(state, chat, x),
   );
-  const depth = live
-    .filter((b) => b.type === "prompt" && b.send === "depth" && prompt_text_get(state, b))
-    .map((b) => ({
-      text: prompt_text_get(state, b),
-      number: b.number || 0,
-      name: block_name_get(state, b),
-    }));
+  const depth = depth_get(state, live);
   const context = { chat, profile, first, count, depth, depth_used: false };
-  const joined = () =>
-    parts
-      .map((p) => (p.key === "message" ? text : p.text))
-      .filter((t) => t.trim())
-      .join(JOIN);
-
+  const trace = [{ label: "You", text: message }];
+  const b = { parts: [], trace, notes: [], sent: [], text: message, context };
   for (const block of live) {
     const name = block_name_get(state, block);
-    if (block.type === "message") parts.push({ key: "message" });
-    else if (block.type === "prompt") {
-      const body = prompt_text_get(state, block);
-      if (block.send === "depth" || !body || !prompt_send_get(block, count, first)) continue;
-      parts.push({ key: block.id, text: body });
-      sent.push(name);
-      trace.push({ label: `System prompt · ${name}`, text: body });
-    } else {
-      const note = (n) => notes.push(`${name}: ${n}`);
-      const adds = hook_get(block.plugin, "block_text");
-      const changes = hook_get(block.plugin, "send_before");
-      if (adds) {
-        const out = await adds({ ...context, message: text, text_block: block.text_block, note });
-        if (out && out.depth_used) context.depth_used = true;
-        const body = typeof out === "string" ? out : (out && out.text) || "";
-        if (body.trim()) parts.push({ key: block.id, text: body.trim() });
-        trace.push({ label: `${name} · text`, text: body });
-      } else if (changes && block.scope === "message") {
-        text = await changes(text, { ...context, note });
-        trace.push({ label: `${name} · before`, text });
-      } else if (changes && block.scope === "picked") {
-        const picked = parts.filter((p) => (block.picked || []).includes(p.key));
-        const total = picked.length;
-        for (const [i, p] of picked.entries()) {
-          const pick = { ...context, note, pick: { i, n: total } };
-          if (p.key === "message") text = await changes(text, pick);
-          else p.text = await changes(p.text, pick);
-        }
-        trace.push({ label: `${name} · before`, text: joined() });
-      } else if (changes) {
-        const out = await changes(joined(), { ...context, note });
-        parts.splice(0, parts.length, { key: "changed", text: out });
-        trace.push({ label: `${name} · before`, text: out });
-      }
-    }
+    if (block.type === "message") b.parts.push({ key: "message" });
+    else if (block.type === "prompt") prompt_add(b, state, block, name);
+    else await plugin_block_run(b, block, name, hook_get);
   }
-  if (depth.length && !context.depth_used) {
-    const at = parts.findIndex((p) => p.key === "message");
-    const texts = depth.map((d) => ({ key: "depth", text: d.text }));
-    parts.splice(at < 0 ? parts.length : at, 0, ...texts);
-  }
-  const where = context.depth_used ? "" : ", before your message";
-  sent.push(...depth.map((d) => `${d.name} (depth ${d.number}${where})`));
-  if (sent.length) notes.push(`${profile.name}: ${sent.join(", ")}`);
-  return { text: joined() || text, trace, notes, blocks: sent };
+  depth_place(b, depth, profile);
+  return { text: joined(b) || b.text, trace: b.trace, notes: b.notes, blocks: b.sent };
 };
 
 // What a profile would send, without running anything; plugins show as markers (UC25).
