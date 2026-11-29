@@ -36,10 +36,17 @@ const time_format = (iso, offset_min = 0) => {
 const details_format = (summary, body) =>
   [`<details><summary>${summary}</summary>`, "", body, "", "</details>"].join("\n");
 
-// info: { provider, model, profile, offset_min } as names for people to read.
-// sections: [{ plugin, title, text }] from the plugins' `chat_section_format` hook.
-const chat_format = (chat, info = {}, sections = []) => {
-  const head = [
+// The chat file's front matter, title and source line.
+const head_lines = (chat, info) => {
+  const source = [
+    chat.site_url
+      ? `Source: [${info.provider || "AI chat"}](${chat.site_url})`
+      : `AI: ${info.provider || "?"}`,
+    info.model && `Model: ${info.model}`,
+    info.profile && `Profile: ${info.profile}`,
+    chat.tags && chat.tags.length && `Chat tags: ${chat.tags.map((t) => `\`${t}\``).join(" ")}`,
+  ].filter(Boolean);
+  return [
     "---",
     `id: ${chat.id}`,
     `name: ${yaml_value(chat.name)}`,
@@ -53,36 +60,41 @@ const chat_format = (chat, info = {}, sections = []) => {
     "",
     `# ${chat.name || "Untitled chat"}`,
     "",
+    `> ${source.join(" · ")}`,
+    "",
   ];
-  const source = [
-    chat.site_url
-      ? `Source: [${info.provider || "AI chat"}](${chat.site_url})`
-      : `AI: ${info.provider || "?"}`,
-    info.model && `Model: ${info.model}`,
-    info.profile && `Profile: ${info.profile}`,
-    chat.tags && chat.tags.length && `Chat tags: ${chat.tags.map((t) => `\`${t}\``).join(" ")}`,
-  ].filter(Boolean);
-  const out = [...head, `> ${source.join(" · ")}`, ""];
-  (chat.turns || []).forEach((turn, i) => {
-    const when = time_format(turn.at, info.offset_min);
-    out.push(`<!-- pp:turn ${turn.id} -->`, `## ${i + 1} · ${when}`, "");
-    if (turn.tags && turn.tags.length) {
-      out.push(`Tags: ${turn.tags.map((t) => `\`${t}\``).join(" ")}`, "");
-    }
-    out.push("<!-- pp:you -->", "### You", "", turn.message || "", "");
-    if (turn.thinking) {
-      out.push("<!-- pp:thinking -->", details_format("Thinking", turn.thinking), "");
-    }
-    out.push("<!-- pp:reply -->", `### ${info.provider || "AI"}`, "", turn.reply || "", "");
-    const sent = fence_format(turn.sent || "");
-    const raw = `Sent:\n\n${sent}\n\nRaw reply:\n\n${fence_format(turn.received || "")}`;
-    out.push("<!-- pp:sent -->", details_format("Sent and raw reply", raw), "");
-  });
-  for (const section of sections) {
-    const body = details_format(section.title, section.text);
-    out.push(`<!-- pp:section ${section.plugin} -->`, body, "");
-  }
-  return out.join("\n");
+};
+
+// One turn's lines: its heading and time, tags, your message, the thinking, the reply, and what
+// was sent and came back.
+const turn_lines = (turn, i, info) => {
+  const out = [
+    `<!-- pp:turn ${turn.id} -->`,
+    `## ${i + 1} · ${time_format(turn.at, info.offset_min)}`,
+    "",
+  ];
+  if (turn.tags && turn.tags.length)
+    out.push(`Tags: ${turn.tags.map((t) => `\`${t}\``).join(" ")}`, "");
+  out.push("<!-- pp:you -->", "### You", "", turn.message || "", "");
+  if (turn.thinking)
+    out.push("<!-- pp:thinking -->", details_format("Thinking", turn.thinking), "");
+  out.push("<!-- pp:reply -->", `### ${info.provider || "AI"}`, "", turn.reply || "", "");
+  const sent = fence_format(turn.sent || "");
+  const raw = `Sent:\n\n${sent}\n\nRaw reply:\n\n${fence_format(turn.received || "")}`;
+  out.push("<!-- pp:sent -->", details_format("Sent and raw reply", raw), "");
+  return out;
+};
+
+// info: { provider, model, profile, offset_min } as names for people to read.
+// sections: [{ plugin, title, text }] from the plugins' `chat_section_format` hook.
+const chat_format = (chat, info = {}, sections = []) => {
+  const turns = (chat.turns || []).flatMap((turn, i) => turn_lines(turn, i, info));
+  const tail = sections.flatMap((section) => [
+    `<!-- pp:section ${section.plugin} -->`,
+    details_format(section.title, section.text),
+    "",
+  ]);
+  return [...head_lines(chat, info), ...turns, ...tail].join("\n");
 };
 
 const heading_drop = (text) => text.replace(/^\s*###[^\n]*\n/, "").trim();

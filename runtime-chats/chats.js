@@ -99,8 +99,22 @@ const chat_file_build = (state, name, folder) => {
   return path(n);
 };
 
+// Where each chat's file goes in the new folder, or why it can't (a chat there by that name).
+const moves_plan = (state, ids, folder) => {
+  const name_get = (file) => file.split("/").pop();
+  const moves = state.chats
+    .filter((c) => ids.includes(c.id))
+    .map((c) => ({ id: c.id, from: c.file, to: (folder ? `${folder}/` : "") + name_get(c.file) }));
+  const clash = moves.find((m) => m.from !== m.to && state.chats.some((c) => c.file === m.to));
+  if (!clash) return { moves };
+  const name = name_get(clash.to).replace(/\.md$/, "");
+  const message = `"${name}" already exists. Rename one of the chats first.`;
+  return { error: { code: "already_exists", message } };
+};
+
+// Chats into Pinned (at `place.pinned`) or into a folder at `place.index`; out of every order and
+// out of Pinned first.
 const folder_move = (state, ids, place) => {
-  // Out of every order and out of Pinned first, then in at the new place.
   let folders = state.folders.map((f) => ({
     ...f,
     order: f.order.filter((id) => !ids.includes(id)),
@@ -113,19 +127,8 @@ const folder_move = (state, ids, place) => {
     folders = folder_put(folders, { ...top, pinned });
     return { state: { ...state, folders }, targets: [{ file: "folders" }], moves: [] };
   }
-  const name_get = (file) => file.split("/").pop();
-  const moves = state.chats
-    .filter((c) => ids.includes(c.id))
-    .map((c) => {
-      const to = (place.folder ? `${place.folder}/` : "") + name_get(c.file);
-      return { id: c.id, from: c.file, to };
-    });
-  const clash = moves.find((m) => m.from !== m.to && state.chats.some((c) => c.file === m.to));
-  if (clash) {
-    const name = name_get(clash.to).replace(/\.md$/, "");
-    const message = `"${name}" already exists. Rename one of the chats first.`;
-    return { error: { code: "already_exists", message } };
-  }
+  const { moves, error } = moves_plan(state, ids, place.folder);
+  if (error) return { error };
   const target = folder_record_get({ folders }, place.folder || "");
   const order = [...target.order];
   order.splice(place.index ?? order.length, 0, ...ids);
@@ -268,6 +271,60 @@ const message_unwrap = async (state, chat, text) => {
   return out.replace(/\n{3,}/g, "\n\n").trim() || String(text || "").trim();
 };
 
+// Already here: by what was sent, your text, or (a message without one) its reply; formatting
+// aside (the site shows text a little differently from what was sent).
+const turn_known = (here, turn, mine) =>
+  here.some(
+    (t) =>
+      (turn.site_ref && t.site_ref === turn.site_ref) ||
+      (turn.message &&
+        (loose(t.sent) === loose(turn.message) ||
+          loose(t.message) === loose(turn.message) ||
+          loose(t.message) === loose(mine))) ||
+      (!turn.message && turn.reply && loose(t.received || t.reply) === loose(turn.reply)),
+  );
+
+// Brought in before without your text (an earlier import that missed it): filled in, not added.
+const blank_fill = (acc, chat, turn, mine) => {
+  const blank =
+    turn.message &&
+    acc.here.find((t) => !loose(t.message) && loose(t.received || t.reply) === loose(turn.reply));
+  if (!blank) return null;
+  const fields = { message: mine, sent: turn.message };
+  const set = PP.record_set(acc.result.state, { collection: "turns", id: blank.id, fields });
+  if (set.error) return set;
+  acc.result = { state: set.state, targets: [{ chat }] };
+  acc.here.splice(acc.here.indexOf(blank), 1, { ...blank, ...fields });
+  acc.fixed += 1;
+  return set;
+};
+
+// A site message added as a new turn (the next ones are checked against it too).
+const site_turn_add = (acc, chat, turn, mine, reply) => {
+  const fields = {
+    chat,
+    at: PP.time_get(),
+    tags: [],
+    message: mine,
+    sent: turn.message || "",
+    received: turn.reply || "",
+    reply,
+    thinking: turn.thinking || "",
+    site_ref: turn.site_ref || "",
+    notes: ["added from the site"],
+  };
+  const made = PP.record_create(acc.result.state, {
+    collection: "turns",
+    fields,
+    id: PP.id_create(),
+  });
+  if (made.error) return made;
+  acc.result = { state: made.state, targets: [{ chat }] };
+  acc.here.push(made.record);
+  acc.added += 1;
+  return made;
+};
+
 // The page's messages into the chat (all, or the newest), or the newest reply decoded as a
 // preview (UC13). A message already in the chat (by what was sent, or your text) is skipped; one
 // PromptPipe sent shows as your text; replies go through the profile's reply plugins (Base64
@@ -279,72 +336,22 @@ const site_chat_import = async (state, { chat, page, which, save }) => {
     PP.hook_run
       ? PP.hook_run("reply_after", reply || "", { chat: record, notes: [] })
       : reply || "";
-  if (!save) {
-    const last = turns[turns.length - 1] || {};
-    return { preview: await after(last.reply) };
-  }
+  if (!save) return { preview: await after((turns[turns.length - 1] || {}).reply) };
+  // `here` is a copy of the chat's turns: what this import adds is checked too.
   const here = state.turns.filter((t) => t.chat === chat);
-  // (A copy of the list: what this import adds is checked too.)
-  let result = { state, targets: [] };
-  let added = 0;
-  let skipped = 0;
-  let fixed = 0;
+  const acc = { result: { state, targets: [] }, here, added: 0, skipped: 0, fixed: 0 };
   for (const turn of turns) {
     const mine = turn.message ? await message_unwrap(state, chat, turn.message) : "";
-    // Already here: by what was sent, your text, or (a message without one) its reply; formatting
-    // aside (the site shows text a little differently from what was sent).
-    const known = here.some(
-      (t) =>
-        (turn.site_ref && t.site_ref === turn.site_ref) ||
-        (turn.message &&
-          (loose(t.sent) === loose(turn.message) ||
-            loose(t.message) === loose(turn.message) ||
-            loose(t.message) === loose(mine))) ||
-        (!turn.message && turn.reply && loose(t.received || t.reply) === loose(turn.reply)),
-    );
-    if (known) {
-      skipped += 1;
+    if (turn_known(acc.here, turn, mine)) {
+      acc.skipped += 1;
       continue;
     }
-    // Brought in before without your text (an earlier import that missed it): filled in, not added.
-    const blank =
-      turn.message &&
-      here.find((t) => !loose(t.message) && loose(t.received || t.reply) === loose(turn.reply));
-    if (blank) {
-      const set = PP.record_set(result.state, {
-        collection: "turns",
-        id: blank.id,
-        fields: { message: mine, sent: turn.message },
-      });
-      if (set.error) return set;
-      result = { state: set.state, targets: [{ chat }] };
-      here.splice(here.indexOf(blank), 1, { ...blank, message: mine, sent: turn.message });
-      fixed += 1;
-      continue;
-    }
-    const fields = {
-      chat,
-      at: PP.time_get(),
-      tags: [],
-      message: mine,
-      sent: turn.message || "",
-      received: turn.reply || "",
-      reply: await after(turn.reply),
-      thinking: turn.thinking || "",
-      site_ref: turn.site_ref || "",
-      notes: ["added from the site"],
-    };
-    const made = PP.record_create(result.state, {
-      collection: "turns",
-      fields,
-      id: PP.id_create(),
-    });
-    if (made.error) return made;
-    result = { state: made.state, targets: [{ chat }] };
-    here.push(made.record); // the next ones are checked against it too
-    added += 1;
+    const done =
+      blank_fill(acc, chat, turn, mine) ||
+      site_turn_add(acc, chat, turn, mine, await after(turn.reply));
+    if (done.error) return done;
   }
-  return { ...result, added, skipped, fixed };
+  return { ...acc.result, added: acc.added, skipped: acc.skipped, fixed: acc.fixed };
 };
 
 // A chat's repeated messages (the same message and reply again, as an import that read every
