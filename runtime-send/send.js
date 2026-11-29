@@ -248,6 +248,17 @@ const provider_build = (state, plugin) => {
 
 // ---------- the sequence ----------
 
+// The answer through the reply's hooks (a message sent as typed, the profile off, gets its reply
+// as it came, too), then saved with the chat, or handed back to a side request's caller.
+const answer_keep = async (id, { send, chat, plan, built, answer }) => {
+  const notes = { chat: plan.view, notes: built.notes };
+  const reply = send.plain ? answer.reply : await PP.hook_run("reply_after", answer.reply, notes);
+  const got = { ...answer, received: answer.reply, reply };
+  if (!chat) return send_done(id, got);
+  const profile = PP.profile_get(PP.state_get(), plan.view).name;
+  await turn_save(id, { ...built, ...got, profile });
+};
+
 // One send, start to end (strategy 8): its plan, the message, the provider, the reply's hooks,
 // saved (a side request's answer goes back to its caller). No free page yet: it waits.
 const send_run = async (id) => {
@@ -267,12 +278,7 @@ const send_run = async (id) => {
     waiting = !answer;
     if (waiting) return;
     if (answer.error) return await send_fail(id, answer.error);
-    // A message sent as typed (the profile off) gets its reply as it came, too.
-    const notes = { chat: plan.view, notes: built.notes };
-    const reply = send.plain ? answer.reply : await PP.hook_run("reply_after", answer.reply, notes);
-    const got = { ...answer, received: answer.reply, reply };
-    if (!chat) return send_done(id, got);
-    await turn_save(id, { ...built, ...got, profile: PP.profile_get(state, plan.view).name });
+    return await answer_keep(id, { send, chat, plan, built, answer });
   } catch (error) {
     await send_fail(id, error);
   } finally {
@@ -476,6 +482,69 @@ const chat_link_get = (state, chat, url) => {
   return chat.site_url;
 };
 
+// The finished turn as it's saved: what was sent and came back, its tags, where it goes.
+const turn_build = (send, chat, answer, tags) => ({
+  id: send.turn,
+  chat: chat.id,
+  at: send.at,
+  message: send.message,
+  attachments: send.attachments,
+  sent: answer.text || "",
+  received: answer.received,
+  reply: answer.reply,
+  thinking: answer.thinking || "",
+  thought_ms: answer.thought_ms || thought_ms_get(send),
+  tags,
+  profile: answer.profile || "",
+  model: answer.model || "",
+  page_url: answer.url || "",
+  site_ref: answer.site_ref || "",
+  parent: send.parent === undefined ? null : send.parent,
+  blocks: answer.blocks || [],
+  notes: answer.notes || [],
+  diagnostics: { ...(answer.diagnostics || {}), got: send.updates_got || 0 },
+  ...(answer.error && { error: answer.error }),
+});
+
+// The message's place on the path you see (for the commit message): after its parent.
+const turn_count = (state, chat, parent) => {
+  const path = PP.turns_shown(state, chat.id);
+  const at = path.findIndex((t) => t.id === parent);
+  if (!parent) return 1;
+  return at >= 0 ? at + 2 : path.length + 1;
+};
+
+// The operation that saves it: the send out, the turn in, the chat named, linked and touched. A
+// new version (an edit, Send again) is kept beside the one it's a version of, and shown.
+const turn_store = (send, chat, turn, answer, name, counters) => (s) => {
+  const key = send.parent || "root";
+  const chats = s.chats.map((c) =>
+    c.id === chat.id
+      ? {
+          ...c,
+          name,
+          site_url: chat_link_get(s, c, answer.url),
+          updated: PP.time_get(),
+          ...(send.replaces && { shown: { ...(c.shown || {}), [key]: turn.id } }),
+        }
+      : c,
+  );
+  const next = { ...send_remove(s, send.id), turns: [...s.turns, turn], chats, counters };
+  return { state: next, targets: [{ chat: chat.id }, { file: "counters" }] };
+};
+
+// After it's saved: a reply that came back whole lets a queue held by the one before go on (a
+// pause stays), a short tick, and an app waiting for it hears it's done.
+const turn_saved = (send, chat, turn, answer) => {
+  outbox_save();
+  const why = (PP.state_get().held || {})[chat.id];
+  if (!answer.error && why && why !== "paused") hold_set(chat.id, null);
+  PP.call_send("vibration_start", {}).catch(PP.error_log("Vibration"));
+  if (!send.job) return;
+  const done = { job: send.job, status: "done", chat: chat.id, reply: turn.reply, sent: turn.sent };
+  PP.event_send("job_changed", { ...done, thinking: turn.thinking, error: turn.error });
+};
+
 // The finished turn, saved with the chat (D1, D2): the chat's tags (counters numbered), the
 // chat's name from the first line when it has none, its site chat's address, a short tick.
 const turn_save = async (id, answer) => {
@@ -484,70 +553,15 @@ const turn_save = async (id, answer) => {
   const chat = state.chats.find((c) => c.id === send.chat);
   const scope = PP.setting_get(state, "tags.counter_scope") === "all" ? "all" : chat.id;
   const tagged = PP.turn_tags_build(chat.tags || [], state.counters || {}, scope);
-  const turn = {
-    id: send.turn,
-    chat: chat.id,
-    at: send.at,
-    message: send.message,
-    attachments: send.attachments,
-    sent: answer.text || "",
-    received: answer.received,
-    reply: answer.reply,
-    thinking: answer.thinking || "",
-    thought_ms: answer.thought_ms || thought_ms_get(send),
-    tags: tagged.tags,
-    profile: answer.profile || "",
-    model: answer.model || "",
-    page_url: answer.url || "",
-    site_ref: answer.site_ref || "",
-    parent: send.parent === undefined ? null : send.parent,
-    blocks: answer.blocks || [],
-    notes: answer.notes || [],
-    diagnostics: { ...(answer.diagnostics || {}), got: send.updates_got || 0 },
-    ...(answer.error && { error: answer.error }),
-  };
+  const turn = turn_build(send, chat, answer, tagged.tags);
   const name =
     chat.name && chat.name !== "New chat" ? chat.name : send.message.split("\n")[0].slice(0, 60);
-  const path = PP.turns_shown(state, chat.id);
-  const at = path.findIndex((t) => t.id === send.parent);
-  const count = !send.parent ? 1 : at >= 0 ? at + 2 : path.length + 1;
-  // A new version (an edit, Send again) is kept beside the one it's a version of, and shown.
-  const key = send.parent || "root";
-  await PP.record_apply((s) => {
-    const chats = s.chats.map((c) =>
-      c.id === chat.id
-        ? {
-            ...c,
-            name,
-            site_url: chat_link_get(s, c, answer.url),
-            updated: PP.time_get(),
-            ...(send.replaces && { shown: { ...(c.shown || {}), [key]: turn.id } }),
-          }
-        : c,
-    );
-    const next = {
-      ...send_remove(s, id),
-      turns: [...s.turns, turn],
-      chats,
-      counters: tagged.counters,
-    };
-    return { state: next, targets: [{ chat: chat.id }, { file: "counters" }] };
-  }, `chat: ${name} (#${count})`);
-  outbox_save();
-  // A reply that came back whole lets a queue held by the one before go on (a pause stays).
-  const why = (PP.state_get().held || {})[chat.id];
-  if (!answer.error && why && why !== "paused") hold_set(chat.id, null);
-  PP.call_send("vibration_start", {}).catch(PP.error_log("Vibration"));
-  if (send.job) {
-    const done = {
-      job: send.job,
-      status: "done",
-      chat: chat.id,
-      reply: turn.reply,
-      sent: turn.sent,
-    };
-    PP.event_send("job_changed", { ...done, thinking: turn.thinking, error: turn.error });
-  }
+  const count = turn_count(state, chat, send.parent);
+  await PP.record_apply(
+    turn_store(send, chat, turn, answer, name, tagged.counters),
+    `chat: ${name} (#${count})`,
+  );
+  turn_saved(send, chat, turn, answer);
 };
 
 // ---------- stopping and failures (UC3, UC4) ----------
@@ -566,6 +580,50 @@ const send_stop = async (id) => {
   if (send.job) PP.event_send("job_changed", { job: send.job, status: "failed", error });
 };
 
+// Check: the page's newest reply, waited for while it's still being written (never for long),
+// saved as this message's reply; nothing there puts the message back with the reason.
+const failure_check = async (id, send) => {
+  const failed = (message) => {
+    PP.state_set((s) =>
+      send_set(s, id, { status: "failed", progress: "", error: { code: "not_found", message } }),
+    );
+    return outbox_save();
+  };
+  if (!send.page || !PP.state_get().pages.some((p) => p.id === send.page))
+    return failed(
+      "This message never reached a site page, so there's nothing to check. Tap Retry.",
+    );
+  PP.state_set((s) => send_set(s, id, { status: "checking", progress: "Checking the page…" }));
+  const limits = { idle_min: 0.5, total_min: 3 };
+  let last;
+  try {
+    const read = { page: send.page, which: "newest", wait: true, limits };
+    [last] = (await PP.call_send("site_read", read)).slice(-1);
+  } catch (error) {
+    return failed(`Couldn't check the page: ${error.message}`);
+  }
+  if (!last || !last.reply)
+    return failed(
+      "The page shows no reply to this message yet. Open the site to look, or tap Retry.",
+    );
+  const notes = ["checked on the page"];
+  return turn_save(id, { reply: last.reply, received: last.reply, thinking: last.thinking, notes });
+};
+
+// Edit: the message back into the box; a queue behind it holds (its message was removed).
+const failure_edit = async (id, send) => {
+  const draft = { id: send.chat, text: send.message, attachments: send.attachments };
+  await PP.record_apply((s) => ({
+    state: {
+      ...send_remove(s, id),
+      drafts: [...s.drafts.filter((d) => d.id !== send.chat), draft],
+    },
+    targets: [{ file: "drafts" }],
+  }));
+  const behind = PP.state_get().sends.some((x) => x.chat === send.chat && x.status === "queued");
+  return behind ? hold_set(send.chat, "removed") : outbox_save();
+};
+
 // Retry: queue it again. Check: keep what the page shows now. Edit: back into the box. Dismiss.
 const failure_resolve = async (id, choice) => {
   const send = send_get(id);
@@ -574,55 +632,8 @@ const failure_resolve = async (id, choice) => {
     outbox_save();
     return queue_run();
   }
-  // Check: the page's newest reply, waited for while it's still being written (never for long),
-  // saved as this message's reply; nothing there puts the message back with the reason.
-  if (choice === "check") {
-    const failed = (message) => {
-      PP.state_set((s) =>
-        send_set(s, id, { status: "failed", progress: "", error: { code: "not_found", message } }),
-      );
-      return outbox_save();
-    };
-    if (!send.page || !PP.state_get().pages.some((p) => p.id === send.page))
-      return failed(
-        "This message never reached a site page, so there's nothing to check. Tap Retry.",
-      );
-    PP.state_set((s) => send_set(s, id, { status: "checking", progress: "Checking the page…" }));
-    try {
-      const [last] = (
-        await PP.call_send("site_read", {
-          page: send.page,
-          which: "newest",
-          wait: true,
-          limits: { idle_min: 0.5, total_min: 3 },
-        })
-      ).slice(-1);
-      if (!last || !last.reply)
-        return failed(
-          "The page shows no reply to this message yet. Open the site to look, or tap Retry.",
-        );
-      return turn_save(id, {
-        reply: last.reply,
-        received: last.reply,
-        thinking: last.thinking,
-        notes: ["checked on the page"],
-      });
-    } catch (error) {
-      return failed(`Couldn't check the page: ${error.message}`);
-    }
-  }
-  if (choice === "edit") {
-    const draft = { id: send.chat, text: send.message, attachments: send.attachments };
-    await PP.record_apply((s) => ({
-      state: {
-        ...send_remove(s, id),
-        drafts: [...s.drafts.filter((d) => d.id !== send.chat), draft],
-      },
-      targets: [{ file: "drafts" }],
-    }));
-    const behind = PP.state_get().sends.some((x) => x.chat === send.chat && x.status === "queued");
-    return behind ? hold_set(send.chat, "removed") : outbox_save();
-  }
+  if (choice === "check") return failure_check(id, send);
+  if (choice === "edit") return failure_edit(id, send);
   return send_dismiss(id, choice === "back" ? "back" : "discard");
 };
 
@@ -636,69 +647,85 @@ const words_same = (a, b) =>
     .replace(/\s+/g, " ")
     .trim();
 
-// The site's own version of a saved reply (one cut short, or any you doubt): the chat's site chat
-// opened on a free page, the message found there (by what was sent, else by its place from the
-// end), and its reply taken when it differs. Answers "updated", "same" or why it couldn't.
-const turn_check = async (id) => {
-  const state = PP.state_get();
+// What a check needs: the turn, its chat linked to a site chat, the site's provider; or why it
+// can't be checked ({ status: "missing", why }).
+const check_target = (state, id) => {
+  const missing = (why) => ({ status: "missing", why });
   const turn = state.turns.find((t) => t.id === id);
   const chat = turn && state.chats.find((c) => c.id === turn.chat);
-  if (!chat) return { status: "missing", why: "That message isn't here any more." };
+  if (!chat) return missing("That message isn't here any more.");
   if (!chat.site_url)
-    return {
-      status: "missing",
-      why: "This chat isn't linked to a site chat yet, so there's nothing to compare with.",
-    };
+    return missing(
+      "This chat isn't linked to a site chat yet, so there's nothing to compare with.",
+    );
   const plugin = state.plugins.find((p) => p.id === PP.provider_get(state, chat));
   if (!plugin || !plugin.manifest.tags.includes("web"))
-    return { status: "missing", why: "Only chats on a site can be checked against it." };
-  const provider = provider_build(state, plugin);
+    return missing("Only chats on a site can be checked against it.");
+  return { turn, chat, provider: provider_build(state, plugin) };
+};
+
+// The message in the site chat: by its site reference, else by what was sent, else by its place
+// from the end.
+const site_turn_find = (site, mine, turn) => {
+  const by_text = site.filter(
+    (t) => words_same(t.message, turn.sent) || words_same(t.message, turn.message),
+  );
+  const from_end = mine.length - 1 - mine.findIndex((t) => t.id === turn.id);
+  const by_ref = turn.site_ref && site.find((t) => t.site_ref === turn.site_ref);
+  return by_ref || by_text[by_text.length - 1] || site[site.length - 1 - from_end];
+};
+
+// The site's reply saved over the turn's (a "cut short" note goes, and a queue it held goes on).
+const reply_update = async (turn, chat, found, reply) => {
+  const notes = [
+    ...(turn.notes || []).filter((n) => !/^cut short/.test(n)),
+    "updated from the site",
+  ];
+  const fields = { received: found.reply, reply, thinking: found.thinking || turn.thinking };
+  await PP.record_apply(
+    (s) =>
+      PP.record_set(s, {
+        collection: "turns",
+        id: turn.id,
+        fields: { ...fields, error: null, notes },
+      }),
+    `reply updated from the site: ${chat.name}`,
+  );
+  if ((PP.state_get().held || {})[chat.id] === "cut short") hold_set(chat.id, null);
+};
+
+// On a page the check holds: the site chat opened, read, and its reply compared with the saved one.
+const turn_compare = async (page, { turn, chat }) => {
+  const shown = PP.state_get().pages.find((p) => p.id === page);
+  if (!shown || !PP.url_same(shown.url, chat.site_url))
+    await PP.call_send("page_navigate", { page, to: chat.site_url, wait: true });
+  const site = await PP.call_send("site_read", { page, which: "all" });
+  const found = site_turn_find(site, PP.turns_shown(PP.state_get(), chat.id), turn);
+  if (!found || !found.reply)
+    return { status: "missing", why: "That message wasn't found in the site chat." };
+  const reply = await PP.hook_run("reply_after", found.reply, { chat, notes: [] });
+  if (words_same(found.reply, turn.received || turn.reply) && words_same(reply, turn.reply))
+    return { status: "same" };
+  await reply_update(turn, chat, found, reply);
+  return { status: "updated" };
+};
+
+// The site's own version of a saved reply (one cut short, or any you doubt): the chat's site chat
+// opened on a free page, the message found there, and its reply taken when it differs. Answers
+// "updated", "same" or why it couldn't.
+const turn_check = async (id) => {
+  const target = check_target(PP.state_get(), id);
+  if (target.status) return target;
   const check = { id: PP.id_create(), chat: null, status: "checking", message: "" };
   PP.state_set((s) => ({ ...s, sends: [...s.sends, check] })); // holds the page while it reads
   try {
-    const page = await pool_remove(check.id, provider, chat.site_url);
+    const page = await pool_remove(check.id, target.provider, target.chat.site_url);
     if (!page)
       return {
         status: "missing",
         why: "Every site page is busy. Try again when the replies are in.",
       };
-    const shown = PP.state_get().pages.find((p) => p.id === page);
-    if (!shown || !PP.url_same(shown.url, chat.site_url))
-      await PP.call_send("page_navigate", { page, to: chat.site_url, wait: true });
-    const site = await PP.call_send("site_read", { page, which: "all" });
-    const mine = PP.turns_shown(PP.state_get(), chat.id);
-    const by_text = site.filter(
-      (t) => words_same(t.message, turn.sent) || words_same(t.message, turn.message),
-    );
-    const from_end = mine.length - 1 - mine.findIndex((t) => t.id === id);
-    const by_ref = turn.site_ref && site.find((t) => t.site_ref === turn.site_ref);
-    const found = by_ref || by_text[by_text.length - 1] || site[site.length - 1 - from_end];
-    if (!found || !found.reply)
-      return { status: "missing", why: "That message wasn't found in the site chat." };
-    const reply = await PP.hook_run("reply_after", found.reply, { chat, notes: [] });
-    if (words_same(found.reply, turn.received || turn.reply) && words_same(reply, turn.reply))
-      return { status: "same" };
-    await PP.record_apply(
-      (s) =>
-        PP.record_set(s, {
-          collection: "turns",
-          id,
-          fields: {
-            received: found.reply,
-            reply,
-            thinking: found.thinking || turn.thinking,
-            error: null,
-            notes: [
-              ...(turn.notes || []).filter((n) => !/^cut short/.test(n)),
-              "updated from the site",
-            ],
-          },
-        }),
-      `reply updated from the site: ${chat.name}`,
-    );
-    const why = (PP.state_get().held || {})[chat.id];
-    if (why === "cut short") hold_set(chat.id, null);
-    return { status: "updated" };
+    return await turn_compare(page, target);
   } finally {
     PP.state_set((s) => send_remove(s, check.id));
     queue_run();
