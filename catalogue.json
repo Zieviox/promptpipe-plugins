@@ -209,7 +209,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.3.18",
+      "version": "1.3.19",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,10 +219,10 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "ad695193d4899947f7575662b3719cd19d2671aa31b4706d1eed8caa6d16bb67",
+        "plugin.json": "5ad2cdb5a93a130dd9ae1d23898ef1126cab08c3e55a978a92147139dd34505c",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "de85a5829b3ad427806ba31481bbbb3b866d798f1e1c608c8e468f3916dd0c56",
+        "vendor/iske.js": "715afd668879fb647282dc65e68abdffde256cfc58100e0a222dd13108a99441",
         "screen.css": "5592390dda9ef259137ed1dd450640f76b22a6a85f8044afc32e02f12a851aca",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",

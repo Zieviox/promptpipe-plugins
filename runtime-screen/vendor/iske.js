@@ -1471,9 +1471,9 @@
   function move(app, store, a, env) {
     const { state, data } = store;
     const L = view(app, store, env).lists[a.k];
-    if (!L || a.to < 0 || a.to >= L.n || a.from === a.to) return ok(state, data);
-    if (L.path) return ok(state, setIn(data, L.path, moved(walk(data, L.path), a.from, a.to)));
-    return ok({ ...state, order: { ...state.order, [a.k]: moved(L.order, a.from, a.to) } }, data);
+    if (!L || a.to < 0 || a.to >= L.n || a.pos === a.to) return ok(state, data);
+    if (L.path) return ok(state, setIn(data, L.path, moved(walk(data, L.path), a.pos, a.to)));
+    return ok({ ...state, order: { ...state.order, [a.k]: moved(L.order, a.pos, a.to) } }, data);
   }
   function moveAcross(app, store, a, env) {
     const lists = view(app, store, env).lists;
@@ -2076,7 +2076,7 @@
       }).length;
       return { t: "moveAcross", k: listK, pos, to: to.dataset.fk, at };
     }
-    return { t: "move", k: listK, from: pos, to: mids.filter((m, i) => i !== pos && m < ev.clientY).length };
+    return { t: "move", k: listK, pos, to: mids.filter((m, i) => i !== pos && m < ev.clientY).length };
   }
   function dragGesture(e, listK, pos, send2) {
     e.preventDefault();
@@ -2231,7 +2231,7 @@
     const btn = (label, title, to, off) => v("button", "item iconbtn", [glyph(D, label)], {
       attrs: { title, "aria-label": title },
       props: { disabled: off },
-      on: { click: () => D.send({ t: "move", k: list.k, from: m.pos, to }, row.k) }
+      on: { click: () => D.send({ t: "move", k: list.k, pos: m.pos, to }, row.k) }
     });
     const handle = m.handle ? v("span", "handle", [glyph(D, "\u22EE\u22EE")], {
       attrs: { title: "Drag to move" },

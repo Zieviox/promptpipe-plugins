@@ -237,6 +237,41 @@ const profile_page = async (run) => {
   await problems_none(run);
 };
 
+// A block dragged by its handle lands where it's dropped, every time (Gtex 2026-11-30: drags
+// moved the first block; Iske's move kept its start in `from`, which the drag's source key took).
+const block_drag = async (page, from, to) => {
+  const rows = page.locator("#iske-host .row.card");
+  const a = await rows.nth(from).locator(".handle").boundingBox();
+  const b = await rows.nth(to).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 5, b.y + b.height * (to > from ? 0.75 : 0.25), { steps: 8 });
+  await page.mouse.up();
+};
+const blocks_order = (page) =>
+  page.evaluate(() =>
+    PP.state_get()
+      .config.blocks.filter((b) => b.profile === "p1")
+      .map((b) => b.id)
+      .join(","),
+  );
+const drag_blocks = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.sheet_open("profile", { id: "p1" }));
+  const start = (await blocks_order(page)).split(",");
+  const want = (ids) => ids.join(",");
+  await block_drag(page, 3, 0);
+  const one = [start[3], start[0], start[1], start[2], ...start.slice(4)];
+  await page.waitForTimeout(500);
+  assert.equal(await blocks_order(page), want(one));
+  await block_drag(page, 1, 3);
+  const two = [one[0], one[2], one[3], one[1], ...one.slice(4)];
+  await page.waitForTimeout(500);
+  assert.equal(await blocks_order(page), want(two));
+  await page.evaluate(() => PP.sheets_close());
+  await problems_none(run);
+};
+
 describe("the screen's regressions (the real app, Prism's list)", () => {
   const run = {};
   before(() => run_start(run));
@@ -254,4 +289,5 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   test("the provider menu: providers with their models, the rest in the sheet", () =>
     site_menu(run));
   test("the Profile page changes profile; Plugins is plugins only", () => profile_page(run));
+  test("a dragged block lands where it's dropped, every drag", () => drag_blocks(run));
 });
