@@ -159,7 +159,15 @@
 ### It won't run until you choose T
 ## @S.DESCRIPTION T -- hd@S.DESCRIPTION-
 ## Guide @plugin_guide_open -- hd@S.GUIDE-
-## Settings @plugin_settings_open -- hd@S.SETTINGS-
+## Settings @S.FIELDS L -- e hd@S.SETTINGS-
+### @LABEL x :: @ON -- hd@IS_TOGGLE-
+#### @SUB T
+### @LABEL @CHOICES L :: @PICK -- cd hd@IS_CHOICE-
+#### @NAME
+### @LABEL t :: @TEXT -- hd@IS_TEXT-
+### @NOTE T_hint -- hd@NOTE-
+## What it adds @S.COMMANDS L -- e hd@S.HAS_COMMANDS-
+### @NAME @command_run
 ## Update b_prim @plugin_update -- hd@S.UPDATE-
 ### A newer version is in the catalogue T
 ## Go back to the previous copy @plugin_previous -- hd@S.PREVIOUS-

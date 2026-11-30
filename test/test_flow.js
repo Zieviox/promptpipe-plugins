@@ -230,11 +230,18 @@ const ai_plugin_check = async (run) => {
   await page.locator("#iske-host >> text=Character card").first().click();
   await page.locator("#iske-host >> text=Personality").first().waitFor({ timeout: 3000 });
   await page.evaluate(() => PP.sheet_open("plugin", { id: "character-lorebook" }));
-  await page.locator("#iske-host >> text=Settings").first().click();
-  await page
-    .locator("#iske-host >> text=Match lore keys as whole words")
-    .first()
-    .waitFor({ timeout: 3000 });
+  const whole = page.locator("#iske-host .row", { hasText: "Match lore keys as whole words" });
+  await whole.locator("input[type=checkbox]").first().click();
+  const setting = () =>
+    PP.plugin_setting_get(
+      PP.state_get(),
+      PP.chat_get(PP.state_get()),
+      "character-lorebook",
+      "whole_words",
+    );
+  await page.waitForFunction((f) => eval(f)() === false, setting.toString(), { timeout: 3000 });
+  await page.locator('#iske-host >> text="Lorebook"').first().click();
+  await page.locator("#iske-host >> text=Add entry").first().waitFor({ timeout: 3000 });
   await problems_none(run);
 };
 

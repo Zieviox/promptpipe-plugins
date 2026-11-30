@@ -153,6 +153,7 @@ const install_write = (state, data, [name], value) =>
 const WRITES = {
   section: section_write,
   plugin_settings: plugin_settings_write,
+  plugin: plugin_settings_write,
   chat: (state, data, [name], value) =>
     name === "PINNED" && state.ui.chat && PP.chat_pin_set(state, state.ui.chat, !!value),
   folder: (state, { path }, path_in, value) => PP.typed_set(`folder:${path}`, value),

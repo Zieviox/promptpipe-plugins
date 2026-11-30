@@ -78,7 +78,6 @@ const PLUGIN_FNS = {
   install_open: sheet_go("install"),
   guide_copy,
   plugin_guide_open,
-  plugin_settings_open: (s) => PP.sheet_open("plugin_settings", { id: sheet_of(s).id }),
   plugin_update: (s) =>
     PP.call_try("plugin_update", { ids: [sheet_of(s).id] }, "Updated. Restart the app to use it."),
   plugin_previous: (s) =>

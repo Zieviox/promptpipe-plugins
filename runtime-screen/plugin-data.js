@@ -126,6 +126,17 @@ const plugin_get = (state, { id }) => {
     OUTSIDE: p.status === "changed_outside",
     DESCRIPTION: m.description || "",
     ...plugin_flags_get(state, p),
+    ...plugin_offers_get(state, id),
+  };
+};
+
+// What the plugin adds, on its own page: its settings (for this chat's profile) and its commands.
+const plugin_offers_get = (state, id) => {
+  const commands = (PP.plugin_commands || []).filter((c) => c.plugin === id && c.place);
+  return {
+    FIELDS: plugin_settings_get(state, { id }).FIELDS,
+    COMMANDS: commands.map((c) => ({ NAME: c.label, ID: c.id })),
+    HAS_COMMANDS: commands.length > 0,
   };
 };
 
