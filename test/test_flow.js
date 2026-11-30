@@ -11,6 +11,7 @@ const { chromium } = require("playwright");
 const { core_build, server_start, sample_put, PLATFORM_RELAY } = require("./standin.js");
 
 const REPLY = "The tide comes in twice a day.";
+const SITE_REPLY = "From the site: the moon pulls the sea.";
 
 // The stand-in core with every plugin installed, the wireframe's sample, a second profile, and
 // OpenAI-style answers: a model list and one reply (not streamed: the provider reads the body).
@@ -25,7 +26,8 @@ const core_make = () => {
   config.provider_choices.openai = { model: "test-model" };
   core.files["app/config.json"] = JSON.stringify(config);
   core.sent = [];
-  core.platform = platform_build(core);
+  core.site_sent = [];
+  core.platform = { ...platform_build(core), ...site_platform_build(core) };
   core.catalogue_verify = () => ({ entries: [{ id: "memory", version: "9.0.0", min_app: "0" }] });
   return core;
 };
@@ -47,13 +49,32 @@ const platform_build = (core) => ({
   vibration_start: () => ({}),
 });
 
+// A site's page, as the phone's GeckoView and the page script answer: a page opened and shown, the
+// message typed and sent there, the reply read back (its reference and the chat's address).
+const site_platform_build = (core) => ({
+  page_open: ({ url, provider }) => ({
+    id: `pg${core.site_sent.length + 1}`,
+    url,
+    provider: provider.id,
+  }),
+  page_navigate: () => ({}),
+  page_close: () => ({}),
+  site_shown: () => ({}),
+  site_model_set: () => ({}),
+  site_send: ({ text }) => {
+    core.site_sent.push(text);
+    return { reply: SITE_REPLY, thinking: "", site_ref: "r1", url: "https://chat.qwen.ai/c/1" };
+  },
+  site_read: () => [],
+});
+
 // What went wrong so far: the page's errors and the app's own error lines in its log.
 const problems_get = (page, errors) =>
   page.evaluate(
     (errs) => [
       ...errs.filter((e) => !/not supported on this platform|unimplemented/.test(e)),
       ...((PP.state_get().log || {}).entries || [])
-        .filter((e) => e.type === "error" || /^Screen: no function/.test(e.text))
+        .filter((e) => ["error", "send"].includes(e.type) || /^Screen: no function/.test(e.text))
         .map((e) => e.text),
     ],
     errors,
@@ -155,6 +176,23 @@ const memory_check = async (run) => {
   await problems_none(run);
 };
 
+// A new chat on a web site (Qwen Chat): the page opened through the platform, the message typed
+// there, the site's reply in the chat with its reference.
+const site_send = async (run) => {
+  const { page, core } = run;
+  await page.evaluate(() =>
+    PP.apply_try((s) =>
+      PP.record_set(s, { collection: "settings", fields: { "chats.provider": "qwen-chat" } }),
+    ),
+  );
+  await page.evaluate(() => PP.command_run("chat_new"));
+  await message_send(run, "Why are there two tides?");
+  assert.ok(core.site_sent.at(-1).includes("Why are there two tides?"), "typed on the site");
+  const turn = await page.evaluate(() => PP.state_get().turns.at(-1));
+  assert.equal(turn.reply, SITE_REPLY);
+  await problems_none(run);
+};
+
 describe("the app end to end (stand-in core, every plugin)", () => {
   const run = { errors: [] };
   before(() => run_start(run));
@@ -171,5 +209,6 @@ describe("the app end to end (stand-in core, every plugin)", () => {
     profile_switch(run),
   );
   test("Memory sums up a chat over its max", slow, () => memory_check(run));
+  test("a new chat on a web site gets the site's reply", slow, () => site_send(run));
   test("the official catalogue loads and offers an update", () => catalogue_check(run));
 });
