@@ -173,57 +173,99 @@ const server_start = (core) =>
 
 const at = (m) => `2026-11-21T0${m}:00:00.000Z`;
 
+// The wireframe's profile: a voice, Memory, no clichés, then your message.
+const BLOCKS = [
+  {
+    id: "b1",
+    profile: "p1",
+    type: "prompt",
+    name: "Story voice",
+    text: "Write in a quiet, close voice.",
+    send: "every",
+    number: 5,
+    on: true,
+  },
+  { id: "b2", profile: "p1", type: "plugin", plugin: "memory", scope: "above", on: true },
+  {
+    id: "b3",
+    profile: "p1",
+    type: "prompt",
+    name: "No clichés",
+    text: "Avoid clichés.",
+    send: "every",
+    number: 5,
+    on: true,
+  },
+  { id: "b4", profile: "p1", type: "message" },
+];
+
+const CONFIG = {
+  version: 1,
+  settings: { "chats.profile": "p1", "chats.provider": "qwen-chat", "help.seen": ["welcome"] },
+  profiles: [{ id: "p1", name: "Story writing", plugin_settings: {} }],
+  blocks: BLOCKS,
+  groups: [],
+  templates: [],
+  provider_choices: { "qwen-chat": { model: "Qwen3-Max" } },
+  connections: [],
+  sources: [],
+};
+
+const FOLDERS = [
+  { id: "", order: [], pinned: ["c1"] },
+  { id: "Worlds", order: [] },
+  { id: "Drafts", order: [] },
+];
+
+// The wireframe's chats: id, name, file, tags.
+const CHATS = [
+  ["c1", "Harbour story draft", "Harbour story draft.md", ["story", "draft", "rp"]],
+  ["c2", "Character sheet: Ilse", "Worlds/Character sheet Ilse.md", ["rp", "characters"]],
+  ["c3", "Plot knots", "Worlds/Plot knots.md", ["story"]],
+  ["c4", "Feedback on chapter 3", "Feedback on chapter 3.md", ["feedback", "draft"]],
+  ["c5", "Plain test", "Plain test.md", []],
+];
+
+// One of the first chat's exchanges, as the app saves a turn.
+const turn_build = (id, message, reply, tags = []) => ({
+  id,
+  chat: "c1",
+  at: at(1),
+  message,
+  reply,
+  thinking: "Shorter, darker, keep the rock.",
+  thought_ms: 14000,
+  sent: message,
+  received: reply,
+  tags,
+  profile: "Story writing",
+  model: "Qwen3-Max",
+  page_url: "https://chat.qwen.ai/c/1",
+  blocks: ["Story voice", "Memory", "No clichés", "Your message"],
+  notes: [],
+});
+
+const TURNS = [
+  turn_build(
+    "t1",
+    "Make the second paragraph shorter and darker.",
+    "It was low and salt-grey. Warm, which the rock never was.",
+  ),
+  turn_build("t2", "Good. Now the door.", "The door had no handle, only a hum.", [
+    "draft",
+    "story",
+    "rp",
+  ]),
+];
+
 // The wireframe's chats, folders, profile and two exchanges, as the app's own files.
 const sample_put = (core) => {
-  const put = (root, file, data) => (core.files[`${root}/${file}`] = JSON.stringify(data));
-  const blocks = [
-    {
-      id: "b1",
-      profile: "p1",
-      type: "prompt",
-      name: "Story voice",
-      text: "Write in a quiet, close voice.",
-      send: "every",
-      number: 5,
-      on: true,
-    },
-    { id: "b2", profile: "p1", type: "plugin", plugin: "memory", scope: "above", on: true },
-    {
-      id: "b3",
-      profile: "p1",
-      type: "prompt",
-      name: "No clichés",
-      text: "Avoid clichés.",
-      send: "every",
-      number: 5,
-      on: true,
-    },
-    { id: "b4", profile: "p1", type: "message" },
-  ];
-  put("app", "config.json", {
-    version: 1,
-    settings: { "chats.profile": "p1", "chats.provider": "qwen-chat", "help.seen": ["welcome"] },
-    profiles: [{ id: "p1", name: "Story writing", plugin_settings: {} }],
-    blocks,
-    groups: [],
-    templates: [],
-    provider_choices: { "qwen-chat": { model: "Qwen3-Max" } },
-    connections: [],
-    sources: [],
-  });
-  put("chats", ".promptpipe/folders.json", [
-    { id: "", order: [], pinned: ["c1"] },
-    { id: "Worlds", order: [] },
-    { id: "Drafts", order: [] },
-  ]);
-  const chats = [
-    ["c1", "Harbour story draft", "Harbour story draft.md", ["story", "draft", "rp"]],
-    ["c2", "Character sheet: Ilse", "Worlds/Character sheet Ilse.md", ["rp", "characters"]],
-    ["c3", "Plot knots", "Worlds/Plot knots.md", ["story"]],
-    ["c4", "Feedback on chapter 3", "Feedback on chapter 3.md", ["feedback", "draft"]],
-    ["c5", "Plain test", "Plain test.md", []],
-  ];
-  chats.forEach(([id, name, file, tags], i) =>
+  const put = (root, file, data) => {
+    core.files[`${root}/${file}`] = JSON.stringify(data);
+  };
+  put("app", "config.json", structuredClone(CONFIG));
+  put("chats", ".promptpipe/folders.json", FOLDERS);
+  CHATS.forEach(([id, name, file, tags], i) =>
     put("chats", `.promptpipe/chats/${id}/meta.json`, {
       id,
       name,
@@ -234,35 +276,7 @@ const sample_put = (core) => {
       updated: at(i + 1),
     }),
   );
-  const turn = (id, message, reply, tags = []) => ({
-    id,
-    chat: "c1",
-    at: at(1),
-    message,
-    reply,
-    thinking: "Shorter, darker, keep the rock.",
-    thought_ms: 14000,
-    sent: message,
-    received: reply,
-    tags,
-    profile: "Story writing",
-    model: "Qwen3-Max",
-    page_url: "https://chat.qwen.ai/c/1",
-    blocks: ["Story voice", "Memory", "No clichés", "Your message"],
-    notes: [],
-  });
-  put("chats", ".promptpipe/chats/c1/turns.json", [
-    turn(
-      "t1",
-      "Make the second paragraph shorter and darker.",
-      "It was low and salt-grey. Warm, which the rock never was.",
-    ),
-    turn("t2", "Good. Now the door.", "The door had no handle, only a hum.", [
-      "draft",
-      "story",
-      "rp",
-    ]),
-  ]);
+  put("chats", ".promptpipe/chats/c1/turns.json", TURNS);
 };
 
 module.exports = { core_build, server_start, sample_put, ROOT, PLATFORM_RELAY };

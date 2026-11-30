@@ -1,0 +1,169 @@
+"use strict";
+// The screen's regressions (Prism's list, 2026-11-30), on the real app (flow.js): dragging chats
+// into, out of and within lists, the New folder dialog, Quick edit's Edit, typed text through a
+// redraw, the chat's place when a reply comes, and Look. Run: npm run flow. NOT TESTED against the
+// phone, up for refinement.
+const { describe, test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const { run_start, run_stop, message_send, problems_none, screen_text } = require("./flow.js");
+
+// A row by its own name (not a folder row that holds it), and the chats' order as drawn.
+const row_get = (page, name) =>
+  page.locator("#iske-host .row:not(:has(.row))", { hasText: name }).first();
+const file_get = (page, id) =>
+  page.evaluate((c) => PP.state_get().chats.find((x) => x.id === c).file, id);
+const names_get = (page) =>
+  page.evaluate(() =>
+    [...document.querySelector("#iske-host").shadowRoot.querySelectorAll(".row:not(:has(.row))")]
+      .map((r) => r.innerText.split("\n")[0])
+      .filter(Boolean),
+  );
+
+// A row dragged by its handle and dropped on another row (a little below its middle: after it).
+const drag = async (page, from, to, below = 0) => {
+  const a = await from.locator(".handle").boundingBox();
+  const b = await to.boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + below, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+};
+
+// The Chats drawer open and done sliding in (a drag measures where the rows are).
+const drawer_open = async (page) => {
+  const open = await page.evaluate(() => Boolean(PP.state_get().ui.drawer));
+  if (!open) await page.evaluate(() => PP.command_run("drawer"));
+  await row_get(page, "Plain test").waitFor({ timeout: 3000 });
+  await page.waitForTimeout(900);
+};
+
+// A folder's own row (its header), to drop a chat on.
+const folder_get = (page, name) => page.locator("#iske-host .exh", { hasText: name }).first();
+
+// Regressions 3 and 4: a loose chat onto a folder's row goes into it, and back out to the top.
+const drag_folders = async (run) => {
+  const { page } = run;
+  await drawer_open(page);
+  await drag(page, row_get(page, "Plain test"), folder_get(page, "Drafts"));
+  assert.match(await file_get(page, "c5"), /^Drafts\//, "dropped on the folder: inside it");
+  await drag(page, row_get(page, "Plain test"), row_get(page, "Feedback on chapter 3"), 10);
+  assert.doesNotMatch(await file_get(page, "c5"), /\//, "dropped on the loose list: at the top");
+  await problems_none(run);
+};
+
+// Regression 5: loose chats reordered stay in that order through a redraw (not date order).
+const drag_order = async (run) => {
+  const { page } = run;
+  await drawer_open(page);
+  const first = (await names_get(page)).filter((n) => /Plain test|Feedback/.test(n));
+  await drag(page, row_get(page, first[0]), row_get(page, first[1]), 10);
+  const moved = (await names_get(page)).filter((n) => /Plain test|Feedback/.test(n));
+  assert.deepEqual(moved, [first[1], first[0]], "the order changed");
+  await page.evaluate(() => PP.state_set((s) => ({ ...s })));
+  await page.waitForTimeout(200);
+  const after_redraw = (await names_get(page)).filter((n) => /Plain test|Feedback/.test(n));
+  assert.deepEqual(after_redraw, moved, "a redraw keeps it");
+  await problems_none(run);
+};
+
+// Regression 8: New folder's dialog: the field focused, labelled "Folder name", Create inside a
+// box at most 560 wide.
+const folder_dialog = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.command_run("folder_new"));
+  const dialog = page.locator("#iske-host .dialog, #iske-host [role=dialog]").first();
+  await dialog.waitFor({ timeout: 3000 });
+  assert.match(await dialog.innerText(), /Folder name/, "the field's label");
+  assert.doesNotMatch(await dialog.innerText(), /\bValue\b/, "not the generic label");
+  const focused = await page.evaluate(
+    () => document.querySelector("#iske-host").shadowRoot.activeElement?.tagName,
+  );
+  assert.equal(focused, "INPUT", "the field has the focus");
+  assert.ok((await dialog.boundingBox()).width <= 560, "at most 560 wide");
+  assert.equal((await dialog.locator("text=Create").count()) > 0, true, "Create inside the dialog");
+  await page.keyboard.press("Escape");
+  await problems_none(run);
+};
+
+// Regression 9: Quick edit's Edit opens the whole Profile sheet with its blocks.
+const quick_edit = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.chat_open("c1"));
+  await page.evaluate(() => PP.command_run("quick_edit"));
+  await page.locator("#iske-host .drawer >> text=Edit").first().click();
+  await page.locator("#iske-host >> text=Story voice").first().waitFor({ timeout: 3000 });
+  assert.match(await screen_text(page), /No clichés/, "the profile's blocks are listed");
+  await page.evaluate(() => PP.sheets_close());
+  await problems_none(run);
+};
+
+// Regression 10: what you typed, the caret and the box's scroll stay through a redraw.
+const typed_kept = async (run) => {
+  const { page } = run;
+  const box = page.locator("#iske-host textarea").first();
+  await box.fill("Half a thought, still typing");
+  await box.evaluate((b) => b.setSelectionRange(5, 5));
+  await page.evaluate(() => PP.state_set((s) => ({ ...s, turns: [...s.turns] })));
+  await page.waitForTimeout(200);
+  const kept = await box.evaluate((b) => [b.value, b.selectionStart]);
+  assert.deepEqual(kept, ["Half a thought, still typing", 5]);
+  await box.fill("");
+  await problems_none(run);
+};
+
+// Regression 12: scrolled up, a reply arriving doesn't move you, and "Jump to latest" shows.
+const scroll_kept = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.command_run("chat_new"));
+  for (let i = 0; i < 6; i += 1) await message_send(run, `Line ${i} ${"words ".repeat(60)}`);
+  const list = page.locator("#iske-host .follow").first();
+  await list.evaluate((l) => l.scrollTo(0, 0));
+  await page.waitForTimeout(200);
+  await message_send(run, "One more");
+  assert.equal(await list.evaluate((l) => l.scrollTop), 0, "your place stays");
+  assert.match(await screen_text(page), /Jump to latest|new ↓/, "Jump to latest shows");
+  await problems_none(run);
+};
+
+// Regression 13: Look's accent and UI scale reach Iske's style (its primary colour and --u).
+const look_follows = async (run) => {
+  const { page } = run;
+  const style_get = () =>
+    page.evaluate(() => {
+      const el = document.querySelector("#iske-host").shadowRoot.querySelector(".phone, .app, div");
+      const css = getComputedStyle(el);
+      return [css.getPropertyValue("--u").trim(), css.getPropertyValue("--m-primary").trim()];
+    });
+  const was = await style_get();
+  await page.evaluate(() =>
+    PP.apply_try((s) =>
+      PP.record_set(s, {
+        collection: "settings",
+        fields: { "look.scale": 120, "look.accent": "rose" },
+      }),
+    ),
+  );
+  await page.waitForTimeout(300);
+  const now = await style_get();
+  assert.notEqual(now[0], was[0], `the scale changed --u (${was[0]} → ${now[0]})`);
+  assert.notEqual(now[1], was[1], `the accent changed the primary (${was[1]} → ${now[1]})`);
+  await problems_none(run);
+};
+
+describe("the screen's regressions (the real app, Prism's list)", () => {
+  const run = {};
+  before(() => run_start(run));
+  after(() => run_stop(run));
+  const slow = { timeout: 60000 };
+  test("drag a chat into a folder and back out (3, 4)", () => drag_folders(run));
+  test("reordered chats keep their order through a redraw (5)", () => drag_order(run));
+  test("New folder's dialog: focus, label, Create inside, width (8)", () => folder_dialog(run));
+  test("Quick edit's Edit opens the whole profile (9)", () => quick_edit(run));
+  test("typed text and caret survive a redraw (10)", () => typed_kept(run));
+  test("scrolled up, a reply doesn't move you (12)", slow, () => scroll_kept(run));
+  // Known: in light mode the accent doesn't reach the primary (no colour library is given to
+  // Iske, so the light colours stay its defaults); sent to Prism 2026-11-30.
+  const known = { todo: "light mode keeps Iske's default primary" };
+  test("Look's accent and scale reach the style (13)", known, () => look_follows(run));
+});
