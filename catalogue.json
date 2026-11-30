@@ -58,7 +58,7 @@
       "path": "memory",
       "built_in": true,
       "hashes": {
-        "plugin.json": "d3386381c0e1d36fee9dbd0052d5cc446d89271c2f1dc1677114c33e1f7522ef",
+        "plugin.json": "501de13cab01a4e434663023cb0982c708f98c2f53ababadc68e530e938de92f",
         "memory.js": "af0d5b70fdad758e8156d40b63a5ffb0add1c45cf1672f7db5785c2be41b9149",
         "GUIDE.md": "e5e9f61783775ca2245d4238638f91366d7bdd7ff542f097b4800c4d379cab92"
       }
@@ -209,7 +209,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.3.4",
+      "version": "1.3.8",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,36 +219,36 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "7437c4e991032f986c23180a24e7e663a830c3660d7f2ee38da6d9aaae7852e7",
+        "plugin.json": "c0a2d5d497c97bfc520bbe254c5fa5a736d0d9257f343f3dec0459bff157f7de",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "ee55f7e4dec29fbb10dda76819a5a4d304ff303da0571ddac71fb19a2d338933",
+        "vendor/iske.js": "d10b0b465068806ac473ecb7aef66c69d2a88e5abb389db4e6a53ceee00f7012",
         "screen.css": "5592390dda9ef259137ed1dd450640f76b22a6a85f8044afc32e02f12a851aca",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
         "commands.js": "db4c3a3d98f649e372d61c54245f840e5d9956f5af615e4846ca538cf07a44aa",
         "actions.js": "05a32cb1d1275851c05ca9eb426c1052b5f41403992ae13903ca84917a0d500b",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "3536b8bf7d4d89ecb94cef927b036b0af994fac1c81b4d77aff29988c8d12d83",
+        "screen-data.js": "b8954d44f19affe4d40ee343cec92111a8decf679671ec10fabc5069b106ceb1",
         "find.js": "5a005c68d0a02077b4eb5bf40d67b97e9f4ff55f415e1640cefaa6181f484f74",
-        "app-data.js": "9dba6d4748479067cbc6baf9d12784c435b9b25f1bfd2f7ee9c5b38e7486ee0a",
-        "sheet-data.js": "2cf1abb97bea5ea272e606ae342e41f90434266d0161cf6f74c9d99d8c828321",
-        "profile-data.js": "73fd6289aaffd9fba1561d230b54cb5c9ec2fee6de8084a9e20ad611b6bc5166",
-        "plugin-data.js": "0a71f8c2c25c70f2c1d1cf73b48eb09ab53597c8b2370212713eb7eafa301064",
-        "info-data.js": "4ec35e5dc25571e61fb195bef9457f969161ffea2d1c7b30a8fc0942bee5c540",
-        "sheets.js": "5a084b4c8b7feb2314f069226a347b1d4cf60f48adcbe8b3f92aa3fa8b9edcff",
-        "screen-functions.js": "305d484d21009fd06ffc40cb6cbcade8ae4cb5a0f9957caff0fda2e0fa37b5d3",
-        "sheet-functions.js": "3b15772ff2d511df1d4e5b946e7d2f327fa2bc79073c865fd17419c602f089cf",
-        "profile-functions.js": "16f5cb7788a4f7d262a7328e3ff7dfc2c2f46854565797f6f524befdb0e1ec03",
+        "app-data.js": "eaea027aa6d69851b98d66f3cb91bdae9d7054d7c24408490d1b56b507ae1b58",
+        "sheet-data.js": "f1cd77b7c4c532ae79fbb5994c4cc0fce0aa36000670ac940df1f5bc58b8d97c",
+        "profile-data.js": "00b38b949ed0a82e9e28e72e0d6675cbaef2f51aa9c4328a0cb67bafdc2a0309",
+        "plugin-data.js": "bd8728a68e70d9bf4bf8fd0d46ab20b116606a5fee42688a34020997caa29ff2",
+        "info-data.js": "7cee42e8cc2b466e438f749bb6074fac9126599924087aafb903e77acf3604c1",
+        "sheets.js": "b62f4fbe2b24fc2d8921df159aa9ff11da6b5f7eceec12125c35ff9b7f0f2a3b",
+        "screen-functions.js": "959214f5f2edc5203334d7588e7c771b76c69de6937bf5cb361b885d1a04412a",
+        "sheet-functions.js": "b105055dd30c5b4437a17d596df261aa57adb69262d7dd40a44177d7356f8d3f",
+        "profile-functions.js": "1f3dbcd7bd806cb05a6bcab21182e4d8402c62855afac0d2d6e6895387e0f34b",
         "plugin-functions.js": "c6883b9524e36ef4beb93aed1a8a1567f9dab7ef80fc36f9ba2f719d4f3db6fe",
-        "sheet-writes.js": "6192f02231b85d72e5b82caf9d0d3cdb5335316bdf45a65d638060aad30b79b3",
-        "playground-data.js": "d51ff50d486165c91d3f2d5d1f4497e2495287870d469272eab000066b4de8fb",
-        "playground-writes.js": "01f154fab2038e72334cbeadfd6b3d90c35c23433ccdf0af366c3636c35fdf9b",
-        "screen.layout": "dec8c6e52d62c38fae3b8cda53d1d995f784bc1b6975348dd3d7bfec5df8fb57",
-        "settings.layout": "eefa47966968e840e770ab2e62531c9628f27e414044cd73af6aa3a539cec273",
-        "sheets.layout": "6828d55850d753d83aacf12ecc4c5ff5a6e09fb762a6de3b5bb734cd8741c540",
-        "screen.style": "66868404f76cb87d7e16e67b03571e9f3a112e1e1e7e0c90a002ada665d0c8e9",
-        "mount.js": "cfffee506ececd1fa95b412b79da37412992f30d1da7e8ceb14a4e9dc44e0391",
+        "sheet-writes.js": "6eb895ed22259b7778a6fe316163cc65e6defa69d97eaf1a4f73fc19acc66291",
+        "playground-data.js": "c96cfcaaffbc0d8cae88d852347036b348aec04cb61c090b7aeacb2f46e7e606",
+        "playground-writes.js": "5e33aa8bc15f3ad663bbcc9362e5f29c74f0a84429df5a60a1c52d2b677447ed",
+        "screen.layout": "bcaf38f77512220d69a1dbe6ddb06ebe53b4519928a8c835cc4d1fb7d5c08f77",
+        "settings.layout": "924ce1c3e501d12644d16ba7d73de9eff5c8b4b50a1b9c9b33367ba123bb96e8",
+        "sheets.layout": "d3ec32f5f8b021169e4af589982940f830c7b29e929bbd84980f3bd7031f97c9",
+        "screen.style": "3a1560c664bd18e06a4fbbed705a0c07f9799a7273a41c6b240ba22a7a1e8519",
+        "mount.js": "2a8446d159fe9a83e60e99d926a9d24ed54e910e1d6c0182a56e0e93baf53b1b",
         "screen.js": "10c6ea56d5c6dad7acb8ad83554755f9f55cf7d58fc4db834f0c7de2ac6f89d4"
       }
     },
@@ -283,7 +283,7 @@
         "plugin.json": "8a458c56deecfaf412f4179f29320308e9f8fca5ee9a55287348dd184b22d147",
         "vendor/turndown.js": "ead805af2012a8434b58f1dab07b452370a7dcd3e9665ff64fc1d61dd2e38e9a",
         "vendor/turndown-plugin-gfm.js": "cf744cc1b7580f06d64ce236a4ff2630a53d389eccf2133a09d71ca443511912",
-        "routine.js": "0fe2cda96ba93d332281cefea3c92c9d486bb82e0ab90b16882803abe63bb8f2"
+        "routine.js": "a12ca717ed5960882e07ee008980f5b60b6432d7a1db1c20585912f398335143"
       }
     },
     {

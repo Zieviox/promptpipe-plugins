@@ -161,7 +161,7 @@ const profile_name_set = (page, id, name) =>
 const quick_rename_change = async (run) => {
   const { page } = run;
   const drawer = drawer_root(page);
-  await drawer.locator("button", { hasText: "Story writing" }).first().click();
+  await page.locator("#iske-host [role=button]", { hasText: "Story writing" }).first().click();
   await drawer.locator("input:not([type=checkbox])").first().fill("Story work");
   await drawer.locator("button", { hasText: "Save" }).first().click();
   await page.waitForTimeout(200);

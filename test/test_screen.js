@@ -147,7 +147,10 @@ test(
         .locator("#iske-host .drawer", { hasText: "Story voice" })
         .first()
         .waitFor({ timeout: 5000 });
-      await page.locator("#iske-host .drawer input[type=checkbox]").nth(0).click();
+      await page
+        .locator("#iske-host .drawer .row", { hasText: "Story voice" })
+        .locator("input[type=checkbox]")
+        .click();
       await page.waitForFunction(
         () => PP.state_get().config.blocks.find((b) => b.id === "b1").on === false,
         null,

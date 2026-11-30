@@ -39,7 +39,7 @@ ease emphasized-decelerate
 // Names: on-primary, secondary-container, on-secondary-container,
 //   surface, on-surface, on-surface-variant, surface-container,
 //   surface-container-high, surface-container-highest, outline, outline-variant,
-//   error, on-error, switch-on, switch-knob
+//   error, on-error, toggle-on, toggle-knob
 
 // Styles: "# name", then one prop per line. A blank line ends it.
 //   background, color   a %colour or #hex
