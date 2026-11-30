@@ -14,10 +14,10 @@ const LAYOUT = ["screen.layout", "settings.layout", "sheets.layout"]
 
 // The groups that are pop-ups (a drawer "-- d…", or opened with >>); the rest are screens.
 const FLOATS = new Set([
-  ...[
-    ...LAYOUT.matchAll(/^# ([^|\n$]+?)\s*(?:\$\S+\s*)*(?:--|\+) (?:[^|\n]*\s)?d(?:fs|fu)?\b/gm),
-  ].map((m) => m[1]),
-  ...[...LAYOUT.matchAll(/>> ([A-Z][^|"\n]*?)\s*(?=$|[|"]|--|\+)/gm)].map((m) => m[1]),
+  ...[...LAYOUT.matchAll(/^# ([^|\n$]+?)\s*(?:\$\S+\s*)*-- (?:[^|\n]*\s)?d(?:fs|fu)?\b/gm)].map(
+    (m) => m[1],
+  ),
+  ...[...LAYOUT.matchAll(/>> ([A-Z][^|"\n]*?)\s*(?=$|[|"]|--)/gm)].map((m) => m[1]),
   "Find",
   "Chat sheet",
   "Folder menu",

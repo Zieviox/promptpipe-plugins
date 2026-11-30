@@ -66,8 +66,8 @@
     "surface-container-highest": ["#e3e2e6", "#35343a"],
     "surface-container-low": ["#f3f3fa", "#1b1b1f"],
     "outline-variant": ["#c4c6d0", "#44474f"],
-    "switch-on": ["#2457d6", "#4a72d6"],
-    "switch-knob": ["#ffffff", "#ffffff"],
+    "toggle-on": ["#2457d6", "#4a72d6"],
+    "toggle-knob": ["#ffffff", "#ffffff"],
     "inverse-surface": ["#303034", "#e3e2e6"],
     "inverse-on-surface": ["#f2f0f4", "#303034"],
     "inverse-primary": ["#aec6ff", "#2457d6"],
@@ -135,9 +135,8 @@
     while (m = re.exec(s)) {
       if (m[1] !== void 0) out.push({ q: m[1] });
       else if (m[2] !== void 0) out.push({ q: m[2] });
-      else if (m[0] === "--") out.push({ t: "+" });
-      else if (/^--[^-]/.test(m[0])) out.push({ t: "+" }, { t: m[0].slice(2) });
-      else if (/^\+[^+]/.test(m[0])) out.push({ t: "+" }, { t: m[0].slice(1) });
+      else if (m[0] === "--") out.push({ t: "--" });
+      else if (/^--[^-]/.test(m[0])) out.push({ t: "--" }, { t: m[0].slice(2) });
       else out.push({ t: m[0] });
     }
     return out;
@@ -187,12 +186,8 @@
   var isMod = (x) => x.q !== void 0 || isRef(x) || /^([a-z]+?)(?:@[\w./]+(-\S*)?|\d+(\.\d+)?)?$/.test(x.t || "");
   var dashAt = (tk) => tk.findIndex((x, i) => isTok(x, ["\u2014", "\u2013"]) && i < tk.length - 1 && tk.slice(i + 1).every(isMod));
   function takeMods(tk, n, warn2) {
-    let at = tk.findIndex((x) => isTok(x, ["+"]));
+    let at = tk.findIndex((x) => isTok(x, ["--"]));
     if (at < 0) at = dashAt(tk);
-    if (at < 0) {
-      at = tk.findIndex((x) => isTok(x, ["/"]));
-      if (at >= 0) warn2(`line ${n.line}: modifiers now start with -- (not /)`);
-    }
     if (at < 0) return tk;
     tk.slice(at + 1).forEach((x) => parseMod(x, n, warn2));
     return tk.slice(0, at);
@@ -415,7 +410,7 @@
     "outline": "outline",
     "error": "error",
     "on-error": "onError",
-    "switch-on": "primary",
+    "toggle-on": "primary",
     "inverse-surface": "inverseSurface",
     "inverse-on-surface": "inverseOnSurface",
     "inverse-primary": "inversePrimary"
@@ -2579,7 +2574,7 @@ button.item{cursor:pointer}
 .sw input{position:absolute;inset:0;z-index:1;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 .sw i{position:absolute;inset:0;border-radius:calc(16px*var(--u));background:var(--m-surface-container-highest);border:calc(2px*var(--u)) solid var(--m-outline);transition:background .15s}
 .sw i::after{content:"";position:absolute;top:calc(6px*var(--u));left:calc(6px*var(--u));width:calc(16px*var(--u));height:calc(16px*var(--u));border-radius:50%;background:var(--m-outline);transition:all .15s}
-.sw input:checked+i{background:var(--m-switch-on);border-color:var(--m-switch-on)}
+.sw input:checked+i{background:var(--m-toggle-on);border-color:var(--m-toggle-on)}
 .sw input:checked+i::after{top:calc(2px*var(--u));left:calc(22px*var(--u));width:calc(24px*var(--u));height:calc(24px*var(--u));background:var(--m-on-primary)}
 .sw input:disabled{cursor:default}.sw input:disabled+i{opacity:.55}
 .rad{width:calc(20px*var(--u));height:calc(20px*var(--u));border-radius:50%;border:calc(2px*var(--u)) solid var(--m-outline);flex:none;display:flex;align-items:center;justify-content:center}
