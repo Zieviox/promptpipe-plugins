@@ -2545,8 +2545,8 @@
 .item{display:flex;align-items:center;gap:calc(16px*var(--u));padding:calc(max(2px, 10px - var(--dn,0px) / 2)*var(--u)) calc(16px*var(--u));border-radius:0;background:transparent;color:var(--m-on-surface);border:0;font:inherit;text-align:left;width:100%;min-height:calc((56px - var(--dn,0px))*var(--u));position:relative;flex-shrink:0}
 button.item{cursor:pointer}
 .item .main{flex:1;min-width:0;display:flex;flex-direction:column}
-.item .lbl{letter-spacing:.calc(5px*var(--t))}
-.sub2{letter-spacing:.calc(25px*var(--t))}
+.item .lbl{letter-spacing:calc(.5px*var(--t))}
+.sub2{letter-spacing:calc(.25px*var(--t))}
 .item:has(.sub2){min-height:calc((72px - var(--dn,0px))*var(--u))}
 .item.btn{min-height:calc((40px - var(--dn,0px))*var(--u));border-radius:calc(20px*var(--u));padding:calc(8px*var(--u)) calc(24px*var(--u));background:var(--m-secondary-container);color:var(--m-on-secondary-container);justify-content:center;text-align:center;font-size:calc(14px*var(--t));font-weight:500;gap:calc(8px*var(--u))}
 .item.btn .main{flex:0 1 auto}
@@ -2708,7 +2708,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .drawer .screen .row .item:not(.btn){margin-inline:0}
 .drawer .screen .row .row{margin-inline:0}
 .drawer .screen .item:not(.exh) .chev{display:none}
-.drawer .screen .exh{color:var(--m-on-surface-variant)}
+
 .drawer .screen .row:has(>.cell>.item.hl,>.cell>.grp>.item.hl){background:var(--m-secondary-container);color:var(--m-on-secondary-container)}
 .drawer .screen .row .item.hl{background:transparent}
 .drawer .screen .item .sub2{font-weight:400}
@@ -2810,5 +2810,19 @@ span.txt:not(.mdt){white-space:pre-line}
 .floatp.menu .screen .item:not(.btn){padding-inline:calc(12px*var(--u));min-height:calc(48px*var(--u));font-size:calc(14px*var(--t));font-weight:500;border-radius:0}
 /* M3 chip trailing icon (dropdown arrow): 18. */
 .chip>.chev{font-size:calc(18px*var(--u));margin-inline-start:calc(4px*var(--u))}
+
+/* Subheaders vs items (M3 Lists "subheader"; type scale from Compose TypographyTokens):
+   captions and expandable headers (e) are TitleSmall 14/20, weight 500, tracking .1, in primary,
+   with 16 above; items are BodyLarge 16/24 on-surface (ListTokens ListItemLabelText), their
+   second line BodyMedium 14/20 on-surface-variant (ListItemSupportingText). Drawer items stay
+   LabelLarge (NavigationDrawerTokens), so there the colour and the space above set headers apart. */
+.cap,.screen .item.exh,.drawer .screen .item.exh{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500;letter-spacing:calc(.1px*var(--t));color:var(--m-primary)}
+.screen .item.exh,.drawer .screen .item.exh{min-height:calc(48px*var(--u));margin-top:calc(8px*var(--u))}
+.drawer .screen .row:has(>.cell .exp)>.handle{top:calc(8px*var(--u));min-height:calc(48px*var(--u))}
+.drawer .screen .item.exh:not(.btn):not(.iconbtn){min-height:calc(48px*var(--u));padding-block:0;box-sizing:border-box}
+.screen .item.exh .chev{color:var(--m-primary)}
+/* The chat's reply foot (plain) keeps its own quiet fold row. */
+.screen .plain .item.exh{color:var(--m-on-surface-variant);font-weight:400;margin-top:0;padding-top:0;min-height:calc((32px - var(--dn,0px))*var(--u))}
+.screen .plain .item.exh .chev{color:var(--m-on-surface-variant)}
 ` };
 })();
