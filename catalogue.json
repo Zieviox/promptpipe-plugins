@@ -82,7 +82,7 @@
     {
       "id": "openai",
       "name": "OpenAI-style API",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "description": "Any service with an OpenAI-style chat API (OpenAI, OpenRouter, DeepSeek's API, a local server): its address, a credential for its host, and a model.",
       "tags": [
         "provider",
@@ -92,8 +92,8 @@
       "path": "openai",
       "built_in": true,
       "hashes": {
-        "plugin.json": "cde6c0057d43a20ee52cb96a1fb33f784472eb8d7ee4d47bd7b7fbe93656e5e1",
-        "api.js": "79993dbab4cafae7dc17ed31a30a2dfe5a95fff4bf71512cd070533bd11f330c"
+        "plugin.json": "a0ad35a47f523f937270ad1144e98776cfb9f222fed3183ca99c9aed2507e556",
+        "api.js": "5c70c380974133dc0df83ce91c7f8b6ed88ff135ff2c4b355e9750f71e3813c2"
       }
     },
     {
@@ -289,7 +289,7 @@
     {
       "id": "runtime-storage",
       "name": "Storage",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Storage: outside changes answered in one dialog, the local API's token, connections, the storage check, and the first things after the app starts.",
       "tags": [
         "runtime"
@@ -298,8 +298,8 @@
       "path": "runtime-storage",
       "built_in": true,
       "hashes": {
-        "plugin.json": "4f39d425b041af2a9a806947da1d450afddea0aa371c21df723980f0a3eee5bc",
-        "storage.js": "5c97d50e6076865485d5500fd638a91f4ea292e04a3bce7907dc2441b56c29a5"
+        "plugin.json": "da0667d769e38ff70ec995e04277b105b3b3984521c5573b6d3e472094965acd",
+        "storage.js": "6d7dc1d55279b63b6d2a41c2e6a543395940a36a55e09feb6f9ecc44e10ea568"
       }
     },
     {
