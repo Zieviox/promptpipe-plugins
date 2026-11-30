@@ -183,12 +183,12 @@ const site_menu = async (run) => {
   await page.evaluate(() => PP.sheets_close());
   await page.evaluate(() => PP.chat_open("c1"));
   await page.locator("#iske-host .topbar >> text=OpenAI-style API").first().click();
-  await page.locator("#iske-host >> text=Profile and provider…").first().waitFor();
+  await page.locator("#iske-host >> text=Provider settings…").first().waitFor();
   const text = await screen_text(page);
   for (const want of ["Qwen Chat", "Qwen3-Max", "DeepSeek", "test-model"])
     assert.ok(text.includes(want), `the menu shows “${want}”`);
   assert.ok(!/Get providers/.test(text), "Get providers is in the sheet");
-  await page.locator("#iske-host >> text=Profile and provider…").first().click();
+  await page.locator("#iske-host >> text=Provider settings…").first().click();
   await page.locator("#iske-host >> text=Get providers").first().waitFor({ timeout: 3000 });
   assert.match(await screen_text(page), /Get providers/, "the rest is in the sheet");
   await page.evaluate(() => PP.sheets_close());

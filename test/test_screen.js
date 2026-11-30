@@ -46,7 +46,7 @@ const SHEETS = [
   ["section", { name: "Advanced" }, "Advanced"],
   ["chat", {}, "Chat sheet"],
   ["move", {}, "Move to folder"],
-  ["provider", {}, "Profile and provider"],
+  ["provider", {}, "Provider settings"],
   ["quick", {}, "Quick edit"],
   ["profiles", {}, "Profiles"],
   ["profile", { id: "p1" }, "Profile"],

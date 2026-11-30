@@ -54,7 +54,7 @@ const GROUP_NAMES = {
   plugins: "Plugins",
   folder: "Folder menu",
   models: "Model and Options",
-  provider: "Profile and provider",
+  provider: "Provider settings",
   profiles: "Profiles",
   profile: "Profile",
   block: "Block",

@@ -81,13 +81,13 @@
 ## Copy @copy_full | Close <
 
 // The provider menu under the header's provider button (wireframe sitemenu): each provider with its model
-// and state dot, picked for this chat; the rest is in "Profile and provider…".
+// and state dot, picked for this chat; the rest is in "Provider settings…".
 # Provider menu
 ## @SITE_LIST L x :: @CHAT.SITE -- c
 ### @NAME x -- bd@STATE
 #### @MODEL T
 ## Open the site page @site_view
-## Profile and provider… @provider_sheet
+## Provider settings… @provider_sheet
 
 // Site view (PP SPEC "Site view" + app siteview.js): one tab per site page with its
 // state dot, the address bar, reload, and what the page is linked to.

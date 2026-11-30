@@ -20,13 +20,10 @@
 ## Saved for this provider and set on the page before each message. T_hint
 ## Back <
 
-// Grouped as the wireframe's "Profile and site" sheet: the profile, the provider, the page.
-# Profile and provider
-## Profile L
-### @S.PROFILE @sheet_profiles
-#### This chat's profile · tap to change T
-
-## Provider, for this chat L
+// The chat's provider: its model, its site page, this chat and the page (the profile is the
+// blocks' business: Quick edit and Settings › Profiles).
+# Provider settings
+## For this chat L
 ### Model and Options @models_open
 #### @S.MODEL T
 ### Open the site page @site_view

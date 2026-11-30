@@ -186,7 +186,7 @@ const models_get = (state) => {
 };
 
 const provider_get = (state) => ({
-  TITLE: "Profile and provider",
+  TITLE: "Provider settings",
   PROFILE: PP.profile_get(state, PP.chat_get(state)).name,
   MODEL: PP.model_get(state, PP.chat_get(state)) || "As the site has it",
   COMMANDS: ["site_link", "site_import", "site_newest", "site_decode"].map((id) => ({
