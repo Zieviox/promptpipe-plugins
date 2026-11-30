@@ -65,7 +65,7 @@ const choices_get = (state, def) => {
   return [];
 };
 
-// One setting as a form row, by its type: a switch, a choice (by its label), a text or number.
+// One setting as a form row, by its type: a toggle, a choice (by its label), a text or number.
 const field_get = (state, def, value, key) => {
   const choice = def.type === "choice" || def.key === "look.scale";
   const choices = choice ? choices_get(state, def) : [];
@@ -89,7 +89,7 @@ const settings_get = (state) => {
   const updates = ((state.catalogue && state.catalogue.updates) || []).length;
   return {
     TITLE: "Settings",
-    ROWS: GROUPS.map(([name, sub, sheet]) => ({
+    ITEMS: GROUPS.map(([name, sub, sheet]) => ({
       NAME: name,
       SUB: sub,
       SHEET: sheet || "section",

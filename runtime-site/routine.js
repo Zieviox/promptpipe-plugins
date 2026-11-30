@@ -67,13 +67,13 @@ const markdown = (() => {
 })();
 
 // The one way site text comes into the app: an element's HTML as Markdown (Turndown with GFM:
-// headings, lists, tables, code), the provider's parts of the given kinds left out; plain text if
+// headings, lists, tables, code), the provider's elements by the given selector names left out; plain text if
 // the conversion fails. A reply leaves out its thinking and the "strip" parts (citations); the
 // thinking leaves out "strip". The screen then shows all text with one Markdown renderer.
 const markdown_get = (provider, el, drop = ["strip"]) => {
   if (!el) return "";
   const copy = el.cloneNode(true);
-  for (const s of drop.flatMap((kind) => selectors_get(provider, kind))) {
+  for (const s of drop.flatMap((name) => selectors_get(provider, name))) {
     try {
       copy.querySelectorAll(s).forEach((n) => n.remove());
     } catch {
@@ -459,7 +459,7 @@ const reply_finish = async (provider, result) => {
 // ---------- versions of a message (branches) ----------
 
 // The element holding a reply, by its reference; and, when the site swaps in a version the app
-// doesn't know, the one at the same place among the page's replies of that kind.
+// doesn't know, the one at the same place among the page's replies of that name.
 const ref_find = (refs, at) => {
   for (const ref of refs) {
     const el = ref && document.getElementById(ref);
@@ -500,12 +500,12 @@ const site_version_set = async ({ want, refs = [] }, provider) => {
   const first = ref_find(refs);
   if (!first) return { done: false };
   const at = ref_place(first);
-  for (const kind of ["version_prev", "version_next"]) {
+  for (const name of ["version_prev", "version_next"]) {
     for (let i = 0; i < 12; i += 1) {
       const el = ref_find(refs, at);
       const button =
         el &&
-        selectors_get(provider, kind)
+        selectors_get(provider, name)
           .map((s) => el.querySelector(s))
           .find(Boolean);
       if (!button) break;
@@ -530,14 +530,14 @@ const thinking_near = (provider, el) => {
 };
 
 // The newest reply (waiting until it's finished if asked), or every turn in page order.
-// The elements of a kind, by one of the provider's selectors (alternatives for different versions
+// The elements by a selector name, by one of the provider's selectors (alternatives for different versions
 // of the site): each is tried and the one that fits this page is used: for your messages the one
 // finding the most (one may miss older messages), for replies the one whose count is nearest to
 // `near` (the number of your messages: one finding nested parts or thinking finds too many).
 // One selector only, so a message is never read twice; an element inside another is left out.
-const all_best = (provider, kind, near) => {
+const all_best = (provider, name, near) => {
   let best = [];
-  for (const s of selectors_get(provider, kind)) {
+  for (const s of selectors_get(provider, name)) {
     const found = all_find(s).filter((e) => text_get(e));
     const outer = found.filter((e) => !found.some((o) => o !== e && o.contains(e)));
     if (!outer.length) continue;

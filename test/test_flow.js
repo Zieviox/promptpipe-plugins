@@ -211,7 +211,7 @@ describe("the app end to end (stand-in core, every plugin)", () => {
     first_send(run),
   );
   test("a chat moves into a folder and out again (the drawer's drag)", () => folder_move(run));
-  test("a profile switch is the chat's own and the next send uses it", slow, () =>
+  test("a profile change is the chat's own and the next send uses it", slow, () =>
     profile_switch(run),
   );
   test("Memory sums up a chat over its max", slow, () => memory_check(run));

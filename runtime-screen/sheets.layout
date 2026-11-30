@@ -22,7 +22,7 @@
 
 # Profile and provider
 ## @S.PROFILE @sheet_profiles
-### This chat's profile · tap to switch T
+### This chat's profile · tap to change T
 ## Model and Options @models_open
 ### @S.MODEL T
 ## Open the site page @site_view
@@ -51,7 +51,7 @@
 ## Sent top to bottom @S.BLOCKS L -- m hd@S.HERE-
 ### @NAME x_wide :: @ON -- hd@IS_MESSAGE | › @block_open "Open the block" -- hd@IS_MESSAGE
 #### @SUB T
-### @NAME -- hd@IS_MESSAGE-
+### @NAME T -- hd@IS_MESSAGE-
 #### @SUB T
 ## Add a block @block_add -- hd@S.HERE-
 ### System prompts and plugins T
@@ -214,7 +214,7 @@
 ## Back <
 
 # Logs
-## Show @S.KINDS L :: @S.KIND -- cd
+## Show @S.TYPES L :: @S.TYPE -- cd
 ### @NAME
 ## Nothing here yet. T_hint -- hd@S.ENTRIES
 ## @S.ENTRIES L
@@ -290,7 +290,7 @@
 
 # Plugin sheet
 ## @S.TITLE T_hint
-## @S.ROWS L
+## @S.ITEMS L
 ### @NAME @plugin_row -- hd@TAP-
 #### @SUB T
 ### @NAME T -- hd@TAP

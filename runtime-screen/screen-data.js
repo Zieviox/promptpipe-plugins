@@ -51,7 +51,7 @@ const turn_item_build = (state, turn, site) => {
   const reply = {
     ROLE: "reply",
     ID: turn.id,
-    KIND: "turn",
+    SOURCE: "turn",
     SITE: turn.model ? `${site} · ${turn.model}` : site,
     TEXT: turn.reply || "",
     THINKING: turn.thinking || "",
@@ -62,7 +62,7 @@ const turn_item_build = (state, turn, site) => {
     TAGS: (turn.tags || []).map((t) => ({ NAME: `#${t}` })),
     PROBLEM: turn.error ? "This reply was cut short. The site may have the rest." : "",
   };
-  return [{ ROLE: "user", ID: turn.id, KIND: "turn", TEXT: turn.message || "" }, reply];
+  return [{ ROLE: "user", ID: turn.id, SOURCE: "turn", TEXT: turn.message || "" }, reply];
 };
 
 const send_status_format = (send, site) => {
@@ -79,7 +79,7 @@ const send_item_build = (state, send, site) => {
   const reply = {
     ROLE: "reply",
     ID: send.id,
-    KIND: "send",
+    SOURCE: "send",
     SITE: site,
     TEXT: send.reply || "",
     THINKING: send.thinking || "",
@@ -89,7 +89,7 @@ const send_item_build = (state, send, site) => {
     QUEUED: send.status === "queued" && !send.force,
     PROBLEM: send.status === "failed" ? PP.error_words(send.error, site) : "",
   };
-  return [{ ROLE: "user", ID: send.id, KIND: "send", TEXT: send.message || "" }, reply];
+  return [{ ROLE: "user", ID: send.id, SOURCE: "send", TEXT: send.message || "" }, reply];
 };
 
 // What plugins add before and after a turn (a sub-chat's divider, a note): their `turn_render`

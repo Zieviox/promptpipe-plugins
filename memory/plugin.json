@@ -107,7 +107,7 @@
           "label": "One summary of both sides"
         }
       ],
-      "description": "Apart: each part is summarised twice, once from only your messages and once from only the AI's, so the two can't be mixed up (two requests per part). In a profile, Add a block › Memory's texts puts Pinned facts, Your side, AI side and Recent messages in rows of their own."
+      "description": "Apart: each part is summarised twice, once from only your messages and once from only the AI's, so the two can't be mixed up (two requests per part). In a profile, Add a block › Memory's texts puts Pinned facts, Your side, AI side and Recent messages in blocks of their own."
     },
     {
       "key": "summary_plugins",

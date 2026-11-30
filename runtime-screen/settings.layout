@@ -86,7 +86,7 @@
 ### Ask each time
 ### Always keep both
 ### Always replace
-## @PLUGIN_ROWS L
+## @PLUGIN_EXTRAS L
 ### @LABEL @run
 ## Back <
 
@@ -129,50 +129,40 @@
 ### $sub T
 
 # Plugins | ▷ @plugin_guide "Plugin Guide" | ✕ @sheets_close
-## Tab L :: @PLUGINS.TAB -- ct
+// One page with only plugins (Gtex 2026-11-30); profiles are their own page (Edit profile).
+## Filter C :: @PLUGINS.FILTER -- c
 
-### Profile -- n@PROFILE_DOT
-#### Editing the active profile · tap to change @PROFILES L :: @PROFILE.NAME -- cd
-#### Sent top to bottom @PROFILE.BLOCKS L -- m
-##### Block @NAME @ON @SUB
+### All
+### Providers
+### Plugins
+### Themes
+### Passive
 
-#### Add a row > Add a block
-##### System prompts and message plugins T
+## Update all b_prim @update_all -- hd@UPDATE_COUNT-0
+### @UPDATE_TEXT T
 
-### Library -- n@UPDATE_COUNT
-#### Filter C :: @PLUGINS.FILTER -- c
+## @INSTALLED L
+### @NAME @plugin_open -- n@UPDATE
+#### @SUB T
 
-##### All
-##### AI sites
-##### Message plugins
-##### Themes
-##### Tools
+## Get more @OFFERS L
+### @NAME @plugin_get -- i@./get
+#### @SUB T
 
-#### Update all b_prim @update_all -- hd@UPDATE_COUNT-0
-##### @UPDATE_TEXT T
+## @FAILED L
+### @NAME b_danger
+#### @ERROR T
 
-#### @INSTALLED L
-##### @NAME @plugin_open -- n@UPDATE
-###### @SUB T
+## Plugin Sources L
+### Official
+#### Zieviox/promptpipe-plugins · signed with the key built into the app T
 
-#### Get more @OFFERS L
-##### @NAME @plugin_get -- i@./get
-###### @SUB T
+## @SOURCES L
+### @URL x :: @ON @source_remove
+#### @KEY · tap to remove T
 
-#### @FAILED L
-##### @NAME b_danger
-###### @ERROR T
-
-#### Plugin Sources L
-##### Official
-###### Zieviox/promptpipe-plugins · signed with the key built into the app T
-
-#### @SOURCES L
-##### @URL x :: @ON @source_remove
-###### @KEY · tap to remove T
-
-#### Add repository @source_add
-##### A friend's plugin repository, with a signed catalogue T
+## Add repository @source_add
+### A friend's plugin repository, with a signed catalogue T
 
 #### Install L
 ##### Install from a file @plugin_file_install -- i@./impexp

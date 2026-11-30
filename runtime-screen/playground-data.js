@@ -1,8 +1,8 @@
 "use strict";
-// The names the playground's PP layouts read (screen.layout's Chat sheet, Move to, Site menu,
+// The names the playground's PP layouts read (screen.layout's Chat sheet, Move to, Provider menu,
 // Site view, Quick edit, Edit profile; settings.layout's Settings, sections and Plugins), from
 // the State. A section's names are its settings' keys: LOOK.STAY_AT_BOTTOM is
-// look.stay_at_bottom (a choice by its label, a switch, a number, a text).
+// look.stay_at_bottom (a choice by its label, a toggle, a number, a text).
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 const folder_of = (file) => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "");
@@ -64,17 +64,16 @@ const profile_part_get = (state) => {
     QUICK_PROFILE: quick.name,
     BLOCKS: blocks.map((b) => ({ ...b, HELP: b.SUB })),
     PROFILES: state.config.profiles.map((p) => p.name),
-    PROFILE_DOT: PP.raw_get(state),
   };
 };
 
 // The Plugins screen: the playground's names over plugin-data.js's.
 const FILTERS = [
   ["all", "All"],
-  ["provider", "AI sites"],
-  ["plugin", "Message plugins"],
+  ["provider", "Providers"],
+  ["plugin", "Plugins"],
   ["theme", "Themes"],
-  ["passive", "Tools"],
+  ["passive", "Passive"],
 ];
 const plugins_part_get = (state) => {
   const sheet =
@@ -83,7 +82,6 @@ const plugins_part_get = (state) => {
   const p = PP.sheet_parts_c.plugins(state, { filter });
   return {
     PLUGINS: {
-      TAB: sheet.tab === "catalogue" ? "Library" : "Profile",
       FILTER: (FILTERS.find(([k]) => k === filter) || FILTERS[0])[1],
     },
     UPDATE_COUNT: Number(p.UPDATES || 0),
@@ -120,7 +118,7 @@ const playground_data_get = (state) => {
       FOLDER: PP.typed_get(state, "setting:api.folder", PP.setting_get(state, "api.folder") || ""),
     },
     SAFE_MODE_LABEL: app.safe_mode ? "Leave safe mode" : "Restart in safe mode",
-    PLUGIN_ROWS: PP.section_extras_get(state, "Import and Export").map((r) => ({
+    PLUGIN_EXTRAS: PP.section_extras_get(state, "Import and Export").map((r) => ({
       LABEL: r.NAME,
       ID: r.ID,
     })),

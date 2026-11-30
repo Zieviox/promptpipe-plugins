@@ -1,6 +1,6 @@
 "use strict";
 // What the playground's layouts write outside S (playground-data.js's names): the chat sheet,
-// the drawer's search, Quick edit's switches, Edit profile, a section's settings by their key
+// the drawer's search, Quick edit's toggles, Edit profile, a section's settings by their key
 // (LOOK.MODE is look.mode), Plugins' tab, filter, profile and sources. mount.js hands each write
 // here by its path.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
@@ -10,7 +10,7 @@ const record_set = (collection, id, fields, message) =>
 const setting_save = (key) => (v) =>
   PP.apply_try((x) => PP.record_set(x, { collection: "settings", fields: { [key]: v } }));
 
-// A setting by its data path, as a switch, a choice by its label, or a text or number.
+// A setting by its data path, as a toggle, a choice by its label, or a text or number.
 const setting_write = (state, [section, name], value, data) => {
   const key = `${section}.${name}`.toLowerCase();
   const def = state.schemas.settings.find((d) => d.key === key);
@@ -55,7 +55,6 @@ const plugins_write = (state, name, value, data) => {
       sheets: [...ui.sheets.slice(0, -1), { name: "plugins", data: { ...sheet.data, ...change } }],
     }));
   if (!sheet || sheet.name !== "plugins") return;
-  if (name === "TAB") return reopen({ tab: value === "Library" ? "catalogue" : "profile" });
   const label = PP.chip_pick(value, data.PLUGINS.FILTER);
   const type = PP.PLAYGROUND_FILTERS.find(([, l]) => l === label);
   if (type) reopen({ filter: type[0] });

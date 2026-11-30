@@ -26,7 +26,7 @@ const chip_pick = (value, before) => {
   return list.filter((x) => x !== before).pop() || null;
 };
 
-// A setting row's write (a switch, a choice by its label, a text or number), saved by `save`.
+// A setting row's write (a toggle, a choice by its label, a text or number), saved by `save`.
 const field_write = (state, def, which, value, save, key) => {
   if (which === "ON") return save(!!value);
   if (which === "PICK") {
@@ -86,7 +86,6 @@ const plugins_reopen = (data, change) =>
   }));
 
 const plugins_write = (state, data, [name, i], value, S) => {
-  if (name === "TAB") return plugins_reopen(data, { tab: String(value).toLowerCase() });
   if (name === "FILTER") {
     const label = chip_pick(value, (S.FILTER || [])[0]);
     const type = PP.PLUGIN_TYPES.find(([, l]) => l === label);
@@ -133,8 +132,8 @@ const credential_write = (state, data, [name, key], value) => {
 };
 
 const log_write = (state, data, [name], value) => {
-  const kind = name === "KIND" && PP.LOG_KINDS.find(([, l]) => l === value);
-  if (kind) PP.ui_set(() => ({ log_type: kind[0] }));
+  const type = name === "TYPE" && PP.LOG_TYPES.find(([, l]) => l === value);
+  if (type) PP.ui_set(() => ({ log_type: type[0] }));
 };
 
 const WRITES = {

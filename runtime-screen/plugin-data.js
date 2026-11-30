@@ -27,7 +27,7 @@ const installed_item = (p, updates) => ({
   ID: p.id,
 });
 
-// The Profile tab: the profile you're editing (ui.plugins_profile) and its blocks.
+// The profile you're editing (ui.plugins_profile) and its blocks.
 const plugins_profile_get = (state) => {
   const editing =
     state.config.profiles.find((p) => p.id === state.ui.plugins_profile) ||
@@ -83,9 +83,8 @@ const plugins_catalogue_get = (state, filter) => {
   };
 };
 
-const plugins_get = (state, { tab = "profile", filter = "all" }) => ({
+const plugins_get = (state, { filter = "all" }) => ({
   TITLE: "Plugins",
-  TAB: tab === "catalogue" ? "Catalogue" : "Profile",
   ...plugins_profile_get(state),
   ...plugins_catalogue_get(state, filter),
 });

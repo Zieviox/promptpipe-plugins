@@ -10,7 +10,7 @@ const GUIDES = [
   { id: "site", title: "The AI Page", tips: 1 },
 ];
 
-const KINDS = [
+const LOG_TYPES = [
   ["all", "All"],
   ["errors", "Errors"],
   ["send", "Sends"],
@@ -53,7 +53,7 @@ const history_get = (state, { path }) => {
   };
 };
 
-// The log's entries of the kind picked (ui.log_type), newest first.
+// The log's entries of the type picked (ui.log_type), newest first.
 const log_shown_get = (state) => {
   const log = state.log || { entries: [], seen_at: "" };
   const type = state.ui.log_type || "all";
@@ -78,8 +78,8 @@ const log_get = (state) => {
   const type = state.ui.log_type || "all";
   return {
     TITLE: "Logs",
-    KINDS: KINDS.map(([, l]) => ({ NAME: l })),
-    KIND: (KINDS.find(([k]) => k === type) || KINDS[0])[1],
+    TYPES: LOG_TYPES.map(([, l]) => ({ NAME: l })),
+    TYPE: (LOG_TYPES.find(([k]) => k === type) || LOG_TYPES[0])[1],
     ENTRIES: log_shown_get(state)
       .slice(0, 200)
       .map((e) => ({
@@ -170,7 +170,7 @@ const turn_get = (state, { id }) => {
 PP.plugin_set({
   functions: {
     GUIDES,
-    LOG_KINDS: KINDS,
+    LOG_TYPES,
     log_shown_get,
     log_text_build,
     live_build,

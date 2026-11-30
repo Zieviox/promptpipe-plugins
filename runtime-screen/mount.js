@@ -89,7 +89,7 @@ const nav_get = (state) => {
   const last = groups.lastIndexOf(screens[screens.length - 1]);
   const base = ui.site_view.open ? "Site view" : "Chat";
   const pops = [
-    ...(screens.length ? [] : [ui.drawer ? "Chats" : null, ui.menu ? "Site menu" : null]),
+    ...(screens.length ? [] : [ui.drawer ? "Chats" : null, ui.menu ? "Provider menu" : null]),
     ...groups.slice(last + 1),
     state.changes.length ? "Changed outside the app" : null,
     ui.dialog ? "Dialog" : null,
@@ -109,7 +109,7 @@ const nav_answer = (e) => {
   const to = (e.nav && e.nav.to) || e.label || "";
   if (!e.nav || e.nav.type === "<") return PP.back_run();
   if (to === "Chats") return PP.ui_set(() => ({ drawer: true }));
-  if (to === "Site menu") return PP.ui_set(() => ({ menu: true }));
+  if (to === "Provider menu") return PP.ui_set(() => ({ menu: true }));
   if (to === "Site view") return PP.command_run("site_view");
   if (to === "Chat") return PP.sheets_close();
   if (to === "Find") return PP.command_run("find");
@@ -136,7 +136,7 @@ const page_pick = (state, name, data) => {
   if (page) PP.ui_set(() => ({ site_view: { open: true, page: page.id } }));
 };
 
-// A write into the data (a box, a switch, a pick, a chip), by its path.
+// A write into the data (a box, a toggle, a pick, a chip), by its path.
 const value_write = (store, a) => {
   const state = PP.state_get();
   const [name, sub] = a.path;
@@ -165,7 +165,7 @@ const move_write = (store, a) => {
   PP.sheet_move(PP.state_get(), S ? path.slice(1) : path, a.to, S ? store.data.S : store.data);
 };
 
-// A row dragged into another list of its group (a chat into a folder, Pinned, the top level):
+// A chat dragged into another list of its group (a chat into a folder, Pinned, the top level):
 // the lists found by their keys in the last view, the item in the data from before the drop.
 const across_write = (a) => {
   const lists = (live.ui && live.ui.last && live.ui.last.lists) || {};

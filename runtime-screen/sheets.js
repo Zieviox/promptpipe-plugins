@@ -17,7 +17,7 @@ const plugin_sheet_get = (state, make, data) => {
   const sheet = make(state, data || {}) || {};
   return {
     TITLE: sheet.title || "",
-    ROWS: (sheet.rows || []).filter(Boolean).map((r, i) => ({
+    ITEMS: (sheet.rows || []).filter(Boolean).map((r, i) => ({
       NAME: r.label || "",
       SUB: r.sub || "",
       TAP: typeof r.run === "function",
@@ -38,7 +38,7 @@ const sheet_data_get = (state) => {
     ? own(state, top.data || {})
     : other
       ? plugin_sheet_get(state, other, top.data)
-      : { TITLE: top.name, ROWS: [{ NAME: "Not available", SUB: "", TAP: false }] };
+      : { TITLE: top.name, ITEMS: [{ NAME: "Not available", SUB: "", TAP: false }] };
   return { ...S, ONE: state.ui.sheets.length < 2 };
 };
 

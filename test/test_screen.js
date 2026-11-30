@@ -54,7 +54,7 @@ const SHEETS = [
   ["block_add", { id: "p1" }, "Add a block"],
   ["prompts", {}, "Prompt Library"],
   ["plugins", {}, "Plugins"],
-  ["plugins", { tab: "catalogue" }, "Plugins"],
+  ["plugins", {}, "Plugins"],
   ["plugin_guide", {}, "Plugin Guide"],
   ["plugin", { id: "runtime-screen" }, "Plugin"],
   ["install", {}, "Install"],
@@ -147,7 +147,7 @@ test(
         .locator("#iske-host .drawer", { hasText: "Story voice" })
         .first()
         .waitFor({ timeout: 5000 });
-      await page.locator("#iske-host .drawer .sw input").nth(0).click();
+      await page.locator("#iske-host .drawer input[type=checkbox]").nth(0).click();
       await page.waitForFunction(
         () => PP.state_get().config.blocks.find((b) => b.id === "b1").on === false,
         null,

@@ -10,7 +10,7 @@ text-scale 100
 // Lists: grouped (M3 segmented list, the default) or flat.
 lists grouped
 
-// Density: 0 (M3 default) down to -4. Each step takes 4 off rows, bars, fields and
+// Density: 0 (M3 default) down to -4. Each level takes 4 off list items, bars, fields and
 // buttons (Material density: 4px interval; a 56 row goes down to 40 at -4).
 density 0
 
@@ -48,11 +48,11 @@ ease emphasized-decelerate
 //   text-weight         regular, medium, bold, or 100 to 900
 //   gap, margin         0 to 4
 //   width               px, or a % like 50%
-//   grow                share of a row
+//   grow                share of its line
 //   align               start, center or end
 //   ring                a %colour: a round outline (the wireframe's Find button)
 // A style named after a letter styles every line with that letter:
-//   b button, t text field, x switch, s slider, dt date,
+//   b button, t text field, x toggle, s slider, dt date,
 //   T text, I image, L list. An ID (b12, b_danger) adds to it.
 
 
@@ -95,6 +95,6 @@ text-size 2
 background #222222
 color #ffffff
 
-// A part that takes the rest of its row (a row with its own button beside it).
+// A part that takes the rest of its line (a line with its own button beside it).
 # wide
 grow 1

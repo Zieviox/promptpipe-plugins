@@ -1,11 +1,11 @@
-// PromptPipe's screen in Iske: the chat, the Chats drawer, the site menu, the site view, Find,
+// PromptPipe's screen in Iske: the chat, the Chats drawer, the provider menu, the site view, Find,
 // toasts, banners, dialogs and the guides. The sheets are in sheets.layout. Data comes from
 // screen-data.js, app-data.js and playground-data.js; the functions are in the *-functions.js
 // files. PP keeps where you are (sheets, drawer, menu): Iske runs controlled and mount.js tells it.
 // From the Iske playground's PP example (examples/pp/app.layout, v81), with PP's functions.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
-# Chat -- hd | ☰ @drawer -- bd@UNREAD "Your chats and folders" | @TITLE T @chat_sheet "The chat's sheet: tags, folder, export and its history" | @SITE_PILL C_pill >> Site menu -- bd@SITE_STATE "The provider this chat uses and its model; the dot is green when its page is ready" | 🔍 b_find @find "Find any chat, message or function by name" | ? @help -- hd@HELP_BUTTON- "Help: tap, then tap anything"
+# Chat -- hd | ☰ @drawer -- bd@UNREAD "Your chats and folders" | @TITLE T @chat_sheet "The chat's sheet: tags, folder, export and its history" | @SITE_PILL C_pill >> Provider menu -- bd@SITE_STATE "The provider this chat uses and its model; the dot is green when its page is ready" | 🔍 b_find @find "Find any chat, message or function by name" | ? @help -- hd@HELP_BUTTON- "Help: tap, then tap anything"
 
 ## Say hello: type a message and send. T_hint -- hd@MESSAGES
 
@@ -54,7 +54,7 @@
 ## @CHAT.COMMANDS L -- hd@CHAT.COMMANDS-
 ### @NAME @command_run
 ## Versions and branches
-### Switch with the arrows @versions_help
+### Go between versions with the arrows @versions_help
 #### Send again keeps the old reply. Edit and resend branches the chat from that message. T
 ## History
 ### @CHAT.SAVED_TEXT > History
@@ -75,22 +75,22 @@
 ### @NAME T
 #### @TIME T_hint
 
-// What was really sent for one reply (profile rows + your message).
+// What was really sent for one reply (the profile's blocks + your message).
 # Full text
 ## @FULL_TEXT T -- nm
 ## Copy @copy_full | Close <
 
-// The site pill's menu (wireframe sitemenu): each site with its model and state dot, picked
-// for this chat; the rest lives in "Site, model and profile…".
-# Site menu
+// The provider menu under the header's provider button (wireframe sitemenu): each provider with its model
+// and state dot, picked for this chat; the rest is in "Profile and provider…".
+# Provider menu
 ## @SITE_LIST L x :: @CHAT.SITE -- c
 ### @NAME x -- bd@STATE
 #### @MODEL T
-## Site, model and profile… @provider_sheet
+## Profile and provider… @provider_sheet
 
 // Site view (PP SPEC "Site view" + app siteview.js): one tab per site page with its
 // state dot, the address bar, reload, and what the page is linked to.
-# Site view -- hd | @SV.TITLE T | @SV.PILL C_pill >> Site menu
+# Site view -- hd | @SV.TITLE T | @SV.PILL C_pill >> Provider menu
 ## @PAGES L x :: @SV.PAGE -- ct | ⊕ @page_add "New page"
 ### @NAME -- bd@STATE | ✕ @page_close -- hd@LINKED-
 ## ‹ @page_back "Back inside the site" | Address t :: @SV.URL | ↻ @page_reload "Go, or reload" | ⋯ @page_report "Copy page report (to fix a site)"
@@ -146,15 +146,15 @@
 ## Delete folder b_danger @folder_delete
 
 // Quick edit (wireframe plusDrawer, SPEC "Message bar"): the chat's profile by name (tap to
-// rename), its dropdown, its rows in order (switch, drag or arrows; "Your message" moves but has
-// no switch), then what you can add to your message. Data: S from profile-data.js's quick_get.
+// rename), its dropdown, its blocks in order (toggle, drag or arrows; "Your message" moves but
+// has no toggle), then what you can add to your message. Data: S from profile-data.js's quick_get.
 # Quick edit -- d hd | @S.TITLE T @quick_rename "Rename this profile" | Edit profile b_pill @profile_edit | ? @help | ✕ <
 ## Quick edit · tap the name to rename T_hint -- hd@S.RENAMING
 ## Profile name t :: @S.NAME_EDIT -- hd@S.RENAMING- | Save b_pill @quick_rename_save -- hd@S.RENAMING-
-## This chat's profile · tap to switch @S.PROFILES L :: @S.PROFILE -- cd
+## This chat's profile · tap to change @S.PROFILES L :: @S.PROFILE -- cd
 ## Use the profile x :: @S.USE
 ### @S.USE_TEXT T
-## Switch on or off, drag to reorder. T_hint
+## Turn blocks on or off, drag to reorder. T_hint
 ## @S.BLOCKS L -- m
 ### @NAME x :: @ON -- hd@IS_MESSAGE
 #### @SUB T
@@ -253,4 +253,4 @@
 ## @TITLE > Chat "The chat's sheet: tags, folder, export and its history."
 
 # The AI Page -- gd
-## The site page "Open its site from the pill at the top to see the page the app writes to; replies come back here."
+## The site page "Open its site from the provider button at the top to see the page the app writes to; replies come back here."

@@ -58,7 +58,7 @@ const CHAT_FNS = {
   help: cmd("help_mode"),
   copy_mine: (s, item) => copy(item.TEXT),
   edit_mine: (s, item) =>
-    PP.draft_set(item.TEXT, item.KIND === "turn" ? { replaces: item.ID } : {}),
+    PP.draft_set(item.TEXT, item.SOURCE === "turn" ? { replaces: item.ID } : {}),
   copy: (s, item) => copy(item.TEXT),
   quote: (s, item) =>
     PP.draft_set(
@@ -113,7 +113,7 @@ const DRAWER_FNS = {
   site_view: cmd("site_view"),
   site_chats: cmd("site_chats"),
   provider_sheet: () => PP.sheet_open("provider"),
-  get_providers: () => PP.sheet_open("plugins", { tab: "catalogue", filter: "provider" }),
+  get_providers: () => PP.sheet_open("plugins", { filter: "provider" }),
   select: (s) =>
     s.ui.selection.on ? selection_close() : PP.ui_set(() => ({ selection: { on: true, ids: [] } })),
   chat_new: cmd("chat_new"),

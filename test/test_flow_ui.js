@@ -7,7 +7,7 @@ const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { run_start, run_stop, message_send, problems_none, screen_text } = require("./flow.js");
 
-// A row by its own name (not a folder row that holds it), and the chats' order as drawn.
+// A chat by its own name (not the folder that holds it), and the chats' order as drawn.
 const row_get = (page, name) =>
   page.locator("#iske-host .row:not(:has(.row))", { hasText: name }).first();
 const file_get = (page, id) =>
@@ -19,7 +19,7 @@ const names_get = (page) =>
       .filter(Boolean),
   );
 
-// A row dragged by its handle and dropped on another row (a little below its middle: after it).
+// A chat dragged by its handle and dropped on another (a little below its middle: after it).
 const drag = async (page, from, to, below = 0) => {
   const a = await from.locator(".handle").boundingBox();
   const b = await to.boundingBox();
@@ -30,7 +30,7 @@ const drag = async (page, from, to, below = 0) => {
   await page.waitForTimeout(300);
 };
 
-// The Chats drawer open and done sliding in (a drag measures where the rows are).
+// The Chats drawer open and done sliding in (a drag measures where the chats are).
 const drawer_open = async (page) => {
   const open = await page.evaluate(() => Boolean(PP.state_get().ui.drawer));
   if (!open) await page.evaluate(() => PP.command_run("drawer"));
@@ -126,11 +126,11 @@ const scroll_kept = async (run) => {
   await problems_none(run);
 };
 
-// Quick edit (wireframe plusDrawer): the chat's profile by name, its dropdown, rows with their
-// kind and "Your message" without a switch, rename in place, switch the profile.
+// Quick edit (wireframe plusDrawer): the chat's profile by name, its dropdown, blocks with their
+// type and "Your message" without a toggle, rename in place, change the profile.
 const drawer_root = (page) =>
   page.locator("#iske-host .drawer", { hasText: "This chat's profile" }).first();
-const quick_rows = async (run) => {
+const quick_blocks = async (run) => {
   const { page } = run;
   await page.evaluate(() => PP.sheets_close());
   await page.evaluate(() => PP.chat_open("c1"));
@@ -138,11 +138,11 @@ const quick_rows = async (run) => {
   const drawer = drawer_root(page);
   await drawer.locator("text=Quick edit · tap the name to rename").waitFor({ timeout: 3000 });
   const text = await drawer.innerText();
-  for (const want of ["Story writing", "This chat's profile · tap to switch", "System prompt"])
+  for (const want of ["Story writing", "This chat's profile · tap to change", "System prompt"])
     assert.ok(text.includes(want), `shows “${want}”`);
   assert.ok(!/\bSelect\b|\bSettings\b/.test(text), "no Select or Settings");
   const mine = drawer.locator(".row", { hasText: "Your message" });
-  assert.equal(await mine.locator("input[type=checkbox]").count(), 0, "Your message: no switch");
+  assert.equal(await mine.locator("input[type=checkbox]").count(), 0, "Your message: no toggle");
   assert.equal(await mine.locator(".handle").count(), 1, "Your message moves");
   await problems_none(run);
 };
@@ -157,8 +157,8 @@ const profile_name_set = (page, id, name) =>
     [id, name],
   );
 
-// Quick edit's title renames the profile in place; the dropdown switches the chat's profile.
-const quick_rename_switch = async (run) => {
+// Quick edit's title renames the profile in place; the dropdown changes the chat's profile.
+const quick_rename_change = async (run) => {
   const { page } = run;
   const drawer = drawer_root(page);
   await drawer.locator("button", { hasText: "Story writing" }).first().click();
@@ -176,19 +176,19 @@ const quick_rename_switch = async (run) => {
   await problems_none(run);
 };
 
-// The site pill's menu: each site with its model, "Site, model and profile…" and nothing else;
-// the page, site chats and Get providers are in that sheet.
+// The provider menu under the header's provider button: each provider with its model, "Profile and
+// provider…" and nothing else; the site page, site chats and Get providers are in that sheet.
 const site_menu = async (run) => {
   const { page } = run;
   await page.evaluate(() => PP.sheets_close());
   await page.evaluate(() => PP.chat_open("c1"));
   await page.locator("#iske-host .topbar >> text=OpenAI-style API").first().click();
-  await page.locator("#iske-host >> text=Site, model and profile…").first().waitFor();
+  await page.locator("#iske-host >> text=Profile and provider…").first().waitFor();
   const text = await screen_text(page);
   for (const want of ["Qwen Chat", "Qwen3-Max", "DeepSeek", "test-model"])
     assert.ok(text.includes(want), `the menu shows “${want}”`);
-  assert.ok(!/Get providers|Open the site page/.test(text), "only sites in the menu");
-  await page.locator("#iske-host >> text=Site, model and profile…").first().click();
+  assert.ok(!/Get providers|Open the site page/.test(text), "only providers in the menu");
+  await page.locator("#iske-host >> text=Profile and provider…").first().click();
   await page.locator("#iske-host >> text=Open the site page").first().waitFor({ timeout: 3000 });
   assert.match(await screen_text(page), /Get providers/, "the rest is in the sheet");
   await page.evaluate(() => PP.sheets_close());
@@ -232,8 +232,8 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   test("typed text and caret survive a redraw (10)", () => typed_kept(run));
   test("scrolled up, a reply doesn't move you (12)", slow, () => scroll_kept(run));
   test("Look's accent and scale reach the style (13)", () => look_follows(run));
-  test("Quick edit: the profile's rows as the wireframe has them", () => quick_rows(run));
-  test("Quick edit: rename in place, switch the profile", () => quick_rename_switch(run));
-  test("the site pill's menu: sites with their models, the rest in the sheet", () =>
+  test("Quick edit: the profile's blocks as the wireframe has them", () => quick_blocks(run));
+  test("Quick edit: rename in place, change the profile", () => quick_rename_change(run));
+  test("the provider menu: providers with their models, the rest in the sheet", () =>
     site_menu(run));
 });

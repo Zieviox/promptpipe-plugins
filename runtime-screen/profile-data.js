@@ -18,11 +18,7 @@ const SCOPES = [
 const label_of = (pairs, value) => (pairs.find(([v]) => v === value) || pairs[0])[1];
 
 const block_type_format = (b) =>
-  b.type === "message"
-    ? "Your text goes here"
-    : b.type === "prompt"
-      ? "System prompt"
-      : "Message plugin";
+  b.type === "message" ? "Your text goes here" : b.type === "prompt" ? "System prompt" : "Plugin";
 
 // A profile's blocks in order; ON is the chat's own toggle (with a chat) or the block's own.
 const blocks_get = (state, profile, chat) =>

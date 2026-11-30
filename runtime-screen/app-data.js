@@ -89,7 +89,7 @@ const site_view_get = (state) => {
   const linked = shown && state.chats.find((c) => c.site_url && shown.url.startsWith(c.site_url));
   return {
     TITLE: `AI page${plugin ? ` · ${plugin.manifest.name}` : ""}`,
-    PILL: ["Profile and site"],
+    PILL: ["Profile and provider"],
     PAGES: state.pages.map((p, i) => ({ ID: p.id, NAME: names[i], STATE: page_dot_get(p) })),
     PAGE: shown ? names[state.pages.indexOf(shown)] : "",
     URL: shown ? typed_get(state, `url:${shown.id}`, shown.url) : "",
