@@ -119,7 +119,8 @@ const CHAT_SHEET_FNS = {
   chat_repeats_remove: repeats_remove,
   chat_share: cmd("chat_share"),
   chat_move: (s) => PP.sheet_open("move", { ids: [s.ui.chat] }),
-  command_run: (s, item) => item && PP.command_run(item.ID),
+  // A plugin's "Chat" command runs for this chat (PLUGINS.md: `data.chat`).
+  command_run: (s, item) => item && PP.command_run(item.ID, { chat: s.ui.chat }),
   chat_history: (s) => PP.sheet_open("history", { path: (PP.chat_get(s) || {}).file }),
   chat_delete: (s) => s.ui.chat && PP.chats_delete_ask([s.ui.chat]),
 };

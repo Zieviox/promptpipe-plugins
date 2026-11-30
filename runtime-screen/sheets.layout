@@ -80,7 +80,7 @@
 ## This block isn't in the profile any more T -- hd@S.HERE
 ## Your message T -- hd@S.IS_MESSAGE-
 ### Your text goes here. Move it to put blocks before or after it. T
-## On x :: @S.ON -- hd@S.IS_MESSAGE hd@S.HERE-
+## On x :: @S.ON -- hd@S.OTHER_BLOCK-
 ## Name t :: @S.NAME -- hd@S.EDITABLE-
 ## Text t :: @S.TEXT -- ml12 hd@S.EDITABLE-
 ## Send it @S.SENDS L x :: @S.SEND -- c hd@S.IS_PROMPT-
@@ -88,7 +88,9 @@
 ## @S.NUMBER_LABEL t :: @S.NUMBER -- hd@S.NUMBERED-
 ## It changes @S.SCOPES L x :: @S.SCOPE -- c hd@S.IS_PLUGIN-
 ### @NAME
-## Take it out of this profile b_danger @block_delete -- hd@S.IS_MESSAGE hd@S.HERE-
+## Settings @block_settings -- hd@S.HAS_SETTINGS-
+### The plugin's settings for this profile T
+## Take it out of this profile b_danger @block_delete -- hd@S.OTHER_BLOCK-
 ## Back <
 
 # Add a block
@@ -164,7 +166,7 @@
 ## Copy to edit @plugin_copy -- hd@S.COPYABLE-
 ### Into your plugin folder; your copy replaces this one T
 ## Remove b_danger @plugin_remove -- hd@S.REMOVABLE-
-## Built in T -- hd@S.REMOVABLE hd@S.HERE-
+## Built in T -- hd@S.BUILT_IN-
 ### Take it out of a profile instead. T_hint
 ## Back <
 

@@ -12,15 +12,22 @@ const parts_get = () => ({
   ...PP.sheet_parts_d,
 });
 
+// A plugin sheet's row (PLUGINS.md): { label, sub, right, run }; onClick is taken for run.
+const item_render = (row) => ({
+  label: row.label || "",
+  sub: [row.sub, row.right].filter(Boolean).join(" · "),
+  run: row.run || row.onClick,
+});
+
 // Another plugin's sheet: its rows as data; a tap finds the row again by its INDEX.
 const plugin_sheet_get = (state, make, data) => {
   const sheet = make(state, data || {}) || {};
   return {
     TITLE: sheet.title || "",
     ITEMS: (sheet.rows || []).filter(Boolean).map((r, i) => ({
-      NAME: r.label || "",
-      SUB: r.sub || "",
-      TAP: typeof r.run === "function",
+      NAME: item_render(r).label,
+      SUB: item_render(r).sub,
+      TAP: typeof item_render(r).run === "function",
       INDEX: i,
     })),
   };
@@ -186,6 +193,7 @@ const section_extras_get = (state, name) => {
 
 PP.plugin_set({
   functions: {
+    item_render,
     sheet_data_get,
     sheet_group_get,
     sheet_top_get,

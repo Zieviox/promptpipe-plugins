@@ -110,6 +110,8 @@ const block_get = (state, { id }) => {
     TITLE: PP.block_name_get(state, b),
     HERE: true,
     IS_MESSAGE: b.type === "message",
+    OTHER_BLOCK: b.type !== "message",
+    HAS_SETTINGS: !!(state.plugins.find((p) => p.id === b.plugin)?.manifest.settings || []).length,
     ON: b.on !== false,
     ...block_prompt_get(state, b),
     IS_PLUGIN: b.type === "plugin",

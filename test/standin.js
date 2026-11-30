@@ -88,14 +88,31 @@ const file_calls_build = (files) => {
   };
 };
 
+// A plugin written whole (an AI's answer, a link): yours, served from memory from the next start.
+const plugin_write = (plugins, installed, { plugin: id, files }) => {
+  installed[id] = files;
+  const manifest = JSON.parse(files["plugin.json"]);
+  const at = plugins.findIndex((p) => p.id === id);
+  plugins.splice(at < 0 ? plugins.length : at, 1, {
+    id,
+    copy: "yours",
+    other_copies: [],
+    manifest,
+  });
+  return { id, copy: "yours" };
+};
+
 // The core's calls, from memory: files by "root/path", and the runtime plugins as built in.
 // `pick` chooses which plugin folders count as installed (the runtime ones by default).
 const core_build = (pick = (id) => id.startsWith("runtime-")) => {
   const files = {};
   const plugins = plugins_built_in(pick);
+  const installed = {};
   return {
     files,
+    installed,
     plugin_list: () => plugins,
+    plugin_write: (d) => plugin_write(plugins, installed, d),
     ...file_calls_build(files),
     chats_folder_get: () => ({ folder: "/phone/chats", default: "/phone/chats" }),
   };
@@ -156,6 +173,8 @@ const server_start = (core) =>
       if (url.pathname.startsWith("/ui/"))
         return send("text/javascript", fs.readFileSync(path.join(LOADER, url.pathname.slice(4))));
       if (url.pathname.startsWith("/plugins/")) {
+        const [id, name] = url.pathname.slice(9).split(/\/(.*)/);
+        if ((core.installed || {})[id]) return send(type_get(name), core.installed[id][name] || "");
         const file = path.join(ROOT, url.pathname.slice(9));
         if (fs.existsSync(file)) return send(type_get(file), fs.readFileSync(file));
         res.writeHead(404);

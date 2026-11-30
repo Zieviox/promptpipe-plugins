@@ -482,7 +482,8 @@ const RUNS = {
         data: { ...from, confirmed: true },
       });
     }
-    if (answer) PP.toast("Installed. Restart the app to use it.");
+    // The plugin runs from a restart; the app restarts itself so it shows at once.
+    if (answer) await PP.call_try("app_start", { mode: "normal" });
   },
 };
 

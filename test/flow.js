@@ -58,6 +58,11 @@ const platform_build = (core) => ({
   bars_set: () => ({}),
   keyboard_set: () => ({}),
   vibration_start: () => ({}),
+  // The phone reloads the screen; the test reloads the page when it sees this.
+  app_start: () => {
+    core.started = (core.started || 0) + 1;
+    return {};
+  },
 });
 
 // The API's answer: the reply, in base64 when the message asks for it (the Base64 plugin).

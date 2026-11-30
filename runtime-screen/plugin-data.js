@@ -110,6 +110,7 @@ const plugin_flags_get = (state, p) => ({
   PREVIOUS: p.other_copies.length > 0,
   COPYABLE: p.copy === "built_in" && !state.app.safe_mode,
   REMOVABLE: p.copy !== "built_in",
+  BUILT_IN: p.copy === "built_in",
 });
 
 const plugin_get = (state, { id }) => {

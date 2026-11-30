@@ -181,7 +181,7 @@ const plugin_row = (s, item) => {
   const sheet = PP.sheet_top_get(s);
   const make = sheet && (PP.plugin_sheets || {})[sheet.name];
   const rows = make ? ((make(s, sheet.data || {}) || {}).rows || []).filter(Boolean) : [];
-  const row = item && rows[item.INDEX];
+  const row = item && rows[item.INDEX] && PP.item_render(rows[item.INDEX]);
   if (row && typeof row.run === "function") return row.run();
 };
 

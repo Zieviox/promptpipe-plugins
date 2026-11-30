@@ -7,6 +7,8 @@
 // refinement (Gtex 2026-11-30: a harness that tests functionality, not only the screen).
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   REPLY,
   SITE_REPLY,
@@ -202,6 +204,40 @@ const sub_chat_check = async (run) => {
   await problems_none(run);
 };
 
+// An AI's answer (Make a plugin with AI) installs, the app restarts, and the plugin's chat
+// commands, sheet rows and settings show (Gtex 2026-11-30: the AI's character-lorebook plugin).
+const ANSWER = fs.readFileSync(
+  path.join(__dirname, "fixtures", "character-lorebook.answer.md"),
+  "utf8",
+);
+const assert_soon = async (check, what) => {
+  for (let i = 0; i < 50 && !check(); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(check(), what);
+};
+const restart = async (run) => {
+  await run.page.reload();
+  await run.page.locator("#iske-host .topbar").first().waitFor({ timeout: 15000 });
+};
+const ai_plugin_check = async (run) => {
+  const { page, core } = run;
+  await page.evaluate(() => PP.sheet_open("plugin_guide"));
+  await page.locator("#iske-host textarea").last().fill(ANSWER);
+  await page.locator("#iske-host >> text=Install the answer").first().click();
+  await assert_soon(() => core.started === 1, "the app restarts itself");
+  await restart(run);
+  await page.evaluate(() => PP.chat_open(PP.state_get().chats[0].id));
+  await page.evaluate(() => PP.sheet_open("chat"));
+  await page.locator("#iske-host >> text=Character card").first().click();
+  await page.locator("#iske-host >> text=Personality").first().waitFor({ timeout: 3000 });
+  await page.evaluate(() => PP.sheet_open("plugin", { id: "character-lorebook" }));
+  await page.locator("#iske-host >> text=Settings").first().click();
+  await page
+    .locator("#iske-host >> text=Match lore keys as whole words")
+    .first()
+    .waitFor({ timeout: 3000 });
+  await problems_none(run);
+};
+
 describe("the app end to end (stand-in core, every plugin)", () => {
   const run = {};
   before(() => run_start(run));
@@ -222,4 +258,7 @@ describe("the app end to end (stand-in core, every plugin)", () => {
   test("Base64 encodes the message and decodes the reply", slow, () => base64_check(run));
   test("a failure whose message is an object shows words", slow, () => failure_words(run));
   test("the official catalogue loads and offers an update", () => catalogue_check(run));
+  test("an AI's plugin installs and its commands, rows and settings show", slow, () =>
+    ai_plugin_check(run),
+  );
 });
