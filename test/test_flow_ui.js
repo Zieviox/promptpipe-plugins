@@ -162,8 +162,5 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   test("Quick edit's Edit opens the whole profile (9)", () => quick_edit(run));
   test("typed text and caret survive a redraw (10)", () => typed_kept(run));
   test("scrolled up, a reply doesn't move you (12)", slow, () => scroll_kept(run));
-  // Known: in light mode the accent doesn't reach the primary (no colour library is given to
-  // Iske, so the light colours stay its defaults); sent to Prism 2026-11-30.
-  const known = { todo: "light mode keeps Iske's default primary" };
-  test("Look's accent and scale reach the style (13)", known, () => look_follows(run));
+  test("Look's accent and scale reach the style (13)", () => look_follows(run));
 });
