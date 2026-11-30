@@ -210,7 +210,6 @@ const turn_note_run = (where) => (state, item) => {
 
 const APP_FNS = {
   drawer: cmd("drawer"),
-  site_menu: () => PP.ui_set((ui) => ({ menu: !ui.menu })),
   toast_action: (s) => {
     const t = toast_top_get(s);
     if (!t || !t.action) return;

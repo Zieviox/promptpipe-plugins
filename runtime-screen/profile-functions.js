@@ -62,7 +62,12 @@ const toggles_reset = (s) => {
 };
 
 // Quick edit's title: tap to rename the chat's profile in place, Save keeps the new name.
-const renaming_set = (on) => PP.ui_set(() => ({ quick_renaming: on }));
+// Kept in the sheet's own data, so closing Quick edit drops it.
+const renaming_set = (on) =>
+  PP.ui_set((ui) => {
+    const top = ui.sheets[ui.sheets.length - 1];
+    return { sheets: [...ui.sheets.slice(0, -1), { ...top, data: { ...top.data, renaming: on } }] };
+  });
 const quick_rename = (s) => {
   PP.typed_set("quick_rename", PP.profile_get(s, PP.chat_get(s)).name);
   renaming_set(true);
@@ -72,7 +77,9 @@ const quick_rename_save = (s) => {
   const name = PP.typed_get(s, "quick_rename", profile.name).trim();
   renaming_set(false);
   if (!name || name === profile.name) return;
-  return apply((x) => PP.record_set(x, { collection: "profiles", id: profile.id, fields: { name } }));
+  return apply((x) =>
+    PP.record_set(x, { collection: "profiles", id: profile.id, fields: { name } }),
+  );
 };
 
 const QUICK_FNS = {

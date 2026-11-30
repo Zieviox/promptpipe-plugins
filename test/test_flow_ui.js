@@ -91,7 +91,7 @@ const quick_edit = async (run) => {
   const { page } = run;
   await page.evaluate(() => PP.chat_open("c1"));
   await page.evaluate(() => PP.command_run("quick_edit"));
-  await page.locator("#iske-host .drawer >> text=Edit").first().click();
+  await page.locator('#iske-host .drawer >> text="Edit profile"').first().click();
   await page.locator("#iske-host >> text=Story voice").first().waitFor({ timeout: 3000 });
   assert.match(await screen_text(page), /No clichés/, "the profile's blocks are listed");
   await page.evaluate(() => PP.sheets_close());
@@ -128,9 +128,11 @@ const scroll_kept = async (run) => {
 
 // Quick edit (wireframe plusDrawer): the chat's profile by name, its dropdown, rows with their
 // kind and "Your message" without a switch, rename in place, switch the profile.
-const drawer_root = (page) => page.locator("#iske-host .drawer").first();
+const drawer_root = (page) =>
+  page.locator("#iske-host .drawer", { hasText: "This chat's profile" }).first();
 const quick_rows = async (run) => {
   const { page } = run;
+  await page.evaluate(() => PP.sheets_close());
   await page.evaluate(() => PP.chat_open("c1"));
   await page.evaluate(() => PP.command_run("quick_edit"));
   const drawer = drawer_root(page);
@@ -160,7 +162,7 @@ const quick_rename_switch = async (run) => {
   const { page } = run;
   const drawer = drawer_root(page);
   await drawer.locator("button", { hasText: "Story writing" }).first().click();
-  await drawer.locator("input").first().fill("Story work");
+  await drawer.locator("input:not([type=checkbox])").first().fill("Story work");
   await drawer.locator("button", { hasText: "Save" }).first().click();
   await page.waitForTimeout(200);
   assert.equal(await profile_name(page), "Story work", "renamed in place");
@@ -178,6 +180,7 @@ const quick_rename_switch = async (run) => {
 // the page, site chats and Get providers are in that sheet.
 const site_menu = async (run) => {
   const { page } = run;
+  await page.evaluate(() => PP.sheets_close());
   await page.evaluate(() => PP.chat_open("c1"));
   await page.locator("#iske-host .topbar >> text=OpenAI-style API").first().click();
   await page.locator("#iske-host >> text=Site, model and profile…").first().waitFor();

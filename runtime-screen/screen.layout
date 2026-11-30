@@ -5,7 +5,7 @@
 // From the Iske playground's PP example (examples/pp/app.layout, v81), with PP's functions.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
-# Chat -- hd | ☰ @drawer -- bd@UNREAD "Your chats and folders" | @TITLE T @chat_sheet "The chat's sheet: tags, folder, export and its history" | @SITE_PILL C_pill @site_menu -- bd@SITE_STATE "The provider this chat uses and its model; the dot is green when its page is ready" | 🔍 b_find @find "Find any chat, message or function by name" | ? @help -- hd@HELP_BUTTON- "Help: tap, then tap anything"
+# Chat -- hd | ☰ @drawer -- bd@UNREAD "Your chats and folders" | @TITLE T @chat_sheet "The chat's sheet: tags, folder, export and its history" | @SITE_PILL C_pill >> Site menu -- bd@SITE_STATE "The provider this chat uses and its model; the dot is green when its page is ready" | 🔍 b_find @find "Find any chat, message or function by name" | ? @help -- hd@HELP_BUTTON- "Help: tap, then tap anything"
 
 ## Say hello: type a message and send. T_hint -- hd@MESSAGES
 
@@ -148,9 +148,8 @@
 // Quick edit (wireframe plusDrawer, SPEC "Message bar"): the chat's profile by name (tap to
 // rename), its dropdown, its rows in order (switch, drag or arrows; "Your message" moves but has
 // no switch), then what you can add to your message. Data: S from profile-data.js's quick_get.
-# Quick edit -- d hd
-## @S.TITLE @quick_rename "Rename this profile" -- hd@S.RENAMING | Edit profile b_pill @profile_edit | ? @help | ✕ <
-### Quick edit · tap the name to rename T
+# Quick edit -- d hd | @S.TITLE T @quick_rename "Rename this profile" | Edit profile b_pill @profile_edit | ? @help | ✕ <
+## Quick edit · tap the name to rename T_hint -- hd@S.RENAMING
 ## Profile name t :: @S.NAME_EDIT -- hd@S.RENAMING- | Save b_pill @quick_rename_save -- hd@S.RENAMING-
 ## This chat's profile · tap to switch @S.PROFILES L :: @S.PROFILE -- cd
 ## Use the profile x :: @S.USE
