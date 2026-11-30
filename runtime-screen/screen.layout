@@ -31,7 +31,7 @@
 
 // The message bar, stuck to the bottom.
 ## Editing your message · sent as a new version of it T_hint + hd@EDITING- | ✕ @edit_cancel + hd@EDITING-
-## Bar + ab cp
+## Bar + ab fl
 ### Message t :: @DRAFT + ml6
 ### ⊕ @quick_edit "Quick Edit: the profile's blocks for this chat, and files to add" | ⤢ @bigger "Bigger or smaller message box" | ▷ @send + hd@STOP "Send" | ■ @stop + hd@STOP- "Stop the reply"
 ### Send U ctrl+enter @send

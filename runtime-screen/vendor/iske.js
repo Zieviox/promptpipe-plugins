@@ -76,7 +76,7 @@
     "warn": ["#9a6400", "#e8b04b"]
   };
   var LETTER = /^([LTICU]|dt|[btxs])(\d+|_[\w-]+)?$/;
-  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "cp", "ml", "bd"];
+  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd"];
   var DRAWER = /^df?[seub]?$/;
   var drawerOf = (g) => g && g.mods.find((m) => DRAWER.test(m.id));
   var SIZES = [0, 12, 14, 16, 22, 24];
@@ -1124,7 +1124,7 @@
 
   // impl/js/src/view.js
   var ALIGN = { ac: "center", as: "start", ae: "end" };
-  var LOOKS = { pl: "plain", bu: "bubble", cp: "composer" };
+  var LOOKS = { pl: "plain", bu: "bubble", fl: "fill" };
   var FOLLOW = { seenUnder: 80, showOver: 60 };
   function renderNode(n, cx) {
     if (n.kind === "U") return renderInput(n, cx);
@@ -2494,7 +2494,10 @@ button.item{cursor:pointer}
 .rad{width:calc(20px*var(--u));height:calc(20px*var(--u));border-radius:50%;border:calc(2px*var(--u)) solid var(--m-outline);flex:none;display:flex;align-items:center;justify-content:center}
 .rad.on{border-color:var(--m-primary)}.rad.on::after{content:"";width:calc(10px*var(--u));height:calc(10px*var(--u));border-radius:50%;background:var(--m-primary)}
 .fld{display:flex;flex-direction:column;gap:calc(4px*var(--u));padding:calc(4px*var(--u)) calc(2px*var(--u))}
-.fld input[type=text],.fld input[type=date]{padding:0 calc(16px*var(--u));min-height:calc((56px - var(--dn,0px))*var(--u));border-radius:calc(4px*var(--u));border:calc(1px*var(--u)) solid var(--m-outline);background:var(--m-surface);color:var(--m-on-surface);font:inherit}
+.fld input[type=text],.fld input[type=date]{padding:0 calc(4px*var(--u));min-height:calc((56px - var(--dn,0px))*var(--u));border:0;border-bottom:calc(1px*var(--u)) solid var(--m-outline-variant);border-radius:0;background:transparent;color:var(--m-on-surface);font:inherit;outline:none}
+.fld input[type=text]:focus,.fld input[type=date]:focus{border-bottom:calc(2px*var(--u)) solid var(--m-primary)}
+.fld.fill input[type=text],.fld.fill input[type=date]{padding:0 calc(16px*var(--u));border:0;border-radius:calc(16px*var(--u));background:var(--m-surface-container-high)}
+.fld.fill input[type=text]:focus,.fld.fill input[type=date]:focus{border:0;outline:calc(2px*var(--u)) solid var(--m-primary)}
 .fld input[type=range]{width:100%;min-height:calc(32px*var(--u));accent-color:var(--m-primary)}
 .mv{display:flex;gap:calc(2px*var(--u));flex:none}
 .mv button{border:0;background:var(--m-surface-container-high);color:var(--m-on-surface);border-radius:calc(8px*var(--u));width:calc(32px*var(--u));height:calc(32px*var(--u));font:inherit;line-height:1}
@@ -2649,11 +2652,12 @@ span.txt:not(.mdt){white-space:pre-line}
 .plain .exh .chev{font-size:calc(20px*var(--u))}
 .bubble{align-self:flex-end;max-width:80%;padding:calc(12px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(20px*var(--u)) calc(4px*var(--u)) calc(20px*var(--u)) calc(20px*var(--u))}
 .plain .grp:has(>.bubble)>.split{align-self:flex-end}
-.composer{margin:calc(8px*var(--u));padding:calc(8px*var(--u)) calc(8px*var(--u)) calc(4px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(28px*var(--u));gap:calc(4px*var(--u))}
-.composer>.cap{display:none}
-.screen .composer :is(.fld,.split){margin-inline:0}
-.stick-b.composer{background:var(--m-surface-container-high);box-shadow:0 calc(24px*var(--u)) 0 var(--m-surface)}
-.composer .split>.splitcell:first-child{margin-right:auto}
+.grp.fill{margin:calc(8px*var(--u));padding:calc(8px*var(--u)) calc(8px*var(--u)) calc(4px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(28px*var(--u));gap:calc(4px*var(--u))}
+.grp.fill>.cap{display:none}
+.screen .grp.fill :is(.fld,.split){margin-inline:0}
+.stick-b.grp.fill{background:var(--m-surface-container-high);box-shadow:0 calc(24px*var(--u)) 0 var(--m-surface)}
+.grp.fill .split>.splitcell:first-child{margin-right:auto}
+.grp.fill .fld input[type=text],.grp.fill .fld input[type=date]{background:transparent;border:0;outline:none}
 .txt.tap{cursor:pointer}
 .topbar>.split{flex:1 1 auto;min-width:0}
 .topbar .splitcell:has(.chips){flex:0 1 auto;min-width:0}
