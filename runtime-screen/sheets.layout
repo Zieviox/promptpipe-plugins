@@ -25,6 +25,10 @@
 ### This chat's profile · tap to switch T
 ## Model and Options @models_open
 ### @S.MODEL T
+## Open the site page @site_view
+### Tabs, address, open in PromptPipe T
+## Open a chat from the site @site_chats
+## Get providers @get_providers
 ## @S.COMMANDS L
 ### @NAME @command_run
 ## Copy page report (to fix a site) @page_report

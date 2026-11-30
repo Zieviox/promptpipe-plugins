@@ -80,13 +80,13 @@
 ## @FULL_TEXT T -- nm
 ## Copy @copy_full | Close <
 
+// The site pill's menu (wireframe sitemenu): each site with its model and state dot, picked
+// for this chat; the rest lives in "Site, model and profile…".
 # Site menu
 ## @SITE_LIST L x :: @CHAT.SITE -- c
-### @NAME
-## Open the site page > Site view
-## Open a chat from the site @site_chats
+### @NAME x -- bd@STATE
+#### @MODEL T
 ## Site, model and profile… @provider_sheet
-## Get providers @get_providers
 
 // Site view (PP SPEC "Site view" + app siteview.js): one tab per site page with its
 // state dot, the address bar, reload, and what the page is linked to.
@@ -145,20 +145,30 @@
 ## New chat here @chat_new_here
 ## Delete folder b_danger @folder_delete
 
-// A reusable piece. Its values come in as $name $on $help.
-# Quick row $name $on $help
-## $name x :: $on -- $help i@./block
-
-# Quick edit -- d
-## @QUICK_PROFILE T | Edit b_pill @profile_edit
-## @BLOCKS L -- m k
-### Quick row @NAME @ON @HELP
+// Quick edit (wireframe plusDrawer, SPEC "Message bar"): the chat's profile by name (tap to
+// rename), its dropdown, its rows in order (switch, drag or arrows; "Your message" moves but has
+// no switch), then what you can add to your message. Data: S from profile-data.js's quick_get.
+# Quick edit -- d hd
+## @S.TITLE @quick_rename "Rename this profile" -- hd@S.RENAMING | Edit profile b_pill @profile_edit | ? @help | ✕ <
+### Quick edit · tap the name to rename T
+## Profile name t :: @S.NAME_EDIT -- hd@S.RENAMING- | Save b_pill @quick_rename_save -- hd@S.RENAMING-
+## This chat's profile · tap to switch @S.PROFILES L :: @S.PROFILE -- cd
+## Use the profile x :: @S.USE
+### @S.USE_TEXT T
+## Switch on or off, drag to reorder. T_hint
+## @S.BLOCKS L -- m
+### @NAME x :: @ON -- hd@IS_MESSAGE
+#### @SUB T
+### @NAME T -- hd@IS_MESSAGE-
+#### @SUB T
+## @S.OWN_TEXT T_hint -- hd@S.OWN- | Reset @toggles_reset -- hd@S.OWN-
 ## Add to your message L
 ### Text file @text_file "Puts a file's text in the box" -- i@./file
 #### Put its text in the box T
-### Several text files @text_files -- i@./files
-### Attach files @attach -- i@./attach
-### Settings b12 >
+### Several text files @text_files "Puts several files' text in the box" -- i@./files
+#### One after another, in the box T
+### Attach files @attach "Attaches files to your message" -- i@./attach
+#### Kept with the chat T
 
 # Edit profile
 ## Name t :: @PROFILE.NAME

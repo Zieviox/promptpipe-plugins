@@ -18,7 +18,7 @@ const SCOPES = [
 const label_of = (pairs, value) => (pairs.find(([v]) => v === value) || pairs[0])[1];
 
 const block_type_format = (b) =>
-  b.type === "message" ? "Your text goes here" : b.type === "prompt" ? "System prompt" : "Plugin";
+  b.type === "message" ? "Your text goes here" : b.type === "prompt" ? "System prompt" : "Message plugin";
 
 // A profile's blocks in order; ON is the chat's own toggle (with a chat) or the block's own.
 const blocks_get = (state, profile, chat) =>
@@ -41,6 +41,8 @@ const quick_get = (state) => {
   const raw = PP.raw_get(state);
   return {
     TITLE: profile.name,
+    NAME_EDIT: PP.typed_get(state, "quick_rename", profile.name),
+    RENAMING: !!state.ui.quick_renaming,
     USE: !raw,
     USE_TEXT: raw ? "Off: your message goes alone, as typed" : "Its blocks go with your message",
     PROFILES: profiles_list_get(state),

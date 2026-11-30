@@ -126,6 +126,72 @@ const scroll_kept = async (run) => {
   await problems_none(run);
 };
 
+// Quick edit (wireframe plusDrawer): the chat's profile by name, its dropdown, rows with their
+// kind and "Your message" without a switch, rename in place, switch the profile.
+const drawer_root = (page) => page.locator("#iske-host .drawer").first();
+const quick_rows = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.chat_open("c1"));
+  await page.evaluate(() => PP.command_run("quick_edit"));
+  const drawer = drawer_root(page);
+  await drawer.locator("text=Quick edit · tap the name to rename").waitFor({ timeout: 3000 });
+  const text = await drawer.innerText();
+  for (const want of ["Story writing", "This chat's profile · tap to switch", "System prompt"])
+    assert.ok(text.includes(want), `shows “${want}”`);
+  assert.ok(!/\bSelect\b|\bSettings\b/.test(text), "no Select or Settings");
+  const mine = drawer.locator(".row", { hasText: "Your message" });
+  assert.equal(await mine.locator("input[type=checkbox]").count(), 0, "Your message: no switch");
+  assert.equal(await mine.locator(".handle").count(), 1, "Your message moves");
+  await problems_none(run);
+};
+
+// The chat's profile by name, read in the page.
+const profile_name = (page) =>
+  page.evaluate(() => PP.profile_get(PP.state_get(), PP.chat_get(PP.state_get())).name);
+const profile_name_set = (page, id, name) =>
+  page.evaluate(
+    ([i, n]) =>
+      PP.apply_try((s) => PP.record_set(s, { collection: "profiles", id: i, fields: { name: n } })),
+    [id, name],
+  );
+
+// Quick edit's title renames the profile in place; the dropdown switches the chat's profile.
+const quick_rename_switch = async (run) => {
+  const { page } = run;
+  const drawer = drawer_root(page);
+  await drawer.locator("button", { hasText: "Story writing" }).first().click();
+  await drawer.locator("input").first().fill("Story work");
+  await drawer.locator("button", { hasText: "Save" }).first().click();
+  await page.waitForTimeout(200);
+  assert.equal(await profile_name(page), "Story work", "renamed in place");
+  await profile_name_set(page, "p1", "Story writing");
+  await drawer.locator(".dd").first().click();
+  await page.locator("#iske-host >> text=Plain").first().click();
+  await page.waitForTimeout(200);
+  assert.equal(await profile_name(page), "Plain", "the chat's profile switched");
+  await page.evaluate(() => PP.profile_pick(PP.chat_get(PP.state_get()), "p1"));
+  await page.evaluate(() => PP.sheets_close());
+  await problems_none(run);
+};
+
+// The site pill's menu: each site with its model, "Site, model and profile…" and nothing else;
+// the page, site chats and Get providers are in that sheet.
+const site_menu = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.chat_open("c1"));
+  await page.locator("#iske-host .topbar >> text=OpenAI-style API").first().click();
+  await page.locator("#iske-host >> text=Site, model and profile…").first().waitFor();
+  const text = await screen_text(page);
+  for (const want of ["Qwen Chat", "Qwen3-Max", "DeepSeek", "test-model"])
+    assert.ok(text.includes(want), `the menu shows “${want}”`);
+  assert.ok(!/Get providers|Open the site page/.test(text), "only sites in the menu");
+  await page.locator("#iske-host >> text=Site, model and profile…").first().click();
+  await page.locator("#iske-host >> text=Open the site page").first().waitFor({ timeout: 3000 });
+  assert.match(await screen_text(page), /Get providers/, "the rest is in the sheet");
+  await page.evaluate(() => PP.sheets_close());
+  await problems_none(run);
+};
+
 // Regression 13: Look's accent and UI scale reach Iske's style (its primary colour and --u).
 const look_follows = async (run) => {
   const { page } = run;
@@ -163,4 +229,8 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   test("typed text and caret survive a redraw (10)", () => typed_kept(run));
   test("scrolled up, a reply doesn't move you (12)", slow, () => scroll_kept(run));
   test("Look's accent and scale reach the style (13)", () => look_follows(run));
+  test("Quick edit: the profile's rows as the wireframe has them", () => quick_rows(run));
+  test("Quick edit: rename in place, switch the profile", () => quick_rename_switch(run));
+  test("the site pill's menu: sites with their models, the rest in the sheet", () =>
+    site_menu(run));
 });

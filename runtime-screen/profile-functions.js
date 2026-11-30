@@ -61,7 +61,23 @@ const toggles_reset = (s) => {
   );
 };
 
+// Quick edit's title: tap to rename the chat's profile in place, Save keeps the new name.
+const renaming_set = (on) => PP.ui_set(() => ({ quick_renaming: on }));
+const quick_rename = (s) => {
+  PP.typed_set("quick_rename", PP.profile_get(s, PP.chat_get(s)).name);
+  renaming_set(true);
+};
+const quick_rename_save = (s) => {
+  const profile = PP.profile_get(s, PP.chat_get(s));
+  const name = PP.typed_get(s, "quick_rename", profile.name).trim();
+  renaming_set(false);
+  if (!name || name === profile.name) return;
+  return apply((x) => PP.record_set(x, { collection: "profiles", id: profile.id, fields: { name } }));
+};
+
 const QUICK_FNS = {
+  quick_rename,
+  quick_rename_save,
   profile_edit: (s) => PP.sheet_open("profile", { id: PP.profile_get(s, PP.chat_get(s)).id }),
   toggles_reset,
   text_file: cmd("text_file"),

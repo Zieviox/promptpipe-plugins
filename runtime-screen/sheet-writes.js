@@ -72,6 +72,7 @@ const block_flip = (state, item, on, chat) =>
 const quick_write = (state, data, [name, i], value, S) => {
   const chat = PP.chat_get(state);
   if (name === "USE") return PP.raw_set(state, !value);
+  if (name === "NAME_EDIT") return PP.typed_set("quick_rename", value);
   if (name === "PROFILE") {
     const p = state.config.profiles.find((x) => x.name === value);
     return p && PP.profile_pick(chat, p.id);
