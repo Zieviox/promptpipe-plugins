@@ -24,7 +24,7 @@
 #### Retry @retry -- hd@FAILED- | Edit @fail_edit -- hd@FAILED- | Dismiss @dismiss -- hd@FAILED-
 #### Send now @send_now -- hd@QUEUED- | Remove @dismiss -- hd@QUEUED-
 #### ⋯ -- ec hd@SAVED- | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint
-##### Copy @copy | Quote @quote | Send again @send_again | More @turn_more
+##### Copy @copy | Quote @quote | Send again @send_again | Open the site @site_view | More @turn_more
 ##### @TAGS C -- hd@TAGS-
 ##### Add tag @tag_add
 #### @AFTER @turn_after -- hd@AFTER-
@@ -86,6 +86,7 @@
 ## @SITE_LIST L x :: @CHAT.SITE -- c
 ### @NAME x -- bd@STATE
 #### @MODEL T
+## Open the site page @site_view
 ## Profile and provider… @provider_sheet
 
 // Site view (PP SPEC "Site view" + app siteview.js): one tab per site page with its

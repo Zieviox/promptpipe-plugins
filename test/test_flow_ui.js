@@ -187,7 +187,7 @@ const site_menu = async (run) => {
   const text = await screen_text(page);
   for (const want of ["Qwen Chat", "Qwen3-Max", "DeepSeek", "test-model"])
     assert.ok(text.includes(want), `the menu shows “${want}”`);
-  assert.ok(!/Get providers|Open the site page/.test(text), "only providers in the menu");
+  assert.ok(!/Get providers/.test(text), "Get providers is in the sheet");
   await page.locator("#iske-host >> text=Profile and provider…").first().click();
   await page.locator("#iske-host >> text=Open the site page").first().waitFor({ timeout: 3000 });
   assert.match(await screen_text(page), /Get providers/, "the rest is in the sheet");
