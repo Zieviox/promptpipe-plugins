@@ -220,6 +220,23 @@ const look_follows = async (run) => {
   await problems_none(run);
 };
 
+// The Profile page's dropdown changes which profile you edit; Plugins is plugins only, with
+// their types in words and the Manage rows (Gtex 2026-11-30).
+const profile_page = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.sheet_open("profile", { id: "p1" }));
+  await page.locator("#iske-host .dd").first().click();
+  await page.locator("#iske-host >> text=Plain").first().click();
+  await page.waitForFunction(() => PP.state_get().ui.sheets.at(-1).data.id === "p2");
+  await page.evaluate(() => PP.sheet_open("plugins", {}));
+  await page.locator("#iske-host >> text=Reload plugins").first().waitFor({ timeout: 3000 });
+  const text = await screen_text(page);
+  assert.match(text, /Provider · 3\.0\.0/, "a provider says so in words");
+  assert.ok(!/Sent top to bottom|· web ·/.test(text), "no profile tab, no raw tags");
+  await page.evaluate(() => PP.sheets_close());
+  await problems_none(run);
+};
+
 describe("the screen's regressions (the real app, Prism's list)", () => {
   const run = {};
   before(() => run_start(run));
@@ -236,4 +253,5 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   test("Quick edit: rename in place, change the profile", () => quick_rename_change(run));
   test("the provider menu: providers with their models, the rest in the sheet", () =>
     site_menu(run));
+  test("the Profile page changes profile; Plugins is plugins only", () => profile_page(run));
 });

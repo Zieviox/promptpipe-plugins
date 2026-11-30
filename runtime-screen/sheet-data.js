@@ -35,7 +35,8 @@ const load_clear = (key) =>
 // ---------- settings ----------
 
 const GROUPS = [
-  ["Plugins", "Profile blocks and the plugin library", "plugins"],
+  ["Profiles", "Each profile's blocks, in the order they're sent", "profiles"],
+  ["Plugins", "Install, update and remove plugins", "plugins"],
   ["Prompt Library", "System prompts you keep and link", "prompts"],
   ["Look", "Theme, accent, quick actions", null],
   ["Sites", "Pages at once, waiting for replies", null],

@@ -4,8 +4,10 @@
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 # Settings
+## Profiles @sheet_profiles -- i@./profile
+### Each profile's blocks, in the order they're sent T
 ## Plugins > -- i@./plugins n@UPDATES
-### Profile blocks and the plugin library T
+### Install, update and remove plugins T
 ## Prompt Library > -- i@./prompt
 ### System prompts you keep and link T
 ## -
@@ -128,7 +130,7 @@
 ## $name x :: $on
 ### $sub T
 
-# Plugins | ▷ @plugin_guide "Plugin Guide" | ✕ @sheets_close
+# Plugins | ✕ @sheets_close
 // One page with only plugins (Gtex 2026-11-30); profiles are their own page (Edit profile).
 ## Filter C :: @PLUGINS.FILTER -- c
 
@@ -152,6 +154,14 @@
 ## @FAILED L
 ### @NAME b_danger
 #### @ERROR T
+
+## Manage L
+### Reload plugins @plugins_reload
+#### Restarts with the plugins as they are on disk T
+### Install from a file @plugin_file_install
+#### A plugin's .zip on your phone T
+### Plugin guide @plugin_guide
+#### Writing plugins, instructions to copy for an AI T
 
 ## Plugin Sources L
 ### Official

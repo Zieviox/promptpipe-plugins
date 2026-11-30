@@ -14,7 +14,14 @@ const type_get = (tags = []) =>
   tags.includes("runtime")
     ? "runtime"
     : ["provider", "theme", "passive"].find((t) => tags.includes(t)) || "plugin";
-const type_format = (tags) => ["Plugin", ...(tags || [])].join(" · ");
+// A plugin's type by its tags, in words: Provider, Theme, Passive or Plugin.
+const TYPE_NAMES = [
+  ["provider", "Provider"],
+  ["theme", "Theme"],
+  ["passive", "Passive"],
+];
+const type_format = (tags) =>
+  (TYPE_NAMES.find(([tag]) => (tags || []).includes(tag)) || [null, "Plugin"])[1];
 const copy_format = (p) => p.copy.replace("_", "-");
 
 const catalogue_get = (state) =>

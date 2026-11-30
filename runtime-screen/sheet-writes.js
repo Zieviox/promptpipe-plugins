@@ -100,6 +100,16 @@ const plugins_write = (state, data, [name, i], value, S) => {
   if (name === "BLOCKS" && S.BLOCKS[i]) return block_flip(state, S.BLOCKS[i], !!value, null);
 };
 
+// The Profile page: a block's toggle, or another profile picked to edit (the page shows it).
+const profile_write = (state, data, [name, i], value, S) => {
+  if (name === "BLOCKS" && S.BLOCKS[i]) return block_flip(state, S.BLOCKS[i], !!value, null);
+  const p = name === "TITLE" && state.config.profiles.find((x) => x.name === value);
+  if (p)
+    PP.ui_set((ui) => ({
+      sheets: [...ui.sheets.slice(0, -1), { name: "profile", data: { id: p.id } }],
+    }));
+};
+
 const block_write = (state, { id }, [name], value, S) => {
   const save = (fields) => record_set("blocks", id, fields);
   const pair = (pairs, before) => pairs.find(([, l]) => l === chip_pick(value, before));
@@ -147,8 +157,7 @@ const WRITES = {
     S.OPTIONS[i] &&
     PP.model_own(state, { options: { [S.OPTIONS[i].NAME]: !!value } }),
   quick: quick_write,
-  profile: (state, data, [name, i], value, S) =>
-    name === "BLOCKS" && S.BLOCKS[i] && block_flip(state, S.BLOCKS[i], !!value, null),
+  profile: profile_write,
   plugins: plugins_write,
   block: block_write,
   prompt: prompt_write,

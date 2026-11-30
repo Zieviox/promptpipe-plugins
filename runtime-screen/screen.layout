@@ -154,8 +154,7 @@
 ## This chat's profile · tap to change @S.PROFILES L :: @S.PROFILE -- cd
 ## Use the profile x :: @S.USE
 ### @S.USE_TEXT T
-## Turn blocks on or off, drag to reorder. T_hint
-## @S.BLOCKS L -- m
+## Blocks, sent top to bottom @S.BLOCKS L -- m
 ### @NAME x :: @ON -- hd@IS_MESSAGE
 #### @SUB T
 ### @NAME T -- hd@IS_MESSAGE-

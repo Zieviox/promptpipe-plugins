@@ -61,6 +61,7 @@ const plugin_guide_open = (s) => {
 
 const PLUGIN_FNS = {
   plugin_guide: sheet_go("plugin_guide"),
+  plugins_reload: () => PP.command_run("plugins_reload"),
   plugins_update: () => PP.call_try("plugin_update", {}, "Updated. Restart the app to use them."),
   update_all: () => PP.call_try("plugin_update", {}, "Updated. Restart the app to use them."),
   plugin_open: (s, item) => item && PP.sheet_open("plugin", { id: item.ID }),

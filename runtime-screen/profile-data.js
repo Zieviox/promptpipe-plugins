@@ -75,6 +75,7 @@ const profile_get = (state, { id }) => {
   if (!profile) return { TITLE: "Profile", HERE: false };
   return {
     TITLE: profile.name,
+    PROFILES: profiles_list_get(state),
     HERE: true,
     NAME: profile.name,
     BLOCKS: blocks_get(state, profile, null),
