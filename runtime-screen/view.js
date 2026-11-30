@@ -10,11 +10,21 @@ const ui_get = () => PP.state_get().ui;
 const ui_set = (change, quiet = false) =>
   PP.state_set((s) => ({ ...s, ui: { ...s.ui, ...change(s.ui) } }), quiet);
 
+// An error's own words, wherever they are: a string, .message (itself maybe an object, as some
+// site answers give), or the object written out, never "[object Object]".
+const words_of = (e) => {
+  if (e == null) return "";
+  if (typeof e !== "object") return String(e);
+  if (e.message != null) return words_of(e.message);
+  if (e.error != null) return words_of(e.error);
+  return JSON.stringify(e);
+};
+
 // What went wrong, in plain words: the code names it, and the technical text is kept apart
 // (the failed message's Details) for whoever fixes a plugin. `site`: the provider's name.
 const error_words = (error, site) => {
   const code = (error && error.code) || "";
-  const text = String((error && error.message) || error || "");
+  const text = words_of(error);
   const name = site || "the site";
   const Name = site || "The site";
   if (

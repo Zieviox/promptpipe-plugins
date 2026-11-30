@@ -147,6 +147,17 @@ const chat_item_build = (state, chat) => ({
   PICKED: state.ui.selection.ids.includes(chat.id),
 });
 
+// A folder's chats in its own order (the Folder record's, set by dragging), then the rest newest
+// first.
+const chats_in = (state, path, pinned) => {
+  const order = (state.folders.find((f) => f.id === path) || { order: [] }).order || [];
+  const at = (c) => (order.includes(c.id) ? order.indexOf(c.id) : Infinity);
+  return state.chats
+    .filter((c) => file_folder_get(c.file) === path && !pinned.includes(c.id))
+    .sort((a, b) => at(a) - at(b) || (b.updated || "").localeCompare(a.updated || ""))
+    .map((c) => chat_item_build(state, c));
+};
+
 // A folder and the folders inside it (the layout's Folder group uses itself, one level each).
 const folder_item_build = (state, path) => {
   const prefix = `${path}/`;
@@ -167,9 +178,7 @@ const folder_item_build = (state, path) => {
   return {
     PATH: path,
     NAME: path.split("/").pop(),
-    CHATS: state.chats
-      .filter((c) => file_folder_get(c.file) === path && !pinned.includes(c.id))
-      .map((c) => chat_item_build(state, c)),
+    CHATS: chats_in(state, path, pinned),
     FOLDERS: kids.sort().map((f) => folder_item_build(state, f)),
   };
 };
@@ -206,10 +215,7 @@ const drawer_get = (state) => {
       .filter(Boolean)
       .map((c) => chat_item_build(state, c)),
     FOLDERS: top.map((f) => folder_item_build(state, f)),
-    LOOSE: state.chats
-      .filter((c) => !file_folder_get(c.file) && !pinned.includes(c.id))
-      .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))
-      .map((c) => chat_item_build(state, c)),
+    LOOSE: chats_in(state, "", pinned),
     SEL_TEXT: `${sel.ids.length} picked`,
   };
 };

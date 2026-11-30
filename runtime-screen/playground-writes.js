@@ -88,16 +88,33 @@ const root_write = (state, a, data) => {
 };
 
 // A chat dragged by its handle in the Chats drawer (Iske's "+ m1" lists): into a folder's
-// chats, into Pinned (at its place) or out to the loose chats (the top level).
+// chats, into Pinned or out to the loose chats (the top level), placed before `before` (the
+// chat it was dropped above; none = the end), or moved within its own list.
 const walk = (data, path) => path.reduce((o, k) => (o == null ? o : o[k]), data);
-const chat_drop = (data, from_path, pos, to_path, at) => {
-  const item = (walk(data, from_path) || [])[pos];
+const index_of = (state, folder, id, before) => {
+  const ids = PP.entries_get(state, folder)
+    .map((e) => e.id)
+    .filter((x) => x !== id);
+  return before && ids.includes(before) ? ids.indexOf(before) : ids.length;
+};
+const chat_drop = (item, to_path, data, before) => {
   const last = to_path[to_path.length - 1];
   if (!item || !item.ID) return;
-  if (last === "PINNED") return PP.chats_move([item.ID], { pinned: at }, `pinned: ${item.NAME}`);
-  if (last === "LOOSE") return PP.chats_move([item.ID], { folder: "" }, `moved to the top level`);
-  const folder = last === "CHATS" && walk(data, to_path.slice(0, -1));
-  if (folder) PP.chats_move([item.ID], { folder: folder.PATH }, `moved to ${folder.PATH}`);
+  const state = PP.state_get();
+  if (last === "PINNED") {
+    const pinned = (walk(data, to_path) || []).map((c) => c.ID).filter((x) => x !== item.ID);
+    const at = before && pinned.includes(before) ? pinned.indexOf(before) : pinned.length;
+    return PP.chats_move([item.ID], { pinned: at }, `pinned: ${item.NAME}`);
+  }
+  const folder =
+    last === "LOOSE" ? { PATH: "" } : last === "CHATS" && walk(data, to_path.slice(0, -1));
+  if (!folder) return;
+  const index = index_of(state, folder.PATH, item.ID, before);
+  return PP.chats_move(
+    [item.ID],
+    { folder: folder.PATH, index },
+    `moved to ${folder.PATH || "the top level"}`,
+  );
 };
 
 PP.plugin_set({ functions: { root_write, chat_drop } });

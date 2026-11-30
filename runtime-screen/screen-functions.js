@@ -80,6 +80,7 @@ const CHAT_FNS = {
   tag_add: (s, item) =>
     PP.dialog_open({
       title: "Tag this message (name# numbers it)",
+      label: "Tag",
       ok: "Add",
       command: "turn_tag_add",
       data: { id: item.ID },

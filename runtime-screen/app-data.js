@@ -27,9 +27,22 @@ const toast_get = (state) => {
 // A dialog: a name to type (VALUE), or choices; OK and Cancel.
 const dialog_get = (state) => {
   const d = state.ui.dialog;
-  if (!d) return { TITLE: "", VALUE: "", CHOICES: [], OK: "", CHOOSE: false };
+  if (!d)
+    return {
+      TITLE: "",
+      HEAD: "",
+      BODY: "",
+      LABEL: "",
+      VALUE: "",
+      CHOICES: [],
+      OK: "",
+      CHOOSE: false,
+    };
   return {
     TITLE: d.title,
+    HEAD: d.choices ? "" : d.title,
+    BODY: d.choices ? d.title : "",
+    LABEL: d.label || "Name",
     VALUE: typed_get(state, "dialog", d.value || ""),
     CHOICES: (d.choices || []).map(([value, label]) => ({ NAME: label, VALUE: value })),
     OK: d.ok || "OK",

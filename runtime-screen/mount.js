@@ -12,12 +12,12 @@ const LAYOUT = ["screen.layout", "settings.layout", "sheets.layout"]
   .map((f) => PP.content_read("runtime-screen", f))
   .join("\n\n");
 
-// The groups that are pop-ups (a drawer "+ d…", or opened with >>); the rest are screens.
+// The groups that are pop-ups (a drawer "-- d…", or opened with >>); the rest are screens.
 const FLOATS = new Set([
-  ...[...LAYOUT.matchAll(/^# ([^|+\n$]+?)\s*(?:\$\S+\s*)*\+ (?:[^|\n]*\s)?d(?:fs|fu)?\b/gm)].map(
-    (m) => m[1],
-  ),
-  ...[...LAYOUT.matchAll(/>> ([A-Z][^|"+\n]*?)\s*(?=$|[|"+])/gm)].map((m) => m[1]),
+  ...[
+    ...LAYOUT.matchAll(/^# ([^|\n$]+?)\s*(?:\$\S+\s*)*(?:--|\+) (?:[^|\n]*\s)?d(?:fs|fu)?\b/gm),
+  ].map((m) => m[1]),
+  ...[...LAYOUT.matchAll(/>> ([A-Z][^|"\n]*?)\s*(?=$|[|"]|--|\+)/gm)].map((m) => m[1]),
   "Find",
   "Chat sheet",
   "Folder menu",
@@ -152,7 +152,9 @@ const move_write = (store, a) => {
   const list = live.ui && live.ui.last && live.ui.last.lists[a.k];
   const path = list && list.path;
   if (!path) return;
-  if (path[0] === "PINNED") return PP.chat_drop(store.data, path, a.to, path, a.to);
+  const chats = ["PINNED", "LOOSE", "CHATS"].includes(path[path.length - 1]);
+  const rows = Iske.walk(store.data, path) || [];
+  if (chats) return PP.chat_drop(rows[a.to], path, live.data, (rows[a.to + 1] || {}).ID);
   const S = path[0] === "S";
   PP.sheet_move(PP.state_get(), S ? path.slice(1) : path, a.to, S ? store.data.S : store.data);
 };
@@ -163,7 +165,10 @@ const across_write = (a) => {
   const lists = (live.ui && live.ui.last && live.ui.last.lists) || {};
   const from = lists[a.k];
   const to = lists[a.to];
-  if (from && to && from.path && to.path) PP.chat_drop(live.data, from.path, a.pos, to.path, a.at);
+  if (!from || !to || !from.path || !to.path) return;
+  const item = (Iske.walk(live.data, from.path) || [])[a.pos];
+  const before = ((Iske.walk(live.data, to.path) || [])[a.at] || {}).ID;
+  PP.chat_drop(item, to.path, live.data, before);
 };
 
 // A guide that ended (done, skipped or Esc) is seen: help.seen keeps its id.

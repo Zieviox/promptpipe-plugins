@@ -44,6 +44,7 @@ const EXTRA_RUNS = {
   folder_move: (s) =>
     PP.dialog_open({
       title: "Folder path (it moves the chats and uses it)",
+      label: "Folder path",
       value: PP.setting_get(s, "storage.chats_folder"),
       ok: "Move",
       command: "chats_folder_move",
@@ -103,6 +104,7 @@ const CHAT_SHEET_FNS = {
   chat_rename: (s) =>
     PP.dialog_open({
       title: "Rename the chat",
+      label: "Chat name",
       value: (PP.chat_get(s) || {}).name || "",
       ok: "Rename",
       command: "chat_rename",
@@ -196,6 +198,7 @@ const folder_menu_rename = (s) => {
   PP.sheet_close();
   PP.dialog_open({
     title: "Rename the folder",
+    label: "Folder name",
     value: path.split("/").pop(),
     ok: "Rename",
     command: "folder_rename",
@@ -210,7 +213,15 @@ const chat_new_here = (s) => {
   PP.command_run("chat_new");
 };
 
+// Quick edit's Edit: the chat's profile on its own screen (name, blocks, everything), as the
+// app had it, not the name-only pop-up.
+const profile_edit = (s) => {
+  const profile = PP.profile_get(s, PP.chat_get(s));
+  if (profile) PP.sheet_open("profile", { id: profile.id });
+};
+
 const PG_FNS = {
+  profile_edit,
   ...EXTRA_RUNS,
   nested_remove: EXTRA_RUNS.deep_remove,
   chats_move: EXTRA_RUNS.folder_move,
