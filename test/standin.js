@@ -47,6 +47,23 @@ const file_list_build =
     return found.map((k) => ({ path: k.slice(at.length), revision: "r" }));
   };
 
+// The turns whose chat name, message or reply hold every word and phrase (the core's file_find).
+const file_find_build =
+  (files) =>
+  ({ words = [], phrases = [] }) => {
+    const wanted = [...words, ...phrases].map((w) => w.toLowerCase());
+    const at = /^chats\/\.promptpipe\/chats\/([^/]+)\/turns\.json$/;
+    return Object.keys(files).flatMap((k) => {
+      const chat = (k.match(at) || [])[1];
+      if (!chat) return [];
+      const meta = JSON.parse(files[`chats/.promptpipe/chats/${chat}/meta.json`] || "{}");
+      const found = (t) => [meta.name, t.message, t.reply].join(" ").toLowerCase();
+      return JSON.parse(files[k])
+        .filter((t) => wanted.every((w) => found(t).includes(w)))
+        .map((turn) => ({ chat, turn }));
+    });
+  };
+
 // The core's file calls on `files` ("root/path" → text).
 const file_calls_build = (files) => {
   let n = 0;
@@ -54,6 +71,7 @@ const file_calls_build = (files) => {
   return {
     file_read: file_read_build(files),
     file_list: file_list_build(files),
+    file_find: file_find_build(files),
     file_write: ({ root, path: p, data }) => {
       files[`${root}/${p}`] = data;
       return { revision: revision() };
@@ -102,9 +120,12 @@ const envelope_answer = (req, table, send) => {
 };
 
 // The stand-in platform: the test's calls, and app_get naming them so the loader sends them here.
+// The events a call raised (`core.events`, as {name, data}) go back with its answer.
 const platform_get = (core) => {
   const calls = core.platform || {};
-  return { ...calls, app_get: () => ({ version: "1.0.0", calls: Object.keys(calls) }) };
+  const raising = (f) => async (d) => ({ data: await f(d), events: (core.events || []).splice(0) });
+  const table = Object.fromEntries(Object.entries(calls).map(([k, f]) => [k, raising(f)]));
+  return { ...table, app_get: raising(() => ({ version: "1.0.0", calls: Object.keys(calls) })) };
 };
 
 // In the page before the loader: the platform's calls (posted as {pp: "out"}) go to /platform and
@@ -112,7 +133,11 @@ const platform_get = (core) => {
 const PLATFORM_RELAY = `window.addEventListener("message", async (m) => {
   if (m.source !== window || !m.data || m.data.pp !== "out" || m.data.envelope.type !== "call") return;
   const r = await fetch("/platform", { method: "POST", body: JSON.stringify(m.data.envelope) });
-  window.postMessage({ pp: "in", envelope: await r.json() }, location.origin);
+  const reply = await r.json();
+  const { data, events } = reply.data || {};
+  window.postMessage({ pp: "in", envelope: { ...reply, data } }, location.origin);
+  for (const e of events || [])
+    window.postMessage({ pp: "in", envelope: { type: "event", ...e } }, location.origin);
 });`;
 
 const TYPES = { ".css": "text/css", ".js": "text/javascript" };

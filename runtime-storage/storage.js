@@ -138,7 +138,8 @@ const app_start_run = async (state) => {
   state = PP.state_get() || state;
   const id = PP.provider_get(state, null);
   const plugin = state.plugins.find((p) => p.id === id);
-  if (plugin && !state.pages.length) {
+  // Only a web site has a page: an API provider (tagged "api") answers without one.
+  if (plugin && plugin.manifest.tags.includes("web") && !state.pages.length) {
     await PP.page_add(PP.provider_build(state, plugin), plugin.manifest.provider.url);
   }
   const every = { daily: 1, weekly: 7 }[PP.setting_get(state, "updates.check")];

@@ -25,6 +25,8 @@ const response_check = (r) => {
   } catch {
     // not JSON: the body as it came
   }
+  // Some services send the message as an object: its JSON, never "[object Object]".
+  if (typeof message !== "string") message = JSON.stringify(message);
   throw {
     code: r.status === 401 || r.status === 403 ? "permission_denied" : "unavailable",
     message: `The API said (${r.status}): ${String(message).slice(0, 300)}`,
