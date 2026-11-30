@@ -2630,7 +2630,7 @@ button.item{cursor:pointer}
 .plain .grp:has(>.tuckwrap>.bubble)>.split{align-self:flex-end}
 .tucktog{display:flex;align-items:center;gap:calc(4px*var(--u));border:0;background:none;color:var(--m-on-surface-variant);font:inherit;font-size:calc(13px*var(--t));min-height:calc(32px*var(--u));padding:0 calc(4px*var(--u));cursor:pointer}
 .tucktog .chev{font-size:calc(18px*var(--t))}
-.jump{position:absolute;left:50%;transform:translateX(-50%);z-index:3;border:0;border-radius:999px;min-height:calc(40px*var(--u));padding:0 calc(16px*var(--u));background:var(--m-surface-container-high);color:var(--m-on-surface);font:inherit;font-size:calc(14px*var(--t));font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);cursor:pointer}
+.jump{position:absolute;left:50%;transform:translateX(-50%);z-index:1;border:0;border-radius:999px;min-height:calc(40px*var(--u));padding:0 calc(16px*var(--u));background:var(--m-surface-container-high);color:var(--m-on-surface);font:inherit;font-size:calc(14px*var(--t));font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);cursor:pointer}
 .jump[hidden]{display:none}
 .jump.new{background:var(--m-primary);color:var(--m-on-primary)}
 .drawer .stick-b::before{content:"";position:absolute;left:calc(-16px*var(--u));right:calc(-16px*var(--u));top:calc(-6px*var(--u));border-top:calc(1px*var(--u)) solid var(--m-outline-variant)}
@@ -2688,7 +2688,11 @@ span.txt:not(.mdt){white-space:pre-line}
 .selhead{display:flex;justify-content:flex-end;margin-bottom:calc(-6px*var(--u))}
 .selhead button,.selbar button{border:0;background:none;color:inherit;font:inherit;font-size:calc(13px*var(--t));min-height:calc(36px*var(--u));padding:0 calc(4px*var(--u))}
 .selhead button{color:var(--m-primary)}
-.cell{flex:1 1 0}
+/* A row's text keeps at least 160 (scaled); past that its trailing move controls wrap under it,
+   end-aligned, instead of squeezing the label (large UI scale, WCAG 1.4.10 Reflow). */
+.cell{flex:1 1 calc(160px*var(--u));min-width:0}
+.row:has(>.mv){flex-wrap:wrap}
+.row>.mv{margin-inline-start:auto}
 .ico.sym{background:none;border-radius:0;color:var(--m-on-surface-variant);font-size:calc(24px*var(--u));font-weight:normal}
 .ico.img{width:100%;height:calc(80px*var(--u))}
 .warn{font-size:calc(12px*var(--t));color:var(--m-error);padding:calc(2px*var(--u))}
