@@ -149,7 +149,7 @@
     {
       "id": "runtime-plugins",
       "name": "Plugins",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, and copying a built-in plugin to change it.",
       "tags": [
         "runtime"
@@ -158,9 +158,9 @@
       "path": "runtime-plugins",
       "built_in": true,
       "hashes": {
-        "plugin.json": "2972790d189c3d504d8f9b2bde982dd9f1805ccfd18b26a3bb1c819864569327",
+        "plugin.json": "48d1370fe93b9fe8255f71601715513e1c3802a356e54a2b339134756b8fb6ce",
         "vendor/fflate.js": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83",
-        "plugins.js": "fbf42465d55a7ae10379e6d324150034c72c5f8583235f5541e9732fc529f3c3"
+        "plugins.js": "75417885f3271c2a55f02289716dee646cbb23dc5b14844d2adda390816730fd"
       }
     },
     {

@@ -3,7 +3,14 @@
 // a link, a zip or an AI's answer, updating, going back to the previous copy, and copying a
 // built-in plugin to edit it. The core checks every file's hash and writes it (`plugin_write`).
 
-const OFFICIAL = { id: "official", url: "https://github.com/Zieviox/promptpipe-plugins", on: true };
+// The official catalogue's branch: the rewrite's signed catalogue is on `rewrite` until the release
+// merges it into `main`; set this back to "main" then.
+const OFFICIAL = {
+  id: "official",
+  url: "https://github.com/Zieviox/promptpipe-plugins",
+  branch: "rewrite",
+  on: true,
+};
 const ZIP_MAX = 500 * 1024 * 1024; // an unpacked size far beyond any real plugin (S6)
 
 // "1.2.10" against "1.2.9": SemVer's order for the parts that matter here.
@@ -18,9 +25,10 @@ const version_compare = (a, b) => {
   return 0;
 };
 
-// A GitHub repository's raw file address.
+// A GitHub repository's raw file address, on the source's branch (main unless it names one).
 const raw_url = (source, path) =>
-  source.url.replace("https://github.com/", "https://raw.githubusercontent.com/") + `/main/${path}`;
+  source.url.replace("https://github.com/", "https://raw.githubusercontent.com/") +
+  `/${source.branch || "main"}/${path}`;
 
 const text_fetch = async (url) => {
   const r = await PP.call_send("http_fetch", { url, method: "GET" });

@@ -32,8 +32,12 @@ test("zips: one wrapping folder allowed, a zip bomb refused (S6)", () => {
 });
 
 test("versions and the catalogue's offers and updates (UC28, UC31)", async () => {
+  const urls = [];
   const pp = plugins_load(IDS, {
-    http_fetch: (d) => ({ status: 200, body: d.url.endsWith(".sig") ? "sig" : "{}" }),
+    http_fetch: (d) => {
+      urls.push(d.url);
+      return { status: 200, body: d.url.endsWith(".sig") ? "sig" : "{}" };
+    },
     catalogue_verify: () => ({
       entries: [
         { id: "memory", version: "3.1.0", min_app: "1.0.0" },
@@ -53,6 +57,10 @@ test("versions and the catalogue's offers and updates (UC28, UC31)", async () =>
     ["memory"],
   );
   assert.equal(r.offers.find((o) => o.id === "qwen").app_too_old, true);
+  assert.equal(
+    urls[0],
+    "https://raw.githubusercontent.com/Zieviox/promptpipe-plugins/rewrite/catalogue.json",
+  );
 });
 
 test("a source is added with its own key, and its catalogue is checked against that key", async () => {

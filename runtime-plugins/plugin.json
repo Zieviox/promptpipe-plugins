@@ -1,7 +1,7 @@
 {
   "id": "runtime-plugins",
   "name": "Plugins",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, and copying a built-in plugin to change it.",
   "tags": ["runtime"],
   "pp": 1,
