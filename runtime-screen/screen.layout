@@ -120,14 +120,14 @@
 #### Unpin U hold @unpin
 #### 📌 U hover @unpin
 
-## @FOLDERS L -- m2 hd@UI.QUERY
+## Folders @FOLDERS L -- m2 hd@UI.QUERY hd@FOLDERS-
 ### Folder @NAME @CHATS @FOLDERS
 
-## @LOOSE L -- m1 hd@UI.QUERY
+## Chats @LOOSE L -- m1 hd@UI.QUERY
 ### @NAME @chat_open -- n@STATUS ht@CURRENT ht@PICKED
 #### @TAGS_TEXT T
 
-## On the site… >> On the site
+## Chats on the site… >> On the site
 
 ## Settings > -- i@./settings ab
 

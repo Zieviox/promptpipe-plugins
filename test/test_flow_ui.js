@@ -189,7 +189,7 @@ const site_menu = async (run) => {
     assert.ok(text.includes(want), `the menu shows “${want}”`);
   assert.ok(!/Get providers/.test(text), "Get providers is in the sheet");
   await page.locator("#iske-host >> text=Profile and provider…").first().click();
-  await page.locator("#iske-host >> text=Open the site page").first().waitFor({ timeout: 3000 });
+  await page.locator("#iske-host >> text=Get providers").first().waitFor({ timeout: 3000 });
   assert.match(await screen_text(page), /Get providers/, "the rest is in the sheet");
   await page.evaluate(() => PP.sheets_close());
   await problems_none(run);
