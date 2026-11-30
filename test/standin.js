@@ -1,7 +1,8 @@
 "use strict";
 // A stand-in core for the screen in Chromium: the core's calls answered from memory (files by
-// "root/path", the plugins as built in) and a server for the real loader and plugins. Used by
-// test_screen.js and scripts/screens.js.
+// "root/path", the plugins as built in) and a server for the real loader and plugins. A test can
+// add a stand-in platform too (`core.platform`, reached through PLATFORM_RELAY like the phone's
+// extension relay). Used by test_screen.js, test_flow.js and scripts/screens.js.
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
@@ -10,12 +11,9 @@ const ROOT = path.join(__dirname, "..");
 const LOADER =
   process.env.PP_LOADER || path.join(ROOT, "..", "app", "app", "src", "main", "assets", "ui");
 
-// The core's calls, from memory: files by "root/path", and the runtime plugins as built in.
-// `pick` chooses which plugin folders count as installed (the runtime ones by default).
-const core_build = (pick = (id) => id.startsWith("runtime-")) => {
-  const files = {};
-  let n = 0;
-  const plugins = fs
+// The plugin folders `pick` chooses, as the core lists built-in plugins.
+const plugins_built_in = (pick) =>
+  fs
     .readdirSync(ROOT)
     .filter((id) => pick(id) && fs.existsSync(path.join(ROOT, id, "plugin.json")))
     .map((id) => ({
@@ -24,67 +22,124 @@ const core_build = (pick = (id) => id.startsWith("runtime-")) => {
       other_copies: [],
       manifest: JSON.parse(fs.readFileSync(path.join(ROOT, id, "plugin.json"), "utf8")),
     }));
+
+// One file by its path, or the files a pattern ("chats/*/meta.json") matches.
+const file_read_build =
+  (files) =>
+  ({ root, path: p, pattern }) => {
+    if (pattern) {
+      const re = new RegExp(`^${pattern.replace(/[.]/g, "\\.").replace(/\*/g, "[^/]*")}$`);
+      return Object.keys(files)
+        .filter((k) => k.startsWith(`${root}/`) && re.test(k.slice(root.length + 1)))
+        .map((k) => ({ path: k, data: files[k], revision: "r" }));
+    }
+    const data = files[`${root}/${p}`];
+    return data === undefined ? [] : [{ path: p, data, revision: "r" }];
+  };
+
+// A folder's files; one with none isn't there (the core answers not_found).
+const file_list_build =
+  (files) =>
+  ({ root, folder = "" }) => {
+    const at = `${root}/${folder ? `${folder.replace(/\/$/, "")}/` : ""}`;
+    const found = Object.keys(files).filter((k) => k.startsWith(at));
+    if (!found.length) throw { code: "not_found", message: `${folder} isn't there` };
+    return found.map((k) => ({ path: k.slice(at.length), revision: "r" }));
+  };
+
+// The core's file calls on `files` ("root/path" → text).
+const file_calls_build = (files) => {
+  let n = 0;
+  const revision = () => `r${(n += 1)}`;
+  return {
+    file_read: file_read_build(files),
+    file_list: file_list_build(files),
+    file_write: ({ root, path: p, data }) => {
+      files[`${root}/${p}`] = data;
+      return { revision: revision() };
+    },
+    file_delete: ({ root, path: p }) => {
+      delete files[`${root}/${p}`];
+      return {};
+    },
+    file_move: ({ root, from, to }) => {
+      files[`${root}/${to}`] = files[`${root}/${from}`];
+      delete files[`${root}/${from}`];
+      return { revision: revision() };
+    },
+  };
+};
+
+// The core's calls, from memory: files by "root/path", and the runtime plugins as built in.
+// `pick` chooses which plugin folders count as installed (the runtime ones by default).
+const core_build = (pick = (id) => id.startsWith("runtime-")) => {
+  const files = {};
+  const plugins = plugins_built_in(pick);
   return {
     files,
     plugin_list: () => plugins,
-    file_read: ({ root, path: p, pattern }) => {
-      if (pattern) {
-        const re = new RegExp(`^${pattern.replace(/[.]/g, "\\.").replace(/\*/g, "[^/]*")}$`);
-        return Object.keys(files)
-          .filter((k) => k.startsWith(`${root}/`) && re.test(k.slice(root.length + 1)))
-          .map((k) => ({ path: k, data: files[k], revision: "r" }));
-      }
-      return files[`${root}/${p}`] === undefined
-        ? []
-        : [{ path: p, data: files[`${root}/${p}`], revision: "r" }];
-    },
-    file_write: ({ root, path: p, data }) => (
-      (files[`${root}/${p}`] = data),
-      { revision: `r${(n += 1)}` }
-    ),
-    file_delete: ({ root, path: p }) => (delete files[`${root}/${p}`], {}),
+    ...file_calls_build(files),
     chats_folder_get: () => ({ folder: "/phone/chats", default: "/phone/chats" }),
   };
 };
+
+// A call's envelope answered from a table of functions; an answer can take its time (a test's slow
+// call) or throw ({code, message}), and a name the table hasn't is unimplemented.
+const envelope_answer = (req, table, send) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", async () => {
+    const e = JSON.parse(body);
+    const reply = { type: "reply", id: e.id };
+    try {
+      if (!table[e.name]) throw { code: "unimplemented", message: e.name };
+      reply.data = await table[e.name](e.data);
+    } catch (error) {
+      reply.error = { code: error.code || "internal", message: error.message || String(error) };
+    }
+    send("application/json", JSON.stringify(reply));
+  });
+};
+
+// The stand-in platform: the test's calls, and app_get naming them so the loader sends them here.
+const platform_get = (core) => {
+  const calls = core.platform || {};
+  return { ...calls, app_get: () => ({ version: "1.0.0", calls: Object.keys(calls) }) };
+};
+
+// In the page before the loader: the platform's calls (posted as {pp: "out"}) go to /platform and
+// the answer comes back as {pp: "in"}, as the phone's extension relay does.
+const PLATFORM_RELAY = `window.addEventListener("message", async (m) => {
+  if (m.source !== window || !m.data || m.data.pp !== "out" || m.data.envelope.type !== "call") return;
+  const r = await fetch("/platform", { method: "POST", body: JSON.stringify(m.data.envelope) });
+  window.postMessage({ pp: "in", envelope: await r.json() }, location.origin);
+});`;
+
+const TYPES = { ".css": "text/css", ".js": "text/javascript" };
+const type_get = (file) => TYPES[path.extname(file)] || "text/plain";
 
 const server_start = (core) =>
   new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const url = new URL(req.url, "http://x");
-      const send = (type, body) => (res.writeHead(200, { "content-type": type }), res.end(body));
+      const send = (type, body) => {
+        res.writeHead(200, { "content-type": type });
+        res.end(body);
+      };
       if (url.pathname === "/")
         return send("text/html", fs.readFileSync(path.join(LOADER, "index.html")));
       if (url.pathname.startsWith("/ui/"))
         return send("text/javascript", fs.readFileSync(path.join(LOADER, url.pathname.slice(4))));
       if (url.pathname.startsWith("/plugins/")) {
         const file = path.join(ROOT, url.pathname.slice(9));
-        const type = file.endsWith(".css")
-          ? "text/css"
-          : file.endsWith(".js")
-            ? "text/javascript"
-            : "text/plain";
-        return fs.existsSync(file)
-          ? send(type, fs.readFileSync(file))
-          : (res.writeHead(404), res.end());
+        if (fs.existsSync(file)) return send(type_get(file), fs.readFileSync(file));
+        res.writeHead(404);
+        return res.end();
       }
       if (url.pathname === "/events")
         return res.writeHead(200, { "content-type": "text/event-stream" });
-      if (url.pathname === "/call") {
-        let body = "";
-        req.on("data", (c) => (body += c));
-        return req.on("end", () => {
-          const e = JSON.parse(body);
-          const answer = core[e.name];
-          if (!answer) {
-            const error = { code: "unimplemented", message: e.name };
-            return send("application/json", JSON.stringify({ type: "reply", id: e.id, error }));
-          }
-          // An answer can take its time (a test's slow call).
-          Promise.resolve(answer(e.data)).then((data) =>
-            send("application/json", JSON.stringify({ type: "reply", id: e.id, data })),
-          );
-        });
-      }
+      if (url.pathname === "/call") return envelope_answer(req, core, send);
+      if (url.pathname === "/platform") return envelope_answer(req, platform_get(core), send);
       res.writeHead(404);
       res.end();
     });
@@ -185,4 +240,4 @@ const sample_put = (core) => {
   ]);
 };
 
-module.exports = { core_build, server_start, sample_put, ROOT };
+module.exports = { core_build, server_start, sample_put, ROOT, PLATFORM_RELAY };

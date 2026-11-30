@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node --test test/test_*.js",
+    "flow": "node --test test/test_flow.js",
     "lint": "eslint ."
   },
   "devDependencies": {
