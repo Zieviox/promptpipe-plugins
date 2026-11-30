@@ -1006,7 +1006,7 @@
       card: L.selectable || L.movable,
       id: it.id,
       check: L.selecting ? { on: L.sel.includes(it.id), change: { t: "sel", k: L.k, id: it.id } } : null,
-      move: L.movable ? { pos, buttons: L.selecting || !L.selectable, handle: !L.selecting } : null,
+      move: L.movable ? { pos, buttons: L.selecting || L.arrows, handle: !L.selecting } : null,
       kids: lines.map((c) => render2(c, cx2)).filter(Boolean)
     };
   }
@@ -1024,6 +1024,7 @@
       movable: hasMod(n, "m"),
       pick: hasMod(n, "c") ? { k, ref: pr, dir: n.dir } : null
     };
+    L.arrows = L.movable && !selectable && !(modOf(n, "m") || {}).num;
     const m = modOf(n, "m");
     const group = m && m.num && path ? String(m.num) : null;
     cx.out.lists[k] = { path, order, n: order.length, group };
