@@ -53,6 +53,14 @@ const quick_get = (state, data) => {
   };
 };
 
+// The templates a new profile can start from, with how many blocks each has.
+const templates_get = (state) =>
+  PP.template_list(state).map((t) => ({
+    NAME: t.name,
+    SUB: PP.plural(t.blocks.filter((b) => b.type !== "message").length, "block"),
+    ID: t.id,
+  }));
+
 const profiles_get = (state) => {
   const active = PP.setting_get(state, "chats.profile");
   return {
@@ -62,11 +70,7 @@ const profiles_get = (state) => {
       SUB: p.id === active ? "Active" : "",
       ID: p.id,
     })),
-    TEMPLATES: PP.template_list(state).map((t) => ({
-      NAME: t.name,
-      SUB: PP.plural(t.blocks.filter((b) => b.type !== "message").length, "block"),
-      ID: t.id,
-    })),
+    TEMPLATES: templates_get(state),
   };
 };
 
@@ -76,6 +80,7 @@ const profile_get = (state, { id }) => {
   return {
     TITLE: profile.name,
     PROFILES: profiles_list_get(state),
+    TEMPLATES: templates_get(state),
     HERE: true,
     NAME: profile.name,
     BLOCKS: blocks_get(state, profile, null),

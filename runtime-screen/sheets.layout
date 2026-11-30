@@ -52,7 +52,7 @@
 # Profile
 ## Editing · tap to change @S.PROFILES L :: @S.TITLE -- cd hd@S.HERE-
 ## This profile isn't here any more T -- hd@S.HERE
-## Sent top to bottom @S.BLOCKS L -- m hd@S.HERE-
+## Sent top to bottom @S.BLOCKS L -- m e hd@S.HERE-
 ### @NAME x_wide :: @ON -- hd@IS_MESSAGE | › @block_open "Open the block" -- hd@IS_MESSAGE
 #### @SUB T
 ### @NAME T -- hd@IS_MESSAGE-
@@ -68,7 +68,12 @@
 ### What will be sent @profile_preview
 ### Export this @profile_export
 ### Delete this profile b_danger @profile_delete -- hd@S.LAST
-## Back <
+## Other profiles -- hd@S.HERE-
+### New from a template @S.TEMPLATES L -- ec
+#### @NAME @profile_from_template
+##### @SUB T
+### Import a profile… @profiles_import
+### Export all profiles @profiles_export
 
 # Block
 ## @S.TITLE T_hint
@@ -129,15 +134,18 @@
 ## Delete from the library b_danger @prompt_delete -- hd@S.HERE-
 ## Back <
 
-# Plugin Guide
+// One page (Gtex 2026-11-30): copy the guide for an AI, paste its answer, install; or a link.
+# Make a plugin with AI
 ## Copy the guide for an AI b_prim @guide_copy
-### The plugin guide and a request: paste it, then say what the plugin should do T
+### The plugin guide and a request: paste it into an AI, then say what the plugin should do T
 ## Claude (claude.ai) writes these well, even on the free plan. T_hint
+## Paste the AI's whole answer here t :: @S.ANSWER -- ml8 fl
+## Install the answer b_prim @install_answer
 ## Read the guide -- ec
 ### @S.GUIDE T
-## Install the result @install_open
-### Paste the AI's whole answer T
-## Back <
+## Or install from a link
+### GitHub folder, plugin.json or .zip t :: @S.LINK -- fl
+### Install from the link @install_link
 
 # Plugin
 ## This plugin isn't installed any more T -- hd@S.HERE
@@ -169,18 +177,6 @@
 #### @NAME
 ### @LABEL t :: @TEXT -- hd@IS_TEXT-
 ### @NOTE T_hint -- hd@NOTE-
-## Back <
-
-# Install
-## Make one with an AI
-### Copy the guide for an AI b_prim @guide_copy
-#### The plugin guide and a request: paste it, then say what the plugin should do T
-### Claude (claude.ai) writes these well, even on the free plan. T_hint
-## The AI's whole answer t :: @S.ANSWER -- ml8
-## Install the answer b_prim @install_answer
-## Or from a link
-### GitHub folder, plugin.json or .zip t :: @S.LINK
-### Install from the link @install_link
 ## Back <
 
 # Credentials

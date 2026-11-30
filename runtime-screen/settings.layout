@@ -4,32 +4,32 @@
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 # Settings
-## Profiles @sheet_profiles -- i@./profile
+## Profiles @profile_edit
 ### Each profile's blocks, in the order they're sent T
-## Plugins > -- i@./plugins n@UPDATES
+## Plugins > -- n@UPDATES
 ### Install, update and remove plugins T
-## Prompt Library > -- i@./prompt
+## Prompt Library >
 ### System prompts you keep and link T
 ## -
-## Look > -- i@./look
+## Look >
 ### Theme, accent, quick actions T
-## Sites > -- i@./sites
+## Sites >
 ### Pages at once, waiting for replies T
-## Chats and Storage > -- i@./storage
+## Chats and Storage >
 ### Chat folder, move chats, storage check T
-## Git > -- i@./retry
+## Git >
 ### History and backup T
 ## -
-## Credentials > -- i@./char
+## Credentials >
 ### API keys, tokens, passwords T
-## Import and Export > -- i@./impexp
+## Import and Export >
 ### Profiles, prompts, name clashes T
-## Local API > -- i@./api
+## Local API >
 ### Address, token, folder T
 ## -
-## Advanced > -- i@./adv
+## Advanced >
 ### Reset, safe mode, logs T
-## Help > -- i@./help
+## Help >
 ### Shortcuts, quick start T
 
 # Look
@@ -143,11 +143,11 @@
 ## Update all b_prim @update_all -- hd@UPDATE_COUNT-0
 ### @UPDATE_TEXT T
 
-## @INSTALLED L
+## Installed @INSTALLED L -- e
 ### @NAME @plugin_open -- n@UPDATE
 #### @SUB T
 
-## Get more @OFFERS L
+## Get more @OFFERS L -- e
 ### @NAME @plugin_get -- i@./get
 #### @SUB T
 
@@ -160,8 +160,8 @@
 #### Restarts with the plugins as they are on disk T
 ### Install from a file @plugin_file_install
 #### A plugin's .zip on your phone T
-### Plugin guide @plugin_guide
-#### Writing plugins, instructions to copy for an AI T
+### Make a plugin with AI @plugin_guide
+#### Copy the guide for an AI, paste its answer, install T
 
 ## Plugin Sources L
 ### Official
@@ -174,12 +174,6 @@
 ## Add repository @source_add
 ### A friend's plugin repository, with a signed catalogue T
 
-#### Install L
-##### Install from a file @plugin_file_install -- i@./impexp
-###### A plugin's .zip T
-
-##### Install from a link or an AI's answer > Install -- i@./plus
-
-#### Runtime plugins @RUNTIME L -- ec
-##### @NAME @plugin_open -- n@UPDATE
-###### @SUB T
+## Core plugins @RUNTIME L -- ec
+### @NAME @plugin_open -- n@UPDATE
+#### @SUB T

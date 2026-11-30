@@ -174,7 +174,12 @@ PP.plugin_set({
     CREDENTIAL_NEW: FORM_NEW,
     sheet_parts_c: {
       plugins: plugins_get,
-      plugin_guide: (state) => ({ TITLE: "Plugin Guide", GUIDE: guide_text_get(state) }),
+      plugin_guide: (state) => ({
+        TITLE: "Make a plugin with AI",
+        GUIDE: guide_text_get(state),
+        ANSWER: PP.typed_get(state, "install:answer", ""),
+        LINK: PP.typed_get(state, "install:link", ""),
+      }),
       plugin: plugin_get,
       plugin_settings: plugin_settings_get,
       install: (state) => ({

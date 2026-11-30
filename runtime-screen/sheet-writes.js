@@ -146,6 +146,10 @@ const log_write = (state, data, [name], value) => {
   if (type) PP.ui_set(() => ({ log_type: type[0] }));
 };
 
+// Make a plugin with AI's boxes: the AI's answer and the link, kept as typed.
+const install_write = (state, data, [name], value) =>
+  PP.typed_set(`install:${String(name).toLowerCase()}`, value);
+
 const WRITES = {
   section: section_write,
   plugin_settings: plugin_settings_write,
@@ -161,8 +165,8 @@ const WRITES = {
   plugins: plugins_write,
   block: block_write,
   prompt: prompt_write,
-  install: (state, data, [name], value) =>
-    PP.typed_set(`install:${String(name).toLowerCase()}`, value),
+  install: install_write,
+  plugin_guide: install_write,
   credential_add: credential_write,
   log: log_write,
 };
