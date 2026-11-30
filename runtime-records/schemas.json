@@ -86,7 +86,7 @@
       "key": "look.scale",
       "type": "number",
       "label": "UI scale",
-      "default": 100,
+      "default": 70,
       "section": "Look",
       "min": 60,
       "max": 200

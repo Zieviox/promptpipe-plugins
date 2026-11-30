@@ -198,8 +198,7 @@
 #### @SNIPPET T
 
 // A toast: the newest of the app's toasts; a tap on its button runs it.
-# Toast + ts
-## @TOAST.TEXT T
+# Toast @TOAST.TEXT + ts
 ## @TOAST.ACTION @toast_action + hd@TOAST.ACTION-
 ## Open @toast_open + hd@TOAST.OPEN-
 

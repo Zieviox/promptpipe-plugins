@@ -6,7 +6,7 @@
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
-  // ../../../impl/js/index.js
+  // impl/js/index.js
   var js_exports = {};
   __export(js_exports, {
     BUILTIN_ANIMS: () => BUILTIN_ANIMS,
@@ -49,7 +49,7 @@
     walk: () => walk
   });
 
-  // ../../../impl/js/src/grammar.js
+  // impl/js/src/grammar.js
   var ROLES = {
     "primary": ["#2457d6", "#aec6ff"],
     "on-primary": ["#ffffff", "#002a77"],
@@ -112,7 +112,7 @@
     "\u22EF": "more_horiz"
   };
 
-  // ../../../impl/js/src/parse.js
+  // impl/js/src/parse.js
   function tokenize(s) {
     const out = [];
     const re = /"([^"]*)"|'([^']*)'|\S+/g;
@@ -352,7 +352,7 @@
     return root.children;
   }
 
-  // ../../../impl/js/src/colours.js
+  // impl/js/src/colours.js
   var TONES = {
     "X": [40, 80],
     "on-X": [100, 20],
@@ -432,7 +432,7 @@
     out.roles[name] = out.main === "light" ? [mine, built] : [built, mine];
   }
 
-  // ../../../impl/js/src/style.js
+  // impl/js/src/style.js
   function parseStyleLine(t2, i, out, warn2) {
     const [id, ...rest] = t2.split(/\s+/);
     if (id[0] === "@") warn2(`style line ${i + 1}: colours are marked with %, like %${id.slice(1)}`);
@@ -497,7 +497,7 @@
     return out;
   }
 
-  // ../../../impl/js/src/motion.js
+  // impl/js/src/motion.js
   var TIMES = {
     short1: 50,
     short2: 100,
@@ -587,7 +587,7 @@
     return { from, to, side, closing: !!closing, time: tm.time / motion.speed, ease: tm.ease };
   }
 
-  // ../../../impl/js/src/app.js
+  // impl/js/src/app.js
   function lintConds(n, warn2) {
     ["hd", "ht"].forEach((id) => {
       const ms = n.mods.filter((x) => x.id === id && x.src && x.val !== void 0);
@@ -643,7 +643,7 @@
   }
   var firstGroup = (app) => Object.keys(app.groups)[0] || null;
 
-  // ../../../impl/js/src/data.js
+  // impl/js/src/data.js
   var hasMod = (n, id) => n.mods.some((m) => m.id === id);
   var modOf = (n, id) => n.mods.find((m) => m.id === id);
   function walk(o, path) {
@@ -711,7 +711,7 @@
     return t2.length > 600 || t2.split("\n").length > lines + 2 ? lines : 0;
   }
 
-  // ../../../impl/js/src/ctx.js
+  // impl/js/src/ctx.js
   var warn = (cx, m) => {
     if (!cx.out.warnings.includes(m)) cx.out.warnings.push(m);
   };
@@ -776,7 +776,7 @@
   }
   var R = { render: null };
 
-  // ../../../impl/js/src/rows.js
+  // impl/js/src/rows.js
   var render = (n, cx) => R.render(n, cx);
   function iconOf(n, cx) {
     const m = modOf(n, "i");
@@ -948,7 +948,7 @@
     return { t: "expand", k, label, iconOnly: !!ICONS[label], open, tools, kids: shown, toggle: { t: "open", k, was: open } };
   }
 
-  // ../../../impl/js/src/lists.js
+  // impl/js/src/lists.js
   var render2 = (n, cx) => R.render(n, cx);
   var idOf = (item, i) => item && typeof item === "object" ? JSON.stringify(item) : item === void 0 ? i : String(item);
   function listItems(n, cx) {
@@ -1122,7 +1122,7 @@
     return { t: "split", k: kOf(n, cx) + "|split", cells };
   }
 
-  // ../../../impl/js/src/view.js
+  // impl/js/src/view.js
   var ALIGN = { ac: "center", as: "start", ae: "end" };
   var LOOKS = { pl: "plain", bu: "bubble", cp: "composer" };
   var FOLLOW = { seenUnder: 80, showOver: 60 };
@@ -1183,7 +1183,7 @@
   }
   R.render = render3;
 
-  // ../../../impl/js/src/screen.js
+  // impl/js/src/screen.js
   var rootCx = (app, store, dark, out, key2) => ({
     app,
     data: store.data,
@@ -1251,11 +1251,12 @@
     const anim = g.anim || {};
     const nodes = kids(g.children, { ...cx, key: "note:" + p });
     const isAct = (x) => x.on && x.on.tap && x.t === "row";
+    const msg = g.refs && g.refs.length ? String(read(cx, g.refs[0]) ?? "") : g.title;
     return {
       t: "note",
       k: "note:" + p,
       kind,
-      msg: g.title,
+      msg,
       extra: nodes.filter((x) => !isAct(x)),
       acts: nodes.filter(isAct),
       motion: { enter: anim.open || kind, exit: anim.close || kind }
@@ -1351,7 +1352,7 @@
     };
   }
 
-  // ../../../impl/js/src/state.js
+  // impl/js/src/state.js
   function initState(app) {
     return {
       page: firstGroup(app),
@@ -1534,7 +1535,7 @@
     return h ? h(app, store, a, env) : ok(store.state, store.data, [log(`unknown action "${a.t}"`)]);
   }
 
-  // ../../../impl/js/src/act.js
+  // impl/js/src/act.js
   var TAPS = ["go", "run", "press", "set", "pick", "chip", "open", "sel", "selMode", "move", "moveAcross"];
   function blockedByGuide(before, a) {
     const g = before.root.guide;
@@ -1580,11 +1581,11 @@
     return { store: s.store, effects: [...r.effects, ...s.effects] };
   }
 
-  // ../dom/src/vdom.js
+  // wrappers/js/dom/src/vdom.js
   var v = (tag, cls, kids2, more = {}) => ({ tag, cls, kids: [].concat(kids2 ?? []).filter((x) => x != null && x !== false), ...more });
   var t = (tag, cls, text2, more = {}) => ({ tag, cls, text: text2 == null ? "" : String(text2), ...more });
 
-  // ../dom/src/draw.js
+  // wrappers/js/dom/src/draw.js
   var dp = (n) => `calc(${n}px * var(--u))`;
   var sp = (n) => `calc(${n}px * var(--t))`;
   var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -1749,7 +1750,7 @@
   }
   register({ text: drawText, row: drawRow, divider: (n) => t("hr", "divider", "") });
 
-  // ../dom/src/measure.js
+  // wrappers/js/dom/src/measure.js
   var unit = (el) => +getComputedStyle(el.closest(".phone") || el).getPropertyValue("--u") || 1;
   var phoneOf = (el) => el.closest(".phone") || el.parentElement;
   var byKey = (root, k) => root.querySelector(`[data-k="${CSS.escape(k)}"]`);
@@ -1845,7 +1846,7 @@
     bar._seen = !fits;
   }
 
-  // ../dom/src/draw-layers.js
+  // wrappers/js/dom/src/draw-layers.js
   function drawBar(node, D) {
     if (!node) return null;
     return v("div", node.center ? "topbar center" : "topbar", [draw(node.row, D)], { key: node.k, after: placeTitle });
@@ -1958,7 +1959,7 @@
   }
   register({ bar: drawBar });
 
-  // ../dom/src/input.js
+  // wrappers/js/dom/src/input.js
   function holdGesture(e, ms, fire) {
     const el = e.currentTarget;
     let done = false;
@@ -1978,7 +1979,7 @@
     }, { capture: true, once: true });
   }
   function dropTarget(x, y, group, row) {
-    const el = document.elementFromPoint(x, y);
+    const el = row.getRootNode().elementFromPoint(x, y);
     const exh = el && el.closest(".exh");
     const exp = exh && exh.parentElement;
     const host = exp ? exp.matches("[data-mg]") ? exp : exp.querySelector("[data-mg]") : el && el.closest("[data-mg]");
@@ -2057,7 +2058,7 @@
     return Promise.all(anims.map((a) => a.finished.then(() => a.cancel(), () => null)));
   }
 
-  // ../dom/src/draw-parts.js
+  // wrappers/js/dom/src/draw-parts.js
   var inputOn = (node, D) => ({ input: (e) => D.send({ ...node.change, value: e.target.value }, node.k) });
   function fitBox(f) {
     f.style.height = "auto";
@@ -2251,7 +2252,7 @@
     u: drawU
   });
 
-  // ../dom/src/mount.js
+  // wrappers/js/dom/src/mount.js
   function setVars(host, app, env, root) {
     Object.entries(app.roles).forEach(([k, pair]) => host.style.setProperty("--m-" + k, pair[env.dark ? 1 : 0]));
     host.style.setProperty("--u", app.sizing.u);
@@ -2339,7 +2340,7 @@
     };
   }
 
-  // src/to-preact.js
+  // wrappers/js/preact/src/to-preact.js
   var styleText = (s) => Object.entries(s).map(([k, x]) => `${k}:${x}`).join(";");
   function propsOf(vn, ctx) {
     const p = { key: vn.key, class: vn.cls || void 0, ...vn.attrs || {}, ...vn.props || {} };
@@ -2359,7 +2360,7 @@
     return h(vn.tag, propsOf(vn, ctx), kids2);
   }
 
-  // src/mount.js
+  // wrappers/js/preact/src/mount.js
   var bornNow = (el, n, host) => !!el && el !== host && el._born === n;
   function makeCtx(n, host, play2) {
     const ctx = { n, after: [], fresh: n === 1, live: /* @__PURE__ */ new Map() };
@@ -2665,7 +2666,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .fld.grow{padding:0}
 .fld.grow textarea{width:100%;resize:none;border:0;outline:none;background:transparent;color:var(--m-on-surface);font:inherit;font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));padding:calc(8px*var(--u)) 0;overflow-y:auto;field-sizing:content}
 .fld.grow textarea::placeholder{color:var(--m-on-surface-variant)}
-.exp .exp{margin-left:calc(16px*var(--u))}
+.exp>.exh~*{margin-left:calc(16px*var(--u))}
 .exhtools{display:flex;align-items:center;flex:none}
 .exhtools:empty{display:none}
 .exh{cursor:pointer}

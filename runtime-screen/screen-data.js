@@ -255,7 +255,7 @@ const data_get = (state) => {
 PP.plugin_set({
   functions: {
     LOG_ERRORS,
-    chat_data_get: data_get,
+    chat_screen_data_get: data_get,
     sites_get,
     iske_md: ISKE_MD,
     turn_notes_get,

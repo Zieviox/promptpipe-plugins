@@ -87,4 +87,17 @@ const root_write = (state, a, data) => {
   return setting_write(state, a.path, a.value, data);
 };
 
-PP.plugin_set({ functions: { root_write } });
+// A chat dragged by its handle in the Chats drawer (Iske's "+ m1" lists): into a folder's
+// chats, into Pinned (at its place) or out to the loose chats (the top level).
+const walk = (data, path) => path.reduce((o, k) => (o == null ? o : o[k]), data);
+const chat_drop = (data, from_path, pos, to_path, at) => {
+  const item = (walk(data, from_path) || [])[pos];
+  const last = to_path[to_path.length - 1];
+  if (!item || !item.ID) return;
+  if (last === "PINNED") return PP.chats_move([item.ID], { pinned: at }, `pinned: ${item.NAME}`);
+  if (last === "LOOSE") return PP.chats_move([item.ID], { folder: "" }, `moved to the top level`);
+  const folder = last === "CHATS" && walk(data, to_path.slice(0, -1));
+  if (folder) PP.chats_move([item.ID], { folder: folder.PATH }, `moved to ${folder.PATH}`);
+};
+
+PP.plugin_set({ functions: { root_write, chat_drop } });

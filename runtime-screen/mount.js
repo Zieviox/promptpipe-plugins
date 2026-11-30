@@ -37,7 +37,7 @@ const style_get = (state) => {
   const get = (key) => PP.setting_get(state, key);
   const primary = ACCENTS[get("look.accent")];
   return STYLE.replace(/^%primary .*$/m, (line) => (primary ? `%primary ${primary}` : line))
-    .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 100}`)
+    .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 70}`)
     .replace(
       /^text-scale .*$/m,
       `text-scale ${Math.round(((Number(get("look.text")) || 14) / 14) * 100)}`,
@@ -68,7 +68,7 @@ const fns_get = () => ({
 
 const data_get = (state) => ({
   ...PP.playground_data_get(state),
-  ...PP.chat_data_get(state),
+  ...PP.chat_screen_data_get(state),
   ...PP.app_data_get(state),
   S: PP.sheet_data_get(state),
 });
@@ -152,8 +152,18 @@ const move_write = (store, a) => {
   const list = live.ui && live.ui.last && live.ui.last.lists[a.k];
   const path = list && list.path;
   if (!path) return;
+  if (path[0] === "PINNED") return PP.chat_drop(store.data, path, a.to, path, a.to);
   const S = path[0] === "S";
   PP.sheet_move(PP.state_get(), S ? path.slice(1) : path, a.to, S ? store.data.S : store.data);
+};
+
+// A row dragged into another list of its group (a chat into a folder, Pinned, the top level):
+// the lists found by their keys in the last view, the item in the data from before the drop.
+const across_write = (a) => {
+  const lists = (live.ui && live.ui.last && live.ui.last.lists) || {};
+  const from = lists[a.k];
+  const to = lists[a.to];
+  if (from && to && from.path && to.path) PP.chat_drop(live.data, from.path, a.pos, to.path, a.at);
 };
 
 // A guide that ended (done, skipped or Esc) is seen: help.seen keeps its id.
@@ -173,6 +183,7 @@ const store_changed = (store, a) => {
   if (!a) return;
   if (["set", "pick", "chip"].includes(a.t) && a.path) value_write(store, a);
   if (a.t === "move") move_write(store, a);
+  if (a.t === "moveAcross") across_write(a);
   guide_end_check(store);
 };
 
