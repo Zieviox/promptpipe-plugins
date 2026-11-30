@@ -1,0 +1,185 @@
+// PromptPipe's Settings, its sections and Plugins in Iske, from the Iske playground's PP example
+// (examples/pp/app.layout, v81) with PP's functions. Data: playground-data.js (a section's
+// names are its settings' keys: LOOK.MODE is look.mode). Back closes a screen.
+// NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
+
+# Settings
+## Plugins > + i@./plugins n@UPDATES
+### Profile blocks and the plugin library T
+## Prompt Library > + i@./prompt
+### System prompts you keep and link T
+## -
+## Look > + i@./look
+### Theme, accent, quick actions T
+## Sites > + i@./sites
+### Pages at once, waiting for replies T
+## Chats and Storage > + i@./storage
+### Chat folder, move chats, storage check T
+## Git > + i@./retry
+### History and backup T
+## -
+## Credentials > + i@./char
+### API keys, tokens, passwords T
+## Import and Export > + i@./impexp
+### Profiles, prompts, name clashes T
+## Local API > + i@./api
+### Address, token, folder T
+## -
+## Advanced > + i@./adv
+### Reset, safe mode, logs T
+## Help > + i@./help
+### Shortcuts, quick start T
+
+# Look
+## Light or dark L x :: @LOOK.MODE + c
+### As the system
+### Light
+### Dark
+## Accent L x :: @LOOK.ACCENT + c
+### Warm orange
+### Blue
+### Green
+### Rose
+### Violet
+## Theme @THEMES L x :: @LOOK.THEME + c
+## UI scale s 60,200 :: @LOOK.SCALE
+## Text size s 12,24 :: @LOOK.TEXT
+## Quick actions under replies L x :: @LOOK.QUICK_ACTIONS + c
+### Newest reply only
+### Every reply
+### Collapsed
+## Stay at the bottom while a reply comes in x :: @LOOK.STAY_AT_BOTTOM "Only if you were already there. Scrolled up, your place never moves."
+## Enter sends x :: @LOOK.ENTER_SENDS "Shift+Enter makes a new line"
+## Selections reach the keyboard in order x :: @LOOK.SELECTION_ORDERED "Text selected bottom to top is told to the keyboard start first. Turn off if your keyboard acts oddly with selections."
+## Back <
+
+# Sites
+## Pages at once s 1,10 :: @SITES.PAGES + st "How many chats can be answered at the same time. More than 5 uses a lot of memory and can look like a bot to the site."
+## Give up after this long with no activity on the page s 0,60 :: @SITES.IDLE_MIN "In minutes. 0 = no limit."
+## Give up after this long in total s 0,120 :: @SITES.TOTAL_MIN "In minutes. 0 = no limit."
+## Back <
+
+# Chats and Storage
+## Chat folder t :: @STORAGE.CHATS_FOLDER
+## Remove the old app's nested history folders @nested_remove
+### Copies the old app made of its chats folder inside itself, hundreds of levels deep T
+## Move all chats to another folder @chats_move
+## Allow all files access @files_access
+### Then restart the app T
+## Storage Check >
+## Back <
+
+# Git
+## Commit on every save x :: @GIT.COMMIT
+## Author name t :: @GIT.NAME
+## Author email t :: @GIT.EMAIL
+## Remote t :: @GIT.REMOTE
+## Push after every commit x :: @GIT.AUTO_PUSH
+## -
+## Push now b12 @git_push
+## Pull @git_pull
+## All commits >
+## Back <
+
+# Import and Export
+## Importing a name you already have L x :: @IMPORT.CLASH + c
+### Ask each time
+### Always keep both
+### Always replace
+## @PLUGIN_ROWS L
+### @LABEL @run
+## Back <
+
+# Local API
+## Address T
+### @API.ADDRESS T
+## API token @token_show
+### @API.TOKEN T
+## Make a new token @token_new
+### Apps using the old one need the new one T
+## Folder for chats made through the API t :: @API.FOLDER
+## Back <
+
+# Advanced
+## Reset to first launch >> Reset
+### Shows the welcome again. Chats, profiles and plugins stay. T
+## @SAFE_MODE_LABEL @safe_mode
+## Logs >
+### Every notice and error, failed sends, site problems; the core's log and crash record T
+## Stop background service b_danger @service_stop
+## -
+## Version T
+### @APP.VERSION T
+## Back <
+
+# Help
+## Show the ? button x :: @HELP.BUTTON
+## Shortcuts @shortcuts
+## Quick Start @quick_start
+## Back <
+
+# Reset
+## Reset to first launch? T
+## Reset b_danger @reset_first_launch
+## Cancel <
+
+
+# Block $name $on $sub
+## $name x :: $on
+### $sub T
+
+# Plugins | ▷ @plugin_guide "Plugin Guide" | ✕ @sheets_close
+## Tab L :: @PLUGINS.TAB + ct
+
+### Profile + n@PROFILE_DOT
+#### Editing the active profile · tap to change @PROFILES L :: @PROFILE.NAME + cd
+#### Sent top to bottom @PROFILE.BLOCKS L + m
+##### Block @NAME @ON @SUB
+
+#### Add a row > Add a block
+##### System prompts and message plugins T
+
+### Library + n@UPDATE_COUNT
+#### Filter C :: @PLUGINS.FILTER + c
+
+##### All
+##### AI sites
+##### Message plugins
+##### Themes
+##### Tools
+
+#### Update all b_prim @update_all + hd@UPDATE_COUNT-0
+##### @UPDATE_TEXT T
+
+#### @INSTALLED L
+##### @NAME @plugin_open + n@UPDATE
+###### @SUB T
+
+#### Get more @OFFERS L
+##### @NAME @plugin_get + i@./get
+###### @SUB T
+
+#### @FAILED L
+##### @NAME b_danger
+###### @ERROR T
+
+#### Plugin Sources L
+##### Official
+###### Zieviox/promptpipe-plugins · signed with the key built into the app T
+
+#### @SOURCES L
+##### @URL x :: @ON @source_remove
+###### @KEY · tap to remove T
+
+#### Add repository @source_add
+##### A friend's plugin repository, with a signed catalogue T
+
+#### Install L
+##### Install from a file @plugin_file_install + i@./impexp
+###### A plugin's .zip T
+
+##### Install from a link or an AI's answer > Install + i@./plus
+
+#### Runtime plugins @RUNTIME L + ec
+##### @NAME @plugin_open + n@UPDATE
+###### @SUB T

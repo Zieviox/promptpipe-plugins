@@ -236,7 +236,7 @@ const APP_FNS = {
   change_ours: change_answer("ours"),
   change_both: change_answer("both"),
   find_run: (s, item) => item && PP.find_pick(s, item.ID),
-  find_try: (s, item) => item && PP.find_search(item.NAME),
+  find_try: (s, item, e) => PP.find_search(item ? item.NAME : e.label),
   find_message: (s, item) => {
     if (!item) return;
     PP.ui_set(() => ({ sheets: [] }));

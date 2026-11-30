@@ -14,6 +14,7 @@ const app_texts_get = (state) => {
   return {
     SAFE_TEXT: `Safe mode: only the app's own plugins.${state.app.failed ? ` ${state.app.failed}` : ""}`,
     FAILED_TEXT: failed.map((p) => `${p.manifest.name} didn't load: ${p.error}`).join("\n"),
+    VERSION: state.app.version || "?",
   };
 };
 
@@ -57,13 +58,25 @@ const page_dot_get = (p) => (p.status === "ready" ? "ready" : p.status === "busy
 const page_shown_get = (state) =>
   state.pages.find((p) => p.id === state.ui.site_view.page) || state.pages[0] || null;
 
+// The pages as the site view's tabs: name, state dot, and whether a chat is linked to it.
+const site_pages_get = (state) => {
+  const names = page_names_get(state);
+  return state.pages.map((p, i) => ({
+    ID: p.id,
+    NAME: names[i],
+    STATE: page_dot_get(p),
+    LINKED: state.chats.some((c) => c.site_url && p.url.startsWith(c.site_url)),
+  }));
+};
+
 const site_view_get = (state) => {
   const shown = page_shown_get(state);
   const names = page_names_get(state);
   const plugin = shown && state.plugins.find((p) => p.id === shown.provider);
   const linked = shown && state.chats.find((c) => c.site_url && shown.url.startsWith(c.site_url));
   return {
-    TITLE: `AI Page${plugin ? ` · ${plugin.manifest.name}` : ""}`,
+    TITLE: `AI page${plugin ? ` · ${plugin.manifest.name}` : ""}`,
+    PILL: ["Profile and site"],
     PAGES: state.pages.map((p, i) => ({ ID: p.id, NAME: names[i], STATE: page_dot_get(p) })),
     PAGE: shown ? names[state.pages.indexOf(shown)] : "",
     URL: shown ? typed_get(state, `url:${shown.id}`, shown.url) : "",
@@ -83,4 +96,4 @@ const app_data_get = (state) => ({
   FIND: PP.find_data_get(state),
 });
 
-PP.plugin_set({ functions: { app_data_get, typed_get, page_shown_get } });
+PP.plugin_set({ functions: { app_data_get, typed_get, page_shown_get, site_pages_get } });

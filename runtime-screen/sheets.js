@@ -31,7 +31,7 @@ const sheet_top_get = (state) => state.ui.sheets[state.ui.sheets.length - 1] || 
 // The top sheet's data; ONE when it's the only one (no ‹ back).
 const sheet_data_get = (state) => {
   const top = sheet_top_get(state);
-  if (!top || top.name === "find") return {};
+  if (!top || top.name === "find" || top.name === "group") return {};
   const own = parts_get()[top.name];
   const other = (PP.plugin_sheets || {})[top.name];
   const S = own
@@ -42,12 +42,78 @@ const sheet_data_get = (state) => {
   return { ...S, ONE: state.ui.sheets.length < 2 };
 };
 
-// The group in sheets.layout that draws the top sheet.
+// ---------- which Iske group draws which sheet ----------
+
+// The sheets by their group in the layouts (screen.layout, settings.layout, sheets.layout).
+const GROUP_NAMES = {
+  settings: "Settings",
+  quick: "Quick edit",
+  chat: "Chat sheet",
+  move: "Move to",
+  find: "Find",
+  plugins: "Plugins",
+  folder: "Folder menu",
+  models: "Model and Options",
+  provider: "Profile and provider",
+  profiles: "Profiles",
+  profile: "Profile",
+  block: "Block",
+  block_add: "Add a block",
+  text: "Text",
+  preview: "What will be sent",
+  prompts: "Prompt Library",
+  prompt: "Prompt",
+  plugin_guide: "Plugin Guide",
+  plugin: "Plugin",
+  plugin_settings: "Plugin settings",
+  install: "Install",
+  credentials: "Credentials",
+  credential_add: "Add a credential",
+  storage_check: "Storage Check",
+  log: "Logs",
+  log_file: "Log file",
+  help: "Shortcuts",
+  quick_start: "Quick Start",
+  guide: "Guide",
+  site_chats: "On the site",
+  turn: "Message",
+};
+const SECTIONS = [
+  "Look",
+  "Sites",
+  "Chats and Storage",
+  "Git",
+  "Import and Export",
+  "Local API",
+  "Advanced",
+  "Help",
+];
+
+// A sheet's group: its own, a section's name, a group the layout opened ("group"), or the
+// rows of another plugin's sheet.
+const group_of = (entry) => {
+  const data = entry.data || {};
+  if (entry.name === "section") return data.name;
+  if (entry.name === "history") return data.path ? "History" : "All commits";
+  if (entry.name === "group") return data.group;
+  return GROUP_NAMES[entry.name] || "Plugin sheet";
+};
+
+// The sheet a group of the layout opens (a > or >> line): by its name, else the group itself.
+const sheet_of_group = (state, group) => {
+  const name = Object.keys(GROUP_NAMES).find((k) => GROUP_NAMES[k] === group);
+  if (name === "block_add") return { name, data: { id: PP.profile_id_get(state) } };
+  if (name) return { name, data: {} };
+  if (SECTIONS.includes(group)) return { name: "section", data: { name: group } };
+  if (group === "History")
+    return { name: "history", data: { path: (PP.chat_get(state) || {}).file } };
+  if (group === "All commits") return { name: "history", data: {} };
+  return { name: "group", data: { group } };
+};
+
 const sheet_group_get = (state) => {
   const top = sheet_top_get(state);
-  if (!top) return null;
-  if (top.name === "find") return "Find";
-  return parts_get()[top.name] ? `Sheet ${top.name}` : "Sheet plugin_sheet";
+  return top ? group_of(top) : null;
 };
 
 // ---------- the Settings sections' extra rows ----------
@@ -119,5 +185,12 @@ const section_extras_get = (state, name) => {
 };
 
 PP.plugin_set({
-  functions: { sheet_data_get, sheet_group_get, sheet_top_get, section_extras_get },
+  functions: {
+    sheet_data_get,
+    sheet_group_get,
+    sheet_top_get,
+    section_extras_get,
+    group_of,
+    sheet_of_group,
+  },
 });

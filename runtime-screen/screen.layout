@@ -1,10 +1,11 @@
 // PromptPipe's screen in Iske: the chat, the Chats drawer, the site menu, the site view, Find,
 // toasts, banners, dialogs and the guides. The sheets are in sheets.layout. Data comes from
-// chat-data.js and sheet-data.js; every @function is in functions.js. PP keeps where you are
-// (sheets, drawer, menu): Iske runs controlled and mount.js tells it.
+// screen-data.js, app-data.js and playground-data.js; the functions are in the *-functions.js
+// files. PP keeps where you are (sheets, drawer, menu): Iske runs controlled and mount.js tells it.
+// From the Iske playground's PP example (examples/pp/app.layout, v81), with PP's functions.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
-# Chat + hd | ☰ @drawer + bd@LOG_ERROR "Your chats and folders" | @TITLE T @chat_sheet "The chat's sheet: tags, folder, export and its history" | @SITE_PILL C_pill @site_menu + bd@SITE_STATE "The provider this chat uses and its model; the dot is green when its page is ready" | 🔍 b_find @find "Find any chat, message or function by name" | ? @help + hd@HELP_BUTTON- "Help: tap, then tap anything"
+# Chat + hd | ☰ @drawer + bd@UNREAD "Your chats and folders" | @TITLE T @chat_sheet "The chat's sheet: tags, folder, export and its history" | @SITE_PILL C_pill @site_menu + bd@SITE_STATE "The provider this chat uses and its model; the dot is green when its page is ready" | 🔍 b_find @find "Find any chat, message or function by name" | ? @help + hd@HELP_BUTTON- "Help: tap, then tap anything"
 
 ## Say hello: type a message and send. T_hint + hd@MESSAGES
 
@@ -35,82 +36,166 @@
 ### ⊕ @quick_edit "Quick Edit: the profile's blocks for this chat, and files to add" | ⤢ @bigger "Bigger or smaller message box" | ▷ @send + hd@STOP "Send" | ■ @stop + hd@STOP- "Stop the reply"
 ### Send U ctrl+enter @send
 
+# Chat sheet
+// Wireframe "Chat" sheet: the name row opens Rename, then tags, Actions,
+// Versions and branches, History.
+## @TITLE >> Rename
+### Rename T
+## Tags @CHAT.TAGS C
+## Actions
+### Copy the whole chat @copy_chat
+### Share or export… @share
+### Pin to top x :: @CHAT.PINNED
+### Move to folder… > Move to
+#### @CHAT.FOLDER_TEXT T
+### Remove repeated messages @chat_repeats_remove
+#### Copies of the same message and reply, keeping the first T
+### Sub-chats @sub_chats
+## @CHAT.COMMANDS L + hd@CHAT.COMMANDS-
+### @NAME @command_run
+## Versions and branches
+### Switch with the arrows @versions_help
+#### Send again keeps the old reply. Edit and resend branches the chat from that message. T
+## History
+### @CHAT.SAVED_TEXT > History
+### Delete this chat b_danger @chat_delete
+#### It stays in the history T_hint
+
+# Rename
+## Name t :: @CHAT.NAME_EDIT
+## Cancel < | Save @rename_save + ae
+
+# Move to
+## @MOVE_TO L x :: @CHAT.FOLDER + c
+## New folder… @folder_new
+
+// This chat's saved versions (git commits).
+# History
+## @CHAT.COMMITS L
+### @NAME T
+#### @TIME T_hint
+
+// What was really sent for one reply (profile rows + your message).
+# Full text
+## @FULL_TEXT T + nm
+## Copy @copy_full | Close <
+
 # Site menu
-## @SITES L
-### @NAME @site_pick + bd@STATE
-#### @MODEL T
-## -
-## Show the page @site_view
+## @SITE_LIST L x :: @CHAT.SITE + c
+### @NAME
+## Open the site page > Site view
 ## Open a chat from the site @site_chats
 ## Site, model and profile… @provider_sheet
 ## Get providers @get_providers
 
-# Chats + dfs | ✓ @select "Select chats" | ✕ <
+// Site view (PP SPEC "Site view" + app siteview.js): one tab per site page with its
+// state dot, the address bar, reload, and what the page is linked to.
+# Site view + hd | @SV.TITLE T | @SV.PILL C_pill >> Site menu
+## @PAGES L x :: @SV.PAGE + ct | ⊕ @page_add "New page"
+### @NAME + bd@STATE | ✕ @page_close + hd@LINKED-
+## ‹ @page_back "Back inside the site" | Address t :: @SV.URL | ↻ @page_reload "Go, or reload" | ⋯ @page_report "Copy page report (to fix a site)"
+## @SV.LINK_TEXT T + hd@SV.LINKED- | Open chat b @site_chat_linked + hd@SV.LINKED-
+## Open in PromptPipe b_prim @site_chat_here + hd@SV.LINKED
+## The site page shows here. T_hint
+
+# Chats + dfs | ✓ @select | ? @help | ✕ <
+
 ## New chat b_prim @chat_new | Folder b @folder_new
-## Search chats, #tag t :: @QUERY + sr
-## @TAGS C + hd@TAGS-
-### @NAME @tag_pick
-## @SEL_TEXT T + hd@SELECTING- | Pin @pin_picked + hd@SELECTING- | Move @move_picked + hd@SELECTING- | Delete b_danger @delete_picked + hd@SELECTING-
 
-## Found @FOUND L + hd@QUERY-
-### @NAME @chat_open + ht@CURRENT ht@PICKED
-#### @SUB T
+## Search chats, #tag t :: @UI.QUERY + sr
 
-## Pinned @PINNED L + e hd@QUERY
-### @NAME @chat_open + ht@CURRENT ht@PICKED
-#### @SUB T
+## @TAGS C :: @UI.QUERY + c
+
+## Picked + hd@UI.SELECTING-
+### @SEL_TEXT T | Pin @pin_picked | Move >> Move to | Delete b_danger @delete_picked
+
+## Found @FOUND L + hd@UI.QUERY-
+### @NAME @chat_open + n@STATUS ht@CURRENT ht@PICKED
+#### @TAGS_TEXT T
+
+## Pinned @PINNED L + e m1 hd@UI.QUERY
+### @NAME @chat_open + n@STATUS ht@CURRENT ht@PICKED
+#### @TAGS_TEXT T
 #### Unpin U hold @unpin
+#### 📌 U hover @unpin
 
-## @FOLDERS L + hd@QUERY
+## @FOLDERS L + m2 hd@UI.QUERY
 ### Folder @NAME @CHATS @FOLDERS
 
-## @LOOSE L + hd@QUERY
-### @NAME @chat_open + ht@CURRENT ht@PICKED
-#### @SUB T
-#### Pin U hold @pin
+## @LOOSE L + m1 hd@UI.QUERY
+### @NAME @chat_open + n@STATUS ht@CURRENT ht@PICKED
+#### @TAGS_TEXT T
 
-## Settings @settings + bd@UPDATES ab
-## Quick start @quick_start + ab
+## On the site… >> On the site
 
-// A folder uses itself for its subfolders; it stops where FOLDERS is empty.
+## Settings > + i@./settings ab
+
 # Folder $name $chats $folders
-## $name + ec | ✎ @folder_edit
-### $chats L
-#### @NAME @chat_open + ht@CURRENT ht@PICKED
-##### @SUB T
-### $folders L
+// A folder uses itself for its subfolders; it stops where FOLDERS is empty.
+## $name + e | ✎ @folder_edit
+### $chats L + m1
+#### @NAME @chat_open + n@STATUS ht@CURRENT ht@PICKED
+##### @TAGS_TEXT T
+### $folders L + m2
 #### Folder @NAME @CHATS @FOLDERS
 
-// The site view: the site's own page shows under these rows (the region below the last one).
-# Site view + hd | ‹ @site_view_close "Back to the chat" | @SV.TITLE T | Profile and site b_pill @provider_sheet
-## @SV.PAGES L x :: @SV.PAGE + ct | ⊕ @page_add "New page"
-### @NAME + bd@STATE | ✕ @page_close
-## ‹ @page_back "Back inside the site" | Address t :: @SV.URL + hd@SV.NONE | ↻ @page_reload "Reload" | ⋯ @page_report "Copy page report (to fix a site)"
-## @SV.LINK_TEXT T + hd@SV.LINKED- | Open chat b @site_chat_linked + hd@SV.LINKED-
-## Open in PromptPipe b_prim @site_chat_here + hd@SV.LINKED hd@SV.NONE
-## No pages open. Tap ⊕ for a new one. T_hint + hd@SV.NONE-
-## @SV.HOST T_hint + hd@SV.NONE
 
-# Find + dfu | ✕ @sheets_close
+# Folder menu
+## Rename @folder_rename
+## New chat here @chat_new_here
+## Delete folder b_danger @folder_delete
+
+// A reusable piece. Its values come in as $name $on $help.
+# Quick row $name $on $help
+## $name x :: $on + $help i@./block
+
+# Quick edit + d
+## @PROFILE.NAME T | Edit b_pill >> Edit profile
+## @BLOCKS L + m k
+### Quick row @NAME @ON @HELP
+## Add to your message L
+### Text file @text_file "Puts a file's text in the box" + i@./file
+#### Put its text in the box T
+### Several text files @text_files + i@./files
+### Attach files @attach + i@./attach
+### Settings b12 >
+
+# Edit profile
+## Name t :: @PROFILE.NAME
+## Done @save_profile
+## Cancel <
+
+# Find + dfu | ✕ <
+
 ## Find chats and functions t :: @FIND.QUERY + sr
-## Recent @FIND.RECENT C + hd@FIND.QUERY hd@FIND.RECENT-
+
+## Recent @FIND.RECENT C + hd@FIND.QUERY
 ### @NAME @find_run
-## Try @FIND.TRY C + hd@FIND.QUERY
-### @NAME @find_try
-## In messages too: "phrase", #tag, in:folder, is:you T_hint + hd@FIND.QUERY
+
+## Try C + hd@FIND.QUERY
+### model @find_try
+### profile @find_try
+### plugin @find_try
+### prompt @find_try
+### export @find_try
+### folder @find_try
+
+## In messages too: quotes for a phrase, #tag, in:folder, is:you T_hint + hd@FIND.QUERY
+
 ## Chats @FIND.CHATS L + hd@FIND.CHATS-
 ### @NAME @find_run
-#### @PLACE T
+
 ## Functions @FIND.FUNCTIONS L + hd@FIND.FUNCTIONS-
 ### @NAME @find_run | @KEY T_hint + ae
 #### @PLACE T
+
 ## Settings @FIND.SETTINGS L + hd@FIND.SETTINGS-
 ### @NAME @find_run
 #### @PLACE T
-## @FIND.MESSAGES_TEXT T_hint + hd@FIND.MESSAGES-
-## @FIND.MESSAGES L
+
+## Messages @FIND.MESSAGES L + hd@FIND.MESSAGES-
 ### @NAME @find_message
-#### @SUB T
+#### @SNIPPET T
 
 // A toast: the newest of the app's toasts; a tap on its button runs it.
 # Toast + ts

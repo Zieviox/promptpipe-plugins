@@ -70,6 +70,7 @@ const messages_build = (state, text, query) => {
     return {
       NAME: `${chat.name} · ${(m.turn.at || "").slice(0, 16).replace("T", " ")}`,
       SUB: snippet_build(`${m.turn.message} ⟶ ${m.turn.reply}`, words),
+      SNIPPET: snippet_build(`${m.turn.message} ⟶ ${m.turn.reply}`, words),
       CHAT: m.chat,
     };
   });
