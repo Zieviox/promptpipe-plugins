@@ -82,6 +82,19 @@
   var SIZES = [0, 12, 14, 16, 22, 24];
   var LINES = [0, 16, 20, 24, 28, 32];
   var GAPS = [0, 4, 8, 16, 24];
+  var NAMED_ICONS = {
+    folder: "folder",
+    settings: "settings",
+    file: "description",
+    files: "file_copy",
+    attach: "attach_file",
+    help: "help",
+    search: "search",
+    chat: "chat",
+    key: "key",
+    palette: "palette",
+    plugin: "extension"
+  };
   var ICONS = {
     "?": "help",
     "\u2715": "close",
@@ -120,6 +133,8 @@
     while (m = re.exec(s)) {
       if (m[1] !== void 0) out.push({ q: m[1] });
       else if (m[2] !== void 0) out.push({ q: m[2] });
+      else if (m[0] === "--") out.push({ t: "+" });
+      else if (/^--[^-]/.test(m[0])) out.push({ t: "+" }, { t: m[0].slice(2) });
       else if (/^\+[^+]/.test(m[0])) out.push({ t: "+" }, { t: m[0].slice(1) });
       else out.push({ t: m[0] });
     }
@@ -167,11 +182,14 @@
     const val = m[3] === void 0 ? void 0 : m[3].slice(1);
     n.mods.push({ id: m[1], src: m[2] ? "@" + m[2] : null, val, num: m[4] ? +m[4] : null });
   }
+  var isMod = (x) => x.q !== void 0 || isRef(x) || /^([a-z]+?)(?:@[\w./]+(-\S*)?|\d+(\.\d+)?)?$/.test(x.t || "");
+  var dashAt = (tk) => tk.findIndex((x, i) => isTok(x, ["\u2014", "\u2013"]) && i < tk.length - 1 && tk.slice(i + 1).every(isMod));
   function takeMods(tk, n, warn2) {
     let at = tk.findIndex((x) => isTok(x, ["+"]));
+    if (at < 0) at = dashAt(tk);
     if (at < 0) {
       at = tk.findIndex((x) => isTok(x, ["/"]));
-      if (at >= 0) warn2(`line ${n.line}: modifiers now start with + (not /)`);
+      if (at >= 0) warn2(`line ${n.line}: modifiers now start with -- (not /)`);
     }
     if (at < 0) return tk;
     tk.slice(at + 1).forEach((x) => parseMod(x, n, warn2));
@@ -784,7 +802,11 @@
     let name = "";
     if (m.src && m.src.startsWith("@./")) name = m.src.slice(3);
     else if (m.src) name = read(cx, m.src) || "";
-    return { letter: String(name || labelOf(n, cx) || "?").slice(0, 1).toUpperCase(), src: m.src || null };
+    return {
+      letter: String(name || labelOf(n, cx) || "?").slice(0, 1).toUpperCase(),
+      src: m.src || null,
+      sym: NAMED_ICONS[name] || null
+    };
   }
   function markOf(n, cx) {
     const m = modOf(n, "n");
@@ -945,7 +967,17 @@
     const open = k in cx.state.open ? cx.state.open[k] : !hasMod(n, "ec");
     const tools = (cx.headParts || []).map((p, i) => render(p, { ...cx, headParts: null, part: i + 1 })).filter(Boolean);
     const shown = open ? makeKids().filter(Boolean).map((c) => ({ ...c, motion: { enter: "expand", exit: "expand", ...c.motion } })) : [];
-    return { t: "expand", k, label, iconOnly: !!ICONS[label], open, tools, kids: shown, toggle: { t: "open", k, was: open } };
+    return {
+      t: "expand",
+      k,
+      label,
+      icon: iconOf(n, cx),
+      iconOnly: !!ICONS[label],
+      open,
+      tools,
+      kids: shown,
+      toggle: { t: "open", k, was: open }
+    };
   }
 
   // impl/js/src/lists.js
@@ -1224,10 +1256,11 @@
     const d = drawerOf(g);
     const anim = g.anim || {};
     if (!d) {
+      const title = g.refs && g.refs.length ? String(read(cx, g.refs[0]) ?? "") : hasMod(g, "hd") ? "" : g.title;
       return {
         t: "panel",
         k: "pop:" + p,
-        title: hasMod(g, "hd") ? "" : g.title,
+        title,
         kids: kids(g.children, cxp),
         close: { t: "back" },
         motion: { enter: anim.open || "panel", exit: anim.close || "panel" }
@@ -1744,9 +1777,14 @@
     const cls = "item" + (iconOnly ? " iconbtn" : node.variant === "button" ? " btn" : "");
     const tap = node.on && node.on.tap && tag === "div";
     const attrs = { ...described(node), ...tap ? { role: "button", tabindex: 0 } : {} };
-    const icon = node.icon ? t("span", "ico", node.icon.letter, { attrs: { title: node.icon.src || "icon" } }) : null;
+    const icon = rowIcon(node.icon, D);
     const vn = v(tag, cls, [icon, rowMain(node, D, iconOnly), ...rowEnd(node, D)], { attrs, on: hooks(node, D) });
     return dress(vn, node.look);
+  }
+  function rowIcon(icon, D) {
+    if (!icon) return null;
+    if (icon.sym && D.msym) return t("span", "ico sym msym", icon.sym, { attrs: { "aria-hidden": "true" } });
+    return t("span", "ico", icon.letter, { attrs: { title: icon.src || "icon" } });
   }
   register({ text: drawText, row: drawRow, divider: (n) => t("hr", "divider", "") });
 
@@ -1867,13 +1905,18 @@
     );
     return v("div", "scrim side d" + node.side, [box], { key: node.k, on: { click: send(D, node.close, node.k) }, motion: scrimMotion(m, D) });
   }
+  function focusIn(el) {
+    if (el.contains(el.getRootNode().activeElement)) return;
+    const first = el.querySelector("input[type=text],textarea,input[type=date]") || el.querySelector("button");
+    if (first) first.focus({ preventScroll: true });
+  }
   function drawPanel(node, D) {
     const m = { enter: D.spec(node.motion.enter, false), exit: D.spec(node.motion.exit, true) };
     const box = v(
       "div",
       "floatp",
       [node.title ? t("div", "fhead", node.title) : null, drawScreen({ k: node.k + "|scr", kids: node.kids }, D, "screen fbody")],
-      { attrs: { role: "dialog" }, on: { click: (e) => e.stopPropagation() } }
+      { attrs: { role: "dialog", "aria-modal": "true" }, on: { click: (e) => e.stopPropagation() }, after: focusIn }
     );
     return v("div", "scrim center", [box], { key: node.k, on: { click: send(D, node.close, node.k) }, motion: scrimMotion(m, D) });
   }
@@ -2103,8 +2146,13 @@
       return v("label", "fld sbar", [glyph(D, "\u{1F50D}", "sico"), { tag: "input", attrs: { type: "text", ...attrs }, props, on: inputOn(node, D) }, helpSpan(node)]);
     }
     const style = { "max-height": `calc(${node.maxLines} * 24px * var(--t) + 16px * var(--u))` };
-    const area = { tag: "textarea", attrs: { rows: 1, ...attrs }, props, style, on: inputOn(node, D), after: fitBox };
-    return v("label", "fld grow", [area, helpSpan(node)]);
+    const on = inputOn(node, D);
+    const input = (e) => {
+      fitBox(e.target);
+      on.input(e);
+    };
+    const area = { tag: "textarea", attrs: { rows: 1, ...attrs }, props, on: { ...on, input }, after: fitBox };
+    return v("label", "fld grow", [v("div", "boxscroll", [area], { style }), helpSpan(node)]);
   }
   var drawField = (node, D) => dress(node.variant ? textBox(node, D) : plainField(node, D), node.look);
   function drawGroup(node, D) {
@@ -2116,6 +2164,7 @@
       "div",
       "item exh",
       [
+        rowIcon(node.icon, D),
         v("span", "main", [lbl]),
         v("span", "exhtools", node.tools.map((k) => draw(k, D)), { on: { click: (e) => e.stopPropagation() } }),
         glyph(D, node.open ? "\u2303" : "\u2304", "chev")
@@ -2509,7 +2558,7 @@ button.item{cursor:pointer}
 .panel{border-radius:calc(14px*var(--u));border:calc(1px*var(--u)) solid var(--m-outline);overflow:hidden}
 .panel>button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:calc(10px*var(--u)) calc(12px*var(--u));border:0;background:var(--m-surface-container);color:var(--m-on-surface);font:inherit;font-weight:500;min-height:calc((44px - var(--dn,0px))*var(--u))}
 .panel>div{padding:calc(8px*var(--u));display:flex;flex-direction:column;gap:calc(8px*var(--u))}
-.scrim{position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.scrim{position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.32);display:flex;align-items:flex-end}
 .scrim.side{align-items:stretch}
 .drawer{width:min(calc(360px*var(--u)),calc(100% - 56px*var(--u)));background:var(--m-surface-container-low);color:var(--m-on-surface);border-radius:0 calc(16px*var(--u)) calc(16px*var(--u)) 0;display:flex;flex-direction:column;overflow:hidden}
 @keyframes slidein{from{transform:translateX(-100%)}}
@@ -2596,6 +2645,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .selhead button,.selbar button{border:0;background:none;color:inherit;font:inherit;font-size:calc(13px*var(--t));min-height:calc(36px*var(--u));padding:0 calc(4px*var(--u))}
 .selhead button{color:var(--m-primary)}
 .cell{flex:1 1 0}
+.ico.sym{background:none;border-radius:0;color:var(--m-on-surface-variant);font-size:calc(24px*var(--u));font-weight:normal}
 .ico.img{width:100%;height:calc(80px*var(--u))}
 .warn{font-size:calc(12px*var(--t));color:var(--m-error);padding:calc(2px*var(--u))}
 /* M3 segmented list (ListTokens: gap 2, outer CornerLarge 16, inner CornerExtraSmall 4; sample fill surfaceContainer). Main screen only. */
@@ -2668,7 +2718,8 @@ span.txt:not(.mdt){white-space:pre-line}
 .topbar .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .topbar .item .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fld.grow{padding:0}
-.fld.grow textarea{width:100%;resize:none;border:0;outline:none;background:transparent;color:var(--m-on-surface);font:inherit;font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));padding:calc(8px*var(--u)) 0;overflow-y:auto;field-sizing:content}
+.fld.grow .boxscroll{overflow-y:auto;overscroll-behavior:contain}
+.fld.grow textarea{display:block;width:100%;resize:none;border:0;outline:none;background:transparent;color:var(--m-on-surface);font:inherit;font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));padding:calc(8px*var(--u)) 0;overflow:hidden;field-sizing:content}
 .fld.grow textarea::placeholder{color:var(--m-on-surface-variant)}
 .exp>.exh~*{margin-left:calc(16px*var(--u))}
 .exhtools{display:flex;align-items:center;flex:none}
@@ -2684,7 +2735,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .phone mark{background:none;color:var(--m-primary);font-weight:600}
 .txt{display:block}
 .scrim.center{align-items:center;justify-content:center}
-.floatp{background:var(--m-surface-container-high);color:var(--m-on-surface);border-radius:calc(28px*var(--u));min-width:min(calc(280px*var(--u)),calc(100% - 48px*var(--u)));max-width:min(calc(560px*var(--u)),calc(100% - 48px*var(--u)));max-height:calc(100% - 96px*var(--u));display:flex;flex-direction:column;padding:calc(24px*var(--u)) 0;overflow:hidden}
+.floatp{background:var(--m-surface-container-high);color:var(--m-on-surface);border-radius:calc(28px*var(--u));width:min(95%,calc(560px*var(--u)));min-width:min(95%,calc(280px*var(--u)));max-height:calc(100% - 96px*var(--u));display:flex;flex-direction:column;padding:calc(24px*var(--u)) 0;overflow:hidden}
 .fhead{font-size:calc(24px*var(--t));line-height:calc(32px*var(--t));padding:0 calc(24px*var(--u)) calc(16px*var(--u))}
 .toast{position:absolute;left:calc(12px*var(--u));right:calc(12px*var(--u));bottom:calc(12px*var(--u));z-index:4;max-width:calc(600px*var(--u));margin:0 auto;min-height:calc((48px - var(--dn,0px))*var(--u));display:flex;align-items:center;padding:0 calc(8px*var(--u)) 0 calc(16px*var(--u));background:var(--m-inverse-surface);color:var(--m-inverse-on-surface);border-radius:calc(4px*var(--u));box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .note{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t))}
@@ -2699,6 +2750,12 @@ span.txt:not(.mdt){white-space:pre-line}
 .banner .nacts{margin-left:auto}
 .banner .nacts>*{color:var(--m-primary)}
 .floatp .fbody{padding:0;flex:1 1 auto}
+/* M3 dialog actions (DialogTokens): text buttons, end-aligned, 8dp apart, 24dp under the
+   content; 40dp high in a 48dp touch target. A row of only buttons wraps instead of overflowing. */
+.floatp .screen .split:not(:has(.fld,.txt,.sw)){flex-wrap:wrap;justify-content:flex-end;gap:calc(8px*var(--u));margin-top:calc(24px*var(--u))}
+.floatp .screen .split:not(:has(.fld,.txt,.sw))>.splitcell{flex:0 0 auto;margin:0}
+.floatp .screen .split:not(:has(.fld,.txt,.sw)) .item:not(.prim){color:var(--m-primary);background:transparent;min-height:calc(48px*var(--u));padding-inline:calc(12px*var(--u));font-weight:500}
+
 .floatp .screen .item:not(.btn){padding-inline:calc(24px*var(--u))}
 .floatp .screen .cap,.floatp .screen .txt,.floatp .screen .item.btn,.floatp .screen .fld{margin-inline:calc(24px*var(--u))}
 ` };

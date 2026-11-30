@@ -88,6 +88,7 @@ const profile_rename = (s) => {
   if (!profile) return;
   PP.dialog_open({
     title: "Rename the profile",
+    label: "Profile name",
     value: profile.name,
     ok: "Rename",
     command: "profile_rename",

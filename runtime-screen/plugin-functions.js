@@ -69,6 +69,7 @@ const PLUGIN_FNS = {
   source_add: () =>
     PP.dialog_open({
       title: "GitHub repository of the source",
+      label: "Repository link",
       ok: "Check",
       command: "source_add",
     }),
@@ -164,6 +165,7 @@ const TURN_FNS = {
   turn_tag: (s) =>
     PP.dialog_open({
       title: "Tag this message (name# numbers it)",
+      label: "Tag",
       ok: "Add",
       command: "turn_tag_add",
       data: { id: sheet_of(s).id },

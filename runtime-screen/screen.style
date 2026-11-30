@@ -94,3 +94,7 @@ text-size 2
 # black
 background #222222
 color #ffffff
+
+// A part that takes the rest of its row (a row with its own button beside it).
+# wide
+grow 1

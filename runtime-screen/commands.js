@@ -283,7 +283,12 @@ const COMMANDS = [
     PP.ui_set(() => ({ drawer: true, selection: { on: true, ids: [] } })),
   ),
   C("folder_new", "New folder", "Chats", "", () =>
-    PP.dialog_open({ title: "New folder", ok: "Create", command: "folder_create" }),
+    PP.dialog_open({
+      title: "New folder",
+      label: "Folder name",
+      ok: "Create",
+      command: "folder_create",
+    }),
   ),
   C("chat_previous", "Previous chat", "Chats", "Alt+ArrowUp", (s) => chat_step(s, -1)),
   C("chat_next", "Next chat", "Chats", "Alt+ArrowDown", (s) => chat_step(s, 1)),
@@ -304,6 +309,7 @@ const COMMANDS = [
   C("chat_tag", "Add chat tag", "Chat", "Ctrl+T", () =>
     PP.dialog_open({
       title: "Tag for every message in this chat (name# numbers them)",
+      label: "Tag",
       ok: "Add",
       command: "chat_tag_add",
     }),
