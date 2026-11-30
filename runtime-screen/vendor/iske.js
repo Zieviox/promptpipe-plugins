@@ -122,7 +122,9 @@
     "\u25A0": "stop",
     "\u25B8": "chevron_right",
     "\u21BB": "refresh",
-    "\u22EF": "more_horiz"
+    "\u22EF": "more_horiz",
+    "\u2191": "arrow_upward",
+    "\u2193": "arrow_downward"
   };
 
   // impl/js/src/parse.js
@@ -1009,7 +1011,7 @@
       card: L.selectable || L.movable,
       id: it.id,
       check: L.selecting ? { on: L.sel.includes(it.id), change: { t: "sel", k: L.k, id: it.id } } : null,
-      move: L.movable ? { pos, buttons: L.selecting } : null,
+      move: L.movable ? { pos, buttons: L.selecting || !L.selectable, handle: !L.selecting } : null,
       kids: lines.map((c) => render2(c, cx2)).filter(Boolean)
     };
   }
@@ -1111,7 +1113,8 @@
     const items = pickChoices(n, cx).map((c, i) => {
       const tn = [c.node, n].find((x) => x && (x.nav || fnName(x)));
       const act2 = tn ? tapAct(tn, c.label, fnName(tn), atOf(c.cx || cx)) : { t: "chip", k, path: r && r.path ? r.path : null, label: c.label };
-      return { k: k + "#" + i, label: c.label, on: !tn && cur.includes(c.label), act: act2, look };
+      const drop = act2.t === "go" && act2.nav.type === ">>";
+      return { k: k + "#" + i, label: c.label, on: !tn && cur.includes(c.label), act: act2, look, drop };
     });
     const cap = n.titleRef ? n.title ? fillRefs(n.title, cx) : "" : labelOf(n, cx);
     return { t: "chips", k, cap: cap || null, items };
@@ -1883,11 +1886,34 @@
     if (!fits && on && !bar._seen) on.scrollIntoView({ block: "nearest", inline: "nearest" });
     bar._seen = !fits;
   }
+  function placeMenu(menu, r) {
+    const ph = phoneOf(menu);
+    const p = ph.getBoundingClientRect();
+    const edge = 8 * unit(ph);
+    const w = menu.offsetWidth;
+    const left = r.left + r.width / 2 > p.left + p.width / 2 ? r.right - p.left - w : r.left - p.left;
+    const top = r.bottom - p.top;
+    Object.assign(menu.style, {
+      left: Math.max(edge, Math.min(left, p.width - w - edge)) + "px",
+      top: top + "px",
+      maxHeight: p.height - top - edge + "px"
+    });
+  }
 
   // wrappers/js/dom/src/draw-layers.js
+  function noteOpener(D, e) {
+    const at = e.composedPath && e.composedPath()[0] || e.target;
+    const el = at.closest && at.closest(".chip, .iconbtn");
+    D.opener = el ? { rect: el.getBoundingClientRect(), at: Date.now() } : null;
+  }
   function drawBar(node, D) {
     if (!node) return null;
-    return v("div", node.center ? "topbar center" : "topbar", [draw(node.row, D)], { key: node.k, after: placeTitle });
+    return v(
+      "div",
+      node.center ? "topbar center" : "topbar",
+      [draw(node.row, D)],
+      { key: node.k, after: placeTitle, on: { pointerdown: (e) => noteOpener(D, e) } }
+    );
   }
   function drawScreen(node, D, cls = "screen") {
     const kids2 = node.kids.map((k) => draw(k, D));
@@ -1912,13 +1938,24 @@
   }
   function drawPanel(node, D) {
     const m = { enter: D.spec(node.motion.enter, false), exit: D.spec(node.motion.exit, true) };
-    const box = v(
+    const at = D.anchors[node.k];
+    const body = drawScreen({ k: node.k + "|scr", kids: node.kids }, D, "screen fbody");
+    const box = at ? v("div", "floatp menu", [body], { attrs: { role: "menu" }, on: { click: (e) => e.stopPropagation() }, after: (el) => placeMenu(el, at) }) : v(
       "div",
       "floatp",
-      [node.title ? t("div", "fhead", node.title) : null, drawScreen({ k: node.k + "|scr", kids: node.kids }, D, "screen fbody")],
+      [node.title ? t("div", "fhead", node.title) : null, body],
       { attrs: { role: "dialog", "aria-modal": "true" }, on: { click: (e) => e.stopPropagation() }, after: focusIn }
     );
-    return v("div", "scrim center", [box], { key: node.k, on: { click: send(D, node.close, node.k) }, motion: scrimMotion(m, D) });
+    return v("div", at ? "scrim menu" : "scrim center", [box], { key: node.k, on: { click: send(D, node.close, node.k) }, motion: scrimMotion(m, D) });
+  }
+  function anchorPanels(pops, D) {
+    const was = D.anchors || {};
+    D.anchors = {};
+    pops.filter((p) => p.t === "panel").forEach((p) => {
+      const fresh = D.opener && Date.now() - D.opener.at < 1e3;
+      D.anchors[p.k] = p.k in was ? was[p.k] : fresh ? D.opener.rect : null;
+      if (!(p.k in was)) D.opener = null;
+    });
   }
   function drawNote(node, D) {
     const msg = v("div", "nmsg", [t("span", "", node.msg), ...node.extra.map((k) => draw(k, D))]);
@@ -1982,6 +2019,7 @@
   }
   function drawRoot(root, D) {
     D.follows = follows(root.screen);
+    anchorPanels(root.pops, D);
     const pops = root.pops.map((p) => (p.t === "drawer" ? drawDrawer : drawPanel)(p, D));
     const guide = root.guide ? drawGuide(root.guide, D) : [];
     return [
@@ -2190,14 +2228,18 @@
   }
   function moveControls(row, list, D) {
     const m = row.move;
-    if (m.buttons) {
-      const btn = (label, title, to) => t("button", "", label, { attrs: { title }, on: { click: () => D.send({ t: "move", k: list.k, from: m.pos, to }, row.k) } });
-      return v("div", "mv", [btn("\u2191", "Move up", m.pos - 1), btn("\u2193", "Move down", m.pos + 1)]);
-    }
-    return v("span", "handle", [glyph(D, "\u22EE\u22EE")], {
+    const last = list.rows.length - 1;
+    const btn = (label, title, to, off) => v("button", "item iconbtn", [glyph(D, label)], {
+      attrs: { title, "aria-label": title },
+      props: { disabled: off },
+      on: { click: () => D.send({ t: "move", k: list.k, from: m.pos, to }, row.k) }
+    });
+    const handle = m.handle ? v("span", "handle", [glyph(D, "\u22EE\u22EE")], {
       attrs: { title: "Drag to move" },
       on: { pointerdown: (e) => D.drag(e, list.k, m.pos, row.k) }
-    });
+    }) : null;
+    if (!m.buttons) return handle;
+    return v("div", "mv", [handle, btn("\u2191", "Move up", m.pos - 1, m.pos <= 0), btn("\u2193", "Move down", m.pos + 1, m.pos >= last)]);
   }
   function listRow2(row, list, D) {
     const check = row.check ? {
@@ -2279,8 +2321,8 @@
     const chips = node.items.map((it) => dress(v(
       "button",
       it.on ? "chip on" : "chip",
-      [t("span", "tl", it.label)],
-      { key: it.k, on: { click: send(D, it.act, node.k) } }
+      [t("span", "tl", it.label), it.drop ? glyph(D, "\u25BE", "chev") : null],
+      { key: it.k, attrs: it.drop ? { "aria-haspopup": "menu" } : {}, on: { click: send(D, it.act, node.k) } }
     ), it.look));
     return v("div", "grp", [node.cap ? t("div", "cap", node.cap) : null, v("div", "chips", chips, { key: node.k + "|bar" })]);
   }
@@ -2548,8 +2590,10 @@ button.item{cursor:pointer}
 .fld.fill input[type=text],.fld.fill input[type=date]{padding:0 calc(16px*var(--u));border:0;border-radius:calc(16px*var(--u));background:var(--m-surface-container-high)}
 .fld.fill input[type=text]:focus,.fld.fill input[type=date]:focus{border:0;outline:calc(2px*var(--u)) solid var(--m-primary)}
 .fld input[type=range]{width:100%;min-height:calc(32px*var(--u));accent-color:var(--m-primary)}
-.mv{display:flex;gap:calc(2px*var(--u));flex:none}
-.mv button{border:0;background:var(--m-surface-container-high);color:var(--m-on-surface);border-radius:calc(8px*var(--u));width:calc(32px*var(--u));height:calc(32px*var(--u));font:inherit;line-height:1}
+/* Move arrows: M3 standard icon buttons, 48 touch target, on-surface-variant; dim (38%) at the ends. */
+.mv{display:flex;align-items:center;flex:none}
+.mv .item.iconbtn{color:var(--m-on-surface-variant);font-size:calc(24px*var(--u))}
+.mv .item.iconbtn:disabled{opacity:.38}
 .drag{cursor:grab;color:var(--m-on-surface-variant);padding:0 calc(2px*var(--u));font-size:calc(16px*var(--t));flex:none}
 .over{outline:calc(2px*var(--u)) solid var(--m-primary)}
 .chk{width:calc(22px*var(--u));height:calc(22px*var(--u));flex:none;accent-color:var(--m-primary)}
@@ -2758,5 +2802,13 @@ span.txt:not(.mdt){white-space:pre-line}
 
 .floatp .screen .item:not(.btn){padding-inline:calc(24px*var(--u))}
 .floatp .screen .cap,.floatp .screen .txt,.floatp .screen .item.btn,.floatp .screen .fld{margin-inline:calc(24px*var(--u))}
+
+/* M3 menu (MenuTokens): surface-container, CornerExtraSmall 4, elevation level 2, 112 to 280
+   wide, 8 above and below, items 48 high with 12 at the sides, LabelLarge. No dimming. */
+.scrim.menu{background:transparent;display:block}
+.floatp.menu{position:absolute;background:var(--m-surface-container);border-radius:calc(4px*var(--u));width:auto;min-width:calc(112px*var(--u));max-width:min(calc(100% - 16px*var(--u)),calc(280px*var(--u)));padding:calc(8px*var(--u)) 0;overflow-y:auto;box-shadow:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15)}
+.floatp.menu .screen .item:not(.btn){padding-inline:calc(12px*var(--u));min-height:calc(48px*var(--u));font-size:calc(14px*var(--t));font-weight:500;border-radius:0}
+/* M3 chip trailing icon (dropdown arrow): 18. */
+.chip>.chev{font-size:calc(18px*var(--u));margin-inline-start:calc(4px*var(--u))}
 ` };
 })();
