@@ -906,13 +906,15 @@
   }
   function renderTextBox(n, cx, model, variant) {
     const lines = variant === "grow" ? modOf(n, "ml").num || 4 : 1;
+    const label = variant === "grow" && hasMod(n, "fl") ? labelOf(n, cx) : null;
     return {
       t: "field",
       k: kOf(n, cx),
       input: "text",
       variant,
       maxLines: lines,
-      placeholder: labelOf(n, cx),
+      label,
+      placeholder: label ? null : labelOf(n, cx),
       value: model.value ?? "",
       readOnly: model.readOnly,
       help: helpOf(n, cx),
@@ -2174,7 +2176,7 @@
     ]);
   }
   function textBox(node, D) {
-    const attrs = { placeholder: node.placeholder, "aria-label": node.placeholder, ...described(node) };
+    const attrs = { placeholder: node.placeholder, "aria-label": node.label || node.placeholder, ...described(node) };
     const props = { value: String(node.value ?? ""), disabled: !!node.readOnly };
     if (node.variant === "search") {
       return v("label", "fld sbar", [glyph(D, "\u{1F50D}", "sico"), { tag: "input", attrs: { type: "text", ...attrs }, props, on: inputOn(node, D) }, helpSpan(node)]);
@@ -2186,7 +2188,8 @@
       on.input(e);
     };
     const area = { tag: "textarea", attrs: { rows: 1, ...attrs }, props, on: { ...on, input }, after: fitBox };
-    return v("label", "fld grow", [v("div", "boxscroll", [area], { style }), helpSpan(node)]);
+    const label = node.label ? t("span", "lbl", node.label) : null;
+    return v("label", "fld grow", [label, v("div", "boxscroll", [area], { style }), helpSpan(node)]);
   }
   var drawField = (node, D) => dress(node.variant ? textBox(node, D) : plainField(node, D), node.look);
   function drawGroup(node, D) {
@@ -2824,5 +2827,12 @@ span.txt:not(.mdt){white-space:pre-line}
 /* The chat's reply foot (plain) keeps its own quiet fold row. */
 .screen .plain .item.exh{color:var(--m-on-surface-variant);font-weight:400;margin-top:0;padding-top:0;min-height:calc((32px - var(--dn,0px))*var(--u))}
 .screen .plain .item.exh .chev{color:var(--m-on-surface-variant)}
+
+/* "t -- ml fl": a multi-line form field, filled like the one-line "fl" field (corner 16,
+   surface-container-high), label above, at least 56 high (M3 text field container height),
+   2 primary outline when focused (M3 focus indicator). ml only sets how far it grows. */
+.fld.grow.fill{gap:calc(4px*var(--u));padding:calc(4px*var(--u)) calc(2px*var(--u))}
+.fld.grow.fill .boxscroll{background:var(--m-surface-container-high);border-radius:calc(16px*var(--u));min-height:calc(56px*var(--u));padding:calc(8px*var(--u)) calc(16px*var(--u));box-sizing:border-box}
+.fld.grow.fill .boxscroll:focus-within{outline:calc(2px*var(--u)) solid var(--m-primary)}
 ` };
 })();
