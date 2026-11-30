@@ -27,16 +27,22 @@ const FLOATS = new Set([
 ]);
 const STYLE = PP.content_read("runtime-screen", "screen.style");
 // Look's accent (the style's primary colour), UI scale and text size (14 is 100%).
+// Each accent is [dark, light]: M3 primary is tone 80 in dark and tone 40 in light,
+// same hue and chroma (HCT, Material color utilities); every light one is >= 6.4:1
+// against white on-primary (WCAG AA 4.5:1). Iske has no colour library here, so
+// the light tone is given, not built.
 const ACCENTS = {
-  blue: "#8fa8ff",
-  green: "#7fd1a3",
-  rose: "#f28bab",
-  violet: "#b69cff",
+  blue: ["#8fa8ff", "#405aab"],
+  green: ["#7fd1a3", "#106c46"],
+  rose: ["#f28bab", "#97415f"],
+  violet: ["#b69cff", "#674eab"],
 };
 const style_get = (state) => {
   const get = (key) => PP.setting_get(state, key);
   const primary = ACCENTS[get("look.accent")];
-  return STYLE.replace(/^%primary .*$/m, (line) => (primary ? `%primary ${primary}` : line))
+  return STYLE.replace(/^%primary .*$/m, (line) =>
+    primary ? `%primary ${primary.join(" ")}` : line,
+  )
     .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 70}`)
     .replace(
       /^text-scale .*$/m,
