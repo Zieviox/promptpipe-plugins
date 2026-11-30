@@ -191,7 +191,7 @@
     {
       "id": "runtime-records",
       "name": "Records and settings",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "description": "The app's records: the generic record operations over every collection, the value that applies (linked or own), and saving each collection where its schema says.",
       "tags": [
         "runtime"
@@ -200,16 +200,16 @@
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
-        "plugin.json": "e9f9f34111663e2fc13be6efadc1ebb83a6bcabe3af9ab978410533144e8be04",
+        "plugin.json": "e3da83dd553c63364475a2e70bf05a091056b70b3d3a7b4df79b201abfb3f4ca",
         "records.js": "e14215777873290aea5a4771f29adee3797c41c48019ea4787ae2fe94f5ed104",
         "export.js": "b8020b12f7239ab745c48ddb34a26d2381644d4741188bb186195b39286e12ff",
-        "schemas.json": "5dfbafdf77b51bd1c3d73d2f58a090a6b9deb2154a0423413e073e54c0556a88"
+        "schemas.json": "6b320c454a8fca5be9289cee9c0b25b892e71cdf6d6f396bab69d060f3301538"
       }
     },
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,17 +219,17 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "f08a85f26756c2e920a539f300a0dc6ebe3206096b124059ccfd1f129fc418ea",
+        "plugin.json": "572c113e58a361d3017c7ff1adb46f86d2889d1daf670341e01abbe222812cc5",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "6e9352204e433cafabd9ff6bee0ca7a84e5598b6e146deb04debf8576d991ad3",
+        "vendor/iske.js": "8e622cc3f51f566832e041cd9fec81670f14d7f51a579d211e0aafc24bccfe2f",
         "screen.css": "5592390dda9ef259137ed1dd450640f76b22a6a85f8044afc32e02f12a851aca",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "996dc4b4080b320cf6962848d56dbdcdb0cd1e8dad3d3c643da221c134f4a536",
         "commands.js": "c700a064b87745f1b439d2fce7c504b3870aa3b8db222f4f7a11e65a254d580e",
         "actions.js": "05a32cb1d1275851c05ca9eb426c1052b5f41403992ae13903ca84917a0d500b",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "d3edfdf3d9a77f96ed95a1bf13b32db5502f3c783425f2617b7aeba611a04ce9",
+        "screen-data.js": "a6bfb429c0a48a9707cc9bda221f3fb57ddcb2308f063af7d3dcc57db54e2e05",
         "find.js": "5a005c68d0a02077b4eb5bf40d67b97e9f4ff55f415e1640cefaa6181f484f74",
         "app-data.js": "bb59b6079c892f7159f1979c4f8737880a0de1bad25027ed05131b813c960470",
         "sheet-data.js": "2cf1abb97bea5ea272e606ae342e41f90434266d0161cf6f74c9d99d8c828321",
@@ -243,12 +243,12 @@
         "plugin-functions.js": "38223bbbdf2572a146a08d4fa0bfe90262a875ae250d9e61e081fac2bd55f238",
         "sheet-writes.js": "6192f02231b85d72e5b82caf9d0d3cdb5335316bdf45a65d638060aad30b79b3",
         "playground-data.js": "d51ff50d486165c91d3f2d5d1f4497e2495287870d469272eab000066b4de8fb",
-        "playground-writes.js": "c9ccc0df2635cf8a1053353ee28e9c09ae5beb5a19ea40590860239fc24ae881",
-        "screen.layout": "d50363a43f929a8449c7c57f5a4421eb430b6aace09f3f5977140677cc009776",
+        "playground-writes.js": "af65d89978a481b2dcf0139d23f0ba4c9e844cb49a9a9b9c73b2b5676fc2efca",
+        "screen.layout": "034fe0d73e7ded8eb70a5eefc5fd1e648479f2ff8813fee8e2f4aa779235cd3c",
         "settings.layout": "3cba45b2be74821b715751b2f2b71d7c6397f3f5a3e62c4d2f0d34d087cb9748",
         "sheets.layout": "e3e238b2542bf33bdd7ad3be9eba33726008d43587a90e0367b8dcc8f2dc5df2",
         "screen.style": "a83d1864f3ab1fe5cf88e810c42c8cc09dbf452303d13f9fb3f1e92fbe1f6796",
-        "mount.js": "05cfa5c6e70e251f3a47485178b22787518a732bc9cc56a79137a15643095874",
+        "mount.js": "56f2392a8a17d988e95c6696413f078fb5110c8c3475fa7645d7393bf80318c2",
         "screen.js": "10c6ea56d5c6dad7acb8ad83554755f9f55cf7d58fc4db834f0c7de2ac6f89d4"
       }
     },
