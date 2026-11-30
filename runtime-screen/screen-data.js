@@ -141,6 +141,8 @@ const chat_item_build = (state, chat) => ({
   ID: chat.id,
   NAME: chat.name,
   SUB: chat_status_format(state, chat),
+  STATUS: chat_status_format(state, chat).startsWith("#") ? "" : chat_status_format(state, chat),
+  TAGS_TEXT: (chat.tags || []).map((t) => `#${t}`).join(" "),
   CURRENT: chat.id === state.ui.chat,
   PICKED: state.ui.selection.ids.includes(chat.id),
 });
@@ -185,11 +187,11 @@ const drawer_get = (state) => {
     .sort();
   const sel = state.ui.selection;
   return {
-    QUERY: state.ui.query || "",
+    UI: { QUERY: state.ui.query || "", SELECTING: sel.on },
     TAGS: [...new Set(state.chats.flatMap((c) => c.tags || []))]
       .sort()
       .slice(0, 12)
-      .map((t) => ({ NAME: `#${t}` })),
+      .map((t) => `#${t}`),
     FOUND: query
       ? state.chats
           .filter((c) =>
@@ -208,8 +210,7 @@ const drawer_get = (state) => {
       .filter((c) => !file_folder_get(c.file) && !pinned.includes(c.id))
       .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))
       .map((c) => chat_item_build(state, c)),
-    SELECTING: sel.on,
-    SEL_TEXT: `${sel.ids.length} selected`,
+    SEL_TEXT: `${sel.ids.length} picked`,
   };
 };
 
@@ -239,13 +240,13 @@ const data_get = (state) => {
     TITLE: chat ? chat.name : "New chat",
     SITE_PILL: [`${plugin ? plugin.manifest.name : "No provider"}${model ? ` · ${model}` : ""}`],
     SITE_STATE: site_state_get(state, chat),
+    UNREAD: Object.values(state.ui.unseen || {}).some(Boolean),
     LOG_ERROR: log.entries.some((e) => LOG_ERRORS.includes(e.type) && e.at > (log.seen_at || "")),
     HELP_BUTTON: !!PP.setting_get(state, "help.button"),
     MESSAGES: messages_get(state),
     DRAFT: draft.text,
     EDITING: !!(draft.replaces && state.turns.find((t) => t.id === draft.replaces)),
     STOP: busy && !draft.text.trim(),
-    SITES: sites_get(state, chat),
     UPDATES: ((state.catalogue && state.catalogue.updates) || []).length,
     ...drawer_get(state),
   };
@@ -255,6 +256,7 @@ PP.plugin_set({
   functions: {
     LOG_ERRORS,
     chat_data_get: data_get,
+    sites_get,
     iske_md: ISKE_MD,
     turn_notes_get,
     md_render: (t) => md_lib.render(t || ""),

@@ -437,6 +437,7 @@ const RUNS = {
   chat_tag_add: (s, d) => PP.chat_tag_add(s, d.value),
   turn_tag_add: (s, d) => PP.turn_tag_add(s, d.id, d.value),
   chat_rename: (s, d) => PP.chat_rename(s, d.value),
+  folder_rename: (s, d) => d.value.trim() && PP.folder_rename_run(d.path, d.value.trim()),
   profile_rename: (s, d) =>
     d.value.trim() &&
     PP.apply_try((x) =>

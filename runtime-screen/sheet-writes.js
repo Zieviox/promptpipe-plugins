@@ -173,4 +173,6 @@ const sheet_move = (state, path, to, S) => {
   return apply((x) => PP.record_move(x, { collection: "blocks", id: item.ID, index: to }));
 };
 
-PP.plugin_set({ functions: { sheet_write, sheet_move } });
+PP.plugin_set({
+  functions: { sheet_write, sheet_move, chip_pick, field_write, block_flip, typed_save },
+});

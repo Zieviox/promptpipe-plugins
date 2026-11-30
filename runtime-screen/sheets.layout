@@ -1,60 +1,11 @@
-// PromptPipe's sheets in Iske. Each "# Sheet <id>" is the sheet PP.sheet_open(id) opens; its data
-// is @S (sheet-data.js), its taps are functions in sheet-functions.js. Only the top sheet shows.
+// PromptPipe's other screens in Iske, in the playground's style (a screen per group, Back at the
+// bottom): the ones the playground's PP example left "not written yet". Each is the screen
+// PP.sheet_open(id) opens (sheets.js maps ids to these names); its data is @S, its taps are in
+// the *-functions.js files. The quick-edit Quick edit, Settings, Plugins etc. are in
+// screen.layout and settings.layout.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
-# Sheet settings + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
-## @S.ROWS L
-### @NAME @settings_open + i@ICON bd@BADGE
-#### @SUB T
-
-# Sheet section + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
-## @S.FIELDS L
-### @LABEL x :: @ON + hd@IS_TOGGLE-
-#### @SUB T
-### @LABEL @CHOICES L :: @PICK + cd hd@IS_CHOICE-
-#### @NAME
-### @LABEL t :: @TEXT + hd@IS_TEXT-
-### @NOTE T_hint + hd@NOTE-
-## @S.EXTRAS L
-### @NAME @extra_run
-#### @SUB T
-
-# Sheet chat + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
-## @S.NAME @chat_rename + hd@S.NONE
-### Rename T
-## New chat T + hd@S.NONE-
-### Saved with its first message T_hint
-## Tags @S.TAGS C + hd@S.NONE
-### @NAME @chat_tag_remove
-## Add tag @chat_tag_add + hd@S.NONE
-## Actions + hd@S.NONE
-### Copy the whole chat @chat_copy
-### Remove repeated messages @chat_repeats_remove
-#### Copies of the same message and reply, keeping the first T
-### Share or export… @chat_share
-### Pin to top x :: @S.PINNED
-### Move to folder… @chat_move
-#### @S.FOLDER_TEXT T
-## @S.COMMANDS L + hd@S.NONE
-### @NAME @command_run
-## History + hd@S.NONE
-### @S.SAVED_TEXT @chat_history
-#### The chat's commits T
-### Delete this chat b_danger @chat_delete
-#### It stays in the history T_hint
-
-# Sheet folder + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
-## Folder name t :: @S.NAME_EDIT
-## Rename b_prim @folder_rename
-## Delete folder b_danger @folder_delete
-### @S.COUNT_TEXT T_hint
-
-# Sheet move + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
-## @S.FOLDERS L
-### @NAME @move_to
-## New folder… @folder_new
-
-# Sheet models + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Model and Options
 ## @S.STATUS T + hd@S.STATUS-
 ## Try again @models_reload + hd@S.FAILED-
 ## Models @S.MODELS L + hd@S.MODELS-
@@ -67,8 +18,9 @@
 ### Choose on the site @model_on_site
 ### Read the page again @models_reload
 ## Saved for this provider and set on the page before each message. T_hint
+## Back <
 
-# Sheet provider + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Profile and provider
 ## @S.PROFILE @sheet_profiles
 ### This chat's profile · tap to switch T
 ## Model and Options @models_open
@@ -76,29 +28,9 @@
 ## @S.COMMANDS L
 ### @NAME @command_run
 ## Copy page report (to fix a site) @page_report
+## Back <
 
-# Sheet quick + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | Edit profile b_pill @profile_edit | ✕ @sheets_close
-## Use the profile x :: @S.USE
-### @S.USE_TEXT T
-## Profile @S.PROFILES L :: @S.PROFILE + cd
-### @NAME
-## Switch on or off, move to reorder. T_hint
-## @S.BLOCKS L + m
-### @NAME x :: @ON + hd@IS_MESSAGE
-#### @SUB T
-### @NAME + hd@IS_MESSAGE-
-#### @SUB T
-## Use the profile's toggles @toggles_reset + hd@S.OWN-
-### @S.OWN_TEXT T
-## Add to your message
-### Text file @text_file + i@./file
-#### Put its text in the box T
-### Several text files @text_files + i@./files
-#### One after another, in the box T
-### Attach files @attach + i@./attach
-#### Kept with the chat, sent to providers that take them T
-
-# Sheet profiles + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Profiles
 ## @S.PROFILES L
 ### @NAME @profile_open
 #### @SUB T
@@ -107,8 +39,10 @@
 #### @SUB T
 ## Import a profile… @profiles_import
 ## Export all profiles @profiles_export
+## Back <
 
-# Sheet profile + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Profile
+## @S.TITLE T_hint
 ## This profile isn't here any more T + hd@S.HERE
 ## Sent top to bottom @S.BLOCKS L + m hd@S.HERE-
 ### @NAME @block_open + hd@IS_MESSAGE
@@ -127,8 +61,10 @@
 ### What will be sent @profile_preview
 ### Export this @profile_export
 ### Delete this profile b_danger @profile_delete + hd@S.LAST
+## Back <
 
-# Sheet block + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Block
+## @S.TITLE T_hint
 ## This block isn't in the profile any more T + hd@S.HERE
 ## Your message T + hd@S.IS_MESSAGE-
 ### Your text goes here. Move it to put blocks before or after it. T
@@ -141,8 +77,9 @@
 ## It changes @S.SCOPES L x :: @S.SCOPE + c hd@S.IS_PLUGIN-
 ### @NAME
 ## Take it out of this profile b_danger @block_delete + hd@S.IS_MESSAGE hd@S.HERE-
+## Back <
 
-# Sheet block_add + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Add a block
 ## System prompts
 ### New system prompt @block_add_prompt
 #### Write one for this profile T
@@ -151,14 +88,18 @@
 #### Linked from the library T
 ## Plugins @S.PLUGINS L
 ### @NAME @block_add_plugin
+## Back <
 
-# Sheet text + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Text
+## @S.TITLE T_hint
 ## @S.TEXT T
+## Back <
 
-# Sheet preview + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# What will be sent
 ## @S.TEXT T + nm
+## Back <
 
-# Sheet prompts + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Prompt Library
 ## System prompts you keep. A profile links one as a block: change it here and every profile that links it sends the new text. T_hint
 ## @S.PROMPTS L
 ### @NAME @prompt_open
@@ -168,8 +109,10 @@
 ### Import prompts… @prompts_import
 #### .md or .txt files, or a library file T
 ### Export the whole library @prompts_export
+## Back <
 
-# Sheet prompt + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Prompt
+## @S.TITLE T_hint
 ## This prompt isn't in the library any more T + hd@S.HERE
 ## Name (optional) t :: @S.NAME + hd@S.HERE-
 ## Text t :: @S.TEXT + ml12 hd@S.HERE-
@@ -177,53 +120,9 @@
 ## @S.PIN_TEXT @prompt_pin + hd@S.HERE-
 ## Copy the text @prompt_copy + hd@S.HERE-
 ## Delete from the library b_danger @prompt_delete + hd@S.HERE-
+## Back <
 
-# Sheet plugins + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ▷ @plugin_guide | ✕ @sheets_close
-## Tab L :: @S.TAB + ct
-### Profile
-#### Editing @S.PROFILES L :: @S.PROFILE + cd
-##### @NAME
-#### Sent top to bottom @S.BLOCKS L + m
-##### @NAME @block_open + hd@IS_MESSAGE
-###### @SUB T
-##### @NAME x :: @ON + hd@IS_MESSAGE
-##### @NAME + hd@IS_MESSAGE-
-###### @SUB T
-#### Add a block @block_add
-##### System prompts and plugins T
-### Catalogue + bd@S.UPDATES
-#### Filter @S.TYPES L x :: @S.FILTER + c
-##### @NAME
-#### Update all b_prim @plugins_update + hd@S.UPDATES-
-##### @S.UPDATES_TEXT T
-#### @S.INSTALLED L
-##### @NAME @plugin_open + bd@UPDATE
-###### @SUB T
-#### Checking the sources… T_hint + hd@S.LOADED
-#### Get more @S.OFFERS L + hd@S.OFFERS-
-##### @NAME @plugin_get
-###### @SUB T
-#### @S.FAILED L
-##### @NAME T
-###### @SUB T
-#### Plugin Sources
-##### Official T
-###### Zieviox/promptpipe-plugins · signed with the key built into the app T_hint
-#### @S.SOURCES L
-##### @NAME x :: @ON
-###### @SUB T
-###### Remove @source_remove
-#### Add repository… @source_add
-##### A friend's plugin repository, with a signed catalogue T
-#### Install
-##### Install from a file @plugin_file_install
-###### A plugin's .zip T
-##### Install from a link or an AI's answer @install_open
-#### Runtime plugins @S.RUNTIME L + ec hd@S.RUNTIME-
-##### @NAME @plugin_open + bd@UPDATE
-###### @SUB T
-
-# Sheet plugin_guide + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Plugin Guide
 ## Copy the guide for an AI b_prim @guide_copy
 ### The plugin guide and a request: paste it, then say what the plugin should do T
 ## Claude (claude.ai) writes these well, even on the free plan. T_hint
@@ -231,8 +130,9 @@
 ### @S.GUIDE T
 ## Install the result @install_open
 ### Paste the AI's whole answer T
+## Back <
 
-# Sheet plugin + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Plugin
 ## This plugin isn't installed any more T + hd@S.HERE
 ## @S.NAME T + hd@S.HERE-
 ### @S.SUB T_hint
@@ -251,8 +151,10 @@
 ## Remove b_danger @plugin_remove + hd@S.REMOVABLE-
 ## Built in T + hd@S.REMOVABLE hd@S.HERE-
 ### Take it out of a profile instead. T_hint
+## Back <
 
-# Sheet plugin_settings + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Plugin settings
+## @S.TITLE T_hint
 ## @S.FIELDS L
 ### @LABEL x :: @ON + hd@IS_TOGGLE-
 #### @SUB T
@@ -260,8 +162,9 @@
 #### @NAME
 ### @LABEL t :: @TEXT + hd@IS_TEXT-
 ### @NOTE T_hint + hd@NOTE-
+## Back <
 
-# Sheet install + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Install
 ## Make one with an AI
 ### Copy the guide for an AI b_prim @guide_copy
 #### The plugin guide and a request: paste it, then say what the plugin should do T
@@ -271,16 +174,18 @@
 ## Or from a link
 ### GitHub folder, plugin.json or .zip t :: @S.LINK
 ### Install from the link @install_link
+## Back <
 
-# Sheet credentials + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Credentials
 ## Kept encrypted on this phone. A write-only one is only ever sent to its hosts. T_hint
 ## @S.CREDENTIALS L
 ### @NAME T
 #### @SUB T_hint
 #### Remove @credential_delete
 ## Add a credential b_prim @credential_add
+## Back <
 
-# Sheet credential_add + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Add a credential
 ## Name (e.g. git token) t :: @S.FORM.NAME
 ## The secret t :: @S.FORM.VALUE
 ## Hosts it may go to, comma-separated t :: @S.FORM.HOSTS
@@ -290,19 +195,22 @@
 ## Write-only x :: @S.WRITE_ONLY
 ### Plugins can use it, never read it T
 ## Save b_prim @credential_save
+## Back <
 
-# Sheet storage_check + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Storage Check
 ## @S.TESTS L
 ### @NAME T
 #### @SUB T_hint
+## Back <
 
-# Sheet history + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# All commits
 ## Reading the history… T_hint + hd@S.LOADED
 ## @S.COMMITS L
 ### @NAME T
 #### @SUB T_hint
+## Back <
 
-# Sheet log + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Logs
 ## Show @S.KINDS L :: @S.KIND + cd
 ### @NAME
 ## Nothing here yet. T_hint + hd@S.ENTRIES
@@ -316,37 +224,45 @@
 ### What the app's server wrote T
 ## The crash record @log_crash
 ### Written when the app crashes (Download/promptpipe-crash.txt) T
+## Back <
 
-# Sheet log_file + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Log file
+## @S.TITLE T_hint
 ## @S.TEXT T + nm
 ## Copy @log_file_copy
+## Back <
 
-# Sheet help + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Shortcuts
 ## Keys @S.KEYS L
 ### @NAME | @KEY T_hint + ae
 ## Touch @S.TOUCH L
 ### @NAME T
 ## Quick Start @quick_start
 ## Plugin Guide @guide_plugins
+## Back <
 
-# Sheet quick_start + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Quick Start
 ## @S.GUIDES L
 ### @NAME @tour_start
 #### @SUB T
 ## Read the quick start @guide_quickstart
 ## Show every guide again @guides_reset
+## Back <
 
-# Sheet guide + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Guide
+## @S.TITLE T_hint
 ## @S.TEXT T
+## Back <
 
-# Sheet site_chats + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# On the site
 ## @S.ERROR T + hd@S.ERROR-
 ## Reading the site… T_hint + hd@S.LOADED
 ## @S.CHATS L
 ### @NAME @site_chat_open
 ## Refresh @site_chats_reload
+## Back <
 
-# Sheet turn + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Message
 ## Copy your message @turn_message_copy
 ## Edit and send again @turn_edit
 ## Run the reply plugins again @turn_redo
@@ -367,10 +283,13 @@
 ## What went out and what came back + ec
 ### @S.SENT T + nm
 ### @S.RECEIVED T + nm
+## Back <
 
-# Sheet plugin_sheet + d hd | ‹ @sheet_back + hd@S.ONE | @S.TITLE T | ✕ @sheets_close
+# Plugin sheet
+## @S.TITLE T_hint
 ## @S.ROWS L
 ### @NAME @plugin_row + hd@TAP-
 #### @SUB T
 ### @NAME T + hd@TAP
 #### @SUB T_hint
+## Back <

@@ -8,14 +8,53 @@
 // Iske's text boxes and toggles write goes back through the app.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
-const LAYOUT = [
-  PP.content_read("runtime-screen", "screen.layout"),
-  PP.content_read("runtime-screen", "sheets.layout"),
-].join("\n\n");
+const LAYOUT = ["screen.layout", "settings.layout", "sheets.layout"]
+  .map((f) => PP.content_read("runtime-screen", f))
+  .join("\n\n");
+
+// The groups that are pop-ups (a drawer "+ d…", or opened with >>); the rest are screens.
+const FLOATS = new Set([
+  ...[...LAYOUT.matchAll(/^# ([^|+\n$]+?)\s*(?:\$\S+\s*)*\+ (?:[^|\n]*\s)?d(?:fs|fu)?\b/gm)].map(
+    (m) => m[1],
+  ),
+  ...[...LAYOUT.matchAll(/>> ([A-Z][^|"+\n]*?)\s*(?=$|[|"+])/gm)].map((m) => m[1]),
+  "Find",
+  "Chat sheet",
+  "Folder menu",
+  "Full text",
+  "Dialog",
+  "Changed outside the app",
+]);
 const STYLE = PP.content_read("runtime-screen", "screen.style");
+// Look's accent (the style's primary colour), UI scale and text size (14 is 100%).
+const ACCENTS = {
+  blue: "#8fa8ff",
+  green: "#7fd1a3",
+  rose: "#f28bab",
+  violet: "#b69cff",
+};
+const style_get = (state) => {
+  const get = (key) => PP.setting_get(state, key);
+  const primary = ACCENTS[get("look.accent")];
+  return STYLE.replace(/^%primary .*$/m, (line) => (primary ? `%primary ${primary}` : line))
+    .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 100}`)
+    .replace(
+      /^text-scale .*$/m,
+      `text-scale ${Math.round(((Number(get("look.text")) || 14) / 14) * 100)}`,
+    );
+};
 const FULL = ".phone.full{width:100%;height:100%;border:0;border-radius:0;margin:0}";
 // The mount and what Iske was last told (handles and notes, not data).
-const live = { ui: null, host: null, dark: null, help: false, guide: null };
+// data = what the screen was last given (a write's "before": Iske's store already has the new value).
+const live = {
+  ui: null,
+  host: null,
+  dark: null,
+  help: false,
+  guide: null,
+  data: null,
+  style: null,
+};
 
 const fns_get = () => ({
   ...PP.CHAT_FNS,
@@ -28,18 +67,24 @@ const fns_get = () => ({
 });
 
 const data_get = (state) => ({
+  ...PP.playground_data_get(state),
   ...PP.chat_data_get(state),
   ...PP.app_data_get(state),
   S: PP.sheet_data_get(state),
 });
 
-// Where you are, as Iske's pop-ups (bottom first), screen, banners and toast.
+// Where you are, as Iske's screen, the screens under it, the pop-ups over it, banners, toast:
+// the sheets are screens or pop-ups by their group; the drawer and the site menu show over the
+// chat only.
 const nav_get = (state) => {
   const ui = state.ui;
+  const groups = ui.sheets.map(PP.group_of);
+  const screens = groups.filter((g) => !FLOATS.has(g));
+  const last = groups.lastIndexOf(screens[screens.length - 1]);
+  const base = ui.site_view.open ? "Site view" : "Chat";
   const pops = [
-    ui.drawer ? "Chats" : null,
-    ui.menu ? "Site menu" : null,
-    PP.sheet_group_get(state),
+    ...(screens.length ? [] : [ui.drawer ? "Chats" : null, ui.menu ? "Site menu" : null]),
+    ...groups.slice(last + 1),
     state.changes.length ? "Changed outside the app" : null,
     ui.dialog ? "Dialog" : null,
   ].filter(Boolean);
@@ -48,20 +93,22 @@ const nav_get = (state) => {
     !ui.failed_seen && state.plugins.some((p) => p.status === "failed") ? "Plugin problem" : null,
     ui.help ? "Help mode" : null,
   ].filter(Boolean);
-  const page = ui.site_view.open ? "Site view" : "Chat";
-  return { t: "nav", page, stack: [], pops, banners, toast: ui.toasts.length ? "Toast" : null };
+  const page = screens.length ? screens[screens.length - 1] : base;
+  const stack = screens.length ? [base, ...screens.slice(0, -1)] : [];
+  return { t: "nav", page, stack, pops, banners, toast: ui.toasts.length ? "Toast" : null };
 };
 
-// Iske's > (to a pop-up) and ‹ / ✕ / Esc (back), as the app's own changes.
+// Iske's > and >> (to a screen or pop-up) and ‹ / Back / Esc, as the app's own changes.
 const nav_answer = (e) => {
-  const to = (e.nav && e.nav.to) || "";
-  if (e.nav && e.nav.type === ">") {
-    if (to === "Chats") return PP.ui_set(() => ({ drawer: true }));
-    if (to === "Site menu") return PP.ui_set(() => ({ menu: true }));
-    if (to === "Find") return PP.command_run("find");
-    return;
-  }
-  PP.back_run();
+  const to = (e.nav && e.nav.to) || e.label || "";
+  if (!e.nav || e.nav.type === "<") return PP.back_run();
+  if (to === "Chats") return PP.ui_set(() => ({ drawer: true }));
+  if (to === "Site menu") return PP.ui_set(() => ({ menu: true }));
+  if (to === "Site view") return PP.command_run("site_view");
+  if (to === "Chat") return PP.sheets_close();
+  if (to === "Find") return PP.command_run("find");
+  const sheet = PP.sheet_of_group(PP.state_get(), to);
+  PP.ui_set((ui) => ({ sheets: [...ui.sheets, sheet], menu: false }));
 };
 
 // A tap on an @function: found by name with the list item (by its data path), else logged.
@@ -71,14 +118,14 @@ const effect_run = (e, store) => {
   const f = fns_get()[e.fn];
   const item = e.at ? Iske.walk(store.data, e.at) : null;
   if (!f) return void PP.log_add("ui", `Screen: no function ${e.fn}`);
-  Promise.resolve(f(PP.state_get(), item)).catch((err) =>
+  Promise.resolve(f(PP.state_get(), item, e)).catch((err) =>
     PP.log_add("ui", `${e.fn}: ${PP.error_words(err)}`, err.message),
   );
 };
 
 // The site view's tab picked (by its name): that page shows.
 const page_pick = (state, name, data) => {
-  const i = ((data.SV && data.SV.PAGES) || []).findIndex((p) => p.NAME === name);
+  const i = (data.PAGES || []).findIndex((p) => p.NAME === name);
   const page = state.pages[i];
   if (page) PP.ui_set(() => ({ site_view: { open: true, page: page.id } }));
 };
@@ -88,12 +135,14 @@ const value_write = (store, a) => {
   const state = PP.state_get();
   const [name, sub] = a.path;
   const text = String(a.value ?? "");
-  if (name === "S") return PP.sheet_write(state, a.path.slice(1), a.value, store.data.S);
+  const data = live.data || store.data;
+  if (name === "S") return PP.sheet_write(state, a.path.slice(1), a.value, data.S);
   if (name === "DRAFT") return PP.draft_type(text);
   if (name === "QUERY") return PP.ui_set(() => ({ query: text }));
+  if (PP.root_write(state, a, data)) return;
   if (name === "FIND" && sub === "QUERY") return PP.find_search(text);
   if (name === "DIALOG" && sub === "VALUE") return PP.typed_set("dialog", text);
-  if (name === "SV" && sub === "PAGE") return page_pick(state, a.value, store.data);
+  if (name === "SV" && sub === "PAGE") return page_pick(state, a.value, data);
   const page = PP.page_shown_get(state);
   if (name === "SV" && sub === "URL" && page) PP.typed_set(`url:${page.id}`, text);
 };
@@ -102,7 +151,9 @@ const value_write = (store, a) => {
 const move_write = (store, a) => {
   const list = live.ui && live.ui.last && live.ui.last.lists[a.k];
   const path = list && list.path;
-  if (path && path[0] === "S") PP.sheet_move(PP.state_get(), path.slice(1), a.to, store.data.S);
+  if (!path) return;
+  const S = path[0] === "S";
+  PP.sheet_move(PP.state_get(), S ? path.slice(1) : path, a.to, S ? store.data.S : store.data);
 };
 
 // A guide that ended (done, skipped or Esc) is seen: help.seen keeps its id.
@@ -135,16 +186,18 @@ const theme_dark_get = (state) => {
 const screen_open = (host, state) => {
   const root = host.shadowRoot || host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${Iske.css}\n${FULL}</style><div class="phone full"></div>`;
-  const app = Iske.createApp({ layout: LAYOUT, style: STYLE });
+  live.style = style_get(state);
+  const app = Iske.createApp({ layout: LAYOUT, style: live.style });
   app.warnings.forEach((w) => PP.log_add("ui", `Screen: ${w}`));
   live.dark = theme_dark_get(state);
+  live.data = data_get(state);
   return Iske.mount(root.querySelector(".phone"), {
     preact,
     app,
-    store: { state: Iske.initState(app), data: data_get(state) },
+    store: { state: Iske.initState(app), data: live.data },
     env: { dark: live.dark, controlled: true },
     md: PP.iske_md,
-    msym: false,
+    msym: true,
     onEffect: (e) => effect_run(e, live.ui.store),
     onStore: store_changed,
   });
@@ -172,7 +225,14 @@ const screen_set = (state) => {
   if (live.host !== host) {
     live.host = host;
     live.ui = screen_open(host, state);
-  } else live.ui.dispatch({ t: "data", data: data_get(state) });
+  } else {
+    live.data = data_get(state);
+    live.ui.dispatch({ t: "data", data: live.data });
+  }
+  if (style_get(state) !== live.style) {
+    live.style = style_get(state);
+    live.ui.update({ app: Iske.createApp({ layout: LAYOUT, style: live.style }) });
+  }
   if (theme_dark_get(state) !== live.dark) {
     live.dark = theme_dark_get(state);
     live.ui.update({ env: { dark: live.dark, controlled: true } });

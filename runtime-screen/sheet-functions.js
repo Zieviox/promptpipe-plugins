@@ -173,6 +173,67 @@ const MOVE_FNS = {
   models_open: cmd("models"),
 };
 
+// The names the playground's layouts tap (settings.layout, the chat sheet, the folder menu).
+const rename_save = (s) => {
+  const chat = PP.chat_get(s);
+  const name = PP.typed_get(s, "rename", chat ? chat.name : "").trim();
+  if (chat && name && name !== chat.name) PP.chat_rename(s, name);
+  PP.typed_clear("rename");
+  PP.sheet_close();
+};
+
+const save_profile = (s) => {
+  const id = PP.profile_id_get(s);
+  const name = PP.typed_get(s, "profile_name", "").trim();
+  PP.typed_clear("profile_name");
+  PP.sheet_close();
+  if (!id || !name) return;
+  return apply((x) => PP.record_set(x, { collection: "profiles", id, fields: { name } }));
+};
+
+const folder_menu_rename = (s) => {
+  const { path } = sheet_of(s);
+  PP.sheet_close();
+  PP.dialog_open({
+    title: "Rename the folder",
+    value: path.split("/").pop(),
+    ok: "Rename",
+    command: "folder_rename",
+    data: { path },
+  });
+};
+
+const chat_new_here = (s) => {
+  const { path } = sheet_of(s);
+  PP.sheets_close();
+  PP.ui_set(() => ({ folder: path }));
+  PP.command_run("chat_new");
+};
+
+const PG_FNS = {
+  ...EXTRA_RUNS,
+  nested_remove: EXTRA_RUNS.deep_remove,
+  chats_move: EXTRA_RUNS.folder_move,
+  token_show: EXTRA_RUNS.token,
+  git_push: EXTRA_RUNS.push,
+  git_pull: EXTRA_RUNS.pull,
+  reset_first_launch: EXTRA_RUNS.first_launch,
+  run: extra_run,
+  copy_chat: cmd("chat_copy"),
+  share: cmd("chat_share"),
+  sub_chats: sheet_go("sub_chats", {}),
+  versions_help: () =>
+    PP.toast("Tap ‹ or › under a reply to switch between its versions and branches."),
+  rename_save,
+  save_profile,
+  folder_rename: folder_menu_rename,
+  chat_new_here,
+  copy_full: (s) => {
+    const turns = PP.turns_shown(s, s.ui.chat);
+    copy((turns[turns.length - 1] || {}).sent || "");
+  },
+};
+
 PP.plugin_set({
   functions: {
     model_own,
@@ -181,6 +242,7 @@ PP.plugin_set({
       settings_open: (s, item) => item && PP.sheet_open(item.SHEET, { name: item.NAME }),
       ...CHAT_SHEET_FNS,
       ...MOVE_FNS,
+      ...PG_FNS,
     },
   },
 });

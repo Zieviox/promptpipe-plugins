@@ -1,5 +1,5 @@
 "use strict";
-// The screen (Iske, in a shadow root on #iske-host) in a real browser page with the real loader,
+// The screen (the playground's PP layouts in Iske, in a shadow root on #iske-host) in a real browser page with the real loader,
 // every runtime plugin and a stand-in core: it starts with the welcome guide, every sheet opens
 // with its title and no missing function, Find finds, a dialog runs its command, Settings and
 // Quick Edit write back, and the page reports no errors.
@@ -37,28 +37,31 @@ const problems_get = (page, errors) =>
     errors,
   );
 
+// Where a sheet's title shows: a screen's top bar, a drawer, a pop-up panel.
+const TITLED = "#iske-host :is(.topbar, .drawer, .scrim)";
+
 const SHEETS = [
   ["settings", {}, "Settings"],
   ["section", { name: "Look" }, "Look"],
   ["section", { name: "Advanced" }, "Advanced"],
-  ["chat", {}, "Chat"],
+  ["chat", {}, "Chat sheet"],
   ["move", {}, "Move to folder"],
   ["provider", {}, "Profile and provider"],
-  ["quick", {}, "Story writing"],
+  ["quick", {}, "Quick edit"],
   ["profiles", {}, "Profiles"],
-  ["profile", { id: "p1" }, "Story writing"],
-  ["block", { id: "b1" }, "Story voice"],
+  ["profile", { id: "p1" }, "Profile"],
+  ["block", { id: "b1" }, "Block"],
   ["block_add", { id: "p1" }, "Add a block"],
   ["prompts", {}, "Prompt Library"],
   ["plugins", {}, "Plugins"],
   ["plugins", { tab: "catalogue" }, "Plugins"],
   ["plugin_guide", {}, "Plugin Guide"],
-  ["plugin", { id: "runtime-screen" }, "Screen"],
-  ["install", {}, "Install a plugin"],
+  ["plugin", { id: "runtime-screen" }, "Plugin"],
+  ["install", {}, "Install"],
   ["credentials", {}, "Credentials"],
   ["credential_add", {}, "Add a credential"],
   ["log", {}, "Logs"],
-  ["help", {}, "Shortcuts and Help"],
+  ["help", {}, "Shortcuts"],
   ["quick_start", {}, "Quick Start"],
   ["preview", { id: "p1" }, "What will be sent"],
 ];
@@ -90,7 +93,7 @@ test("every sheet opens with its title (sheets.layout)", { timeout: 90000 }, asy
         [name, data],
       );
       await page
-        .locator("#iske-host .drawer", { hasText: title })
+        .locator(TITLED, { hasText: title })
         .first()
         .waitFor({ timeout: 3000 })
         .catch(() => assert.fail(`the ${name} sheet shows “${title}”`));
@@ -144,7 +147,7 @@ test(
         .locator("#iske-host .drawer", { hasText: "Story voice" })
         .first()
         .waitFor({ timeout: 5000 });
-      await page.locator("#iske-host .drawer .sw input").nth(1).click();
+      await page.locator("#iske-host .drawer .sw input").nth(0).click();
       await page.waitForFunction(
         () => PP.state_get().config.blocks.find((b) => b.id === "b1").on === false,
         null,
@@ -155,10 +158,7 @@ test(
       await page.evaluate(() =>
         PP.ui_set(() => ({ sheets: [{ name: "section", data: { name: "Look" } }] })),
       );
-      await page
-        .locator("#iske-host .drawer", { hasText: "Look" })
-        .first()
-        .waitFor({ timeout: 5000 });
+      await page.locator(TITLED, { hasText: "Look" }).first().waitFor({ timeout: 5000 });
       assert.deepEqual(await problems_get(page, errors), []);
       server.close();
     } finally {
