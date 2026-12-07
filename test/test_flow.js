@@ -194,7 +194,7 @@ const failures_dismiss = (page) =>
 // address), and the app's chat keeps both turns.
 const sub_chat_check = async (run) => {
   const { page, core } = run;
-  await page.evaluate(() => PP.sheet_open("sub_chats"));
+  await page.evaluate(() => PP.sheet_open("Sub-chats"));
   await page.locator("#iske-host >> text=New sub-chat on Qwen Chat").first().click();
   const before_count = core.navigated.length;
   await message_send(run, "A fresh start");

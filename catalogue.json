@@ -209,7 +209,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.3.21",
+      "version": "1.4.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,10 +219,10 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "ebf085c882cd42235dd6148f8f7e92d541c3b0cc8be2a9d9fdbddc0b73af5f24",
+        "plugin.json": "8774035c22b6bd8c2880a24eaef88281c5f8ac03c62247c1528a7738e4146721",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "715afd668879fb647282dc65e68abdffde256cfc58100e0a222dd13108a99441",
+        "vendor/iske.js": "a38a6f07fefb28849e5d94cc2a14106135b8e737a322a7e0fc8acfaf4fa53ea2",
         "screen.css": "c598fba27b830446bb228d89813200ca3ef3a8d646b0359dd0e0e68c4085c455",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
@@ -236,19 +236,19 @@
         "profile-data.js": "d16ba52796f21b2c7c967804aead4fbf79e614cd8f6f3a5790da34f88cd131a1",
         "plugin-data.js": "e9859be3d7175e2748717084e6453c786bbf3b625b49194a67608237f7c05e90",
         "info-data.js": "7cee42e8cc2b466e438f749bb6074fac9126599924087aafb903e77acf3604c1",
-        "sheets.js": "11a3b191ee884020bf6e55fd15a88326d5ab0c8c6d8366030cb40734534ab310",
+        "sheets.js": "af5850f9b5f9143bb7d0daeda973125a6a6c2b5c2519f1a1cf4389c0ed636ba0",
         "screen-functions.js": "959214f5f2edc5203334d7588e7c771b76c69de6937bf5cb361b885d1a04412a",
-        "sheet-functions.js": "d07087934d53a5f155cd106ba175fd3815c1708445e4d3e06eab90ab00b29c19",
+        "sheet-functions.js": "bdf30af8e6a94bfad6126e6068817cd24a64adc4b3268e4443cdf58177fbd6e1",
         "profile-functions.js": "76a729637bc2302d441878a6d0d860fa333c453a2dd372226f789ab8a6d28382",
-        "plugin-functions.js": "e8a8575c203f6535a7bd46553d771615a014ed20d05912b49a23241173f8bda6",
+        "plugin-functions.js": "b76bcbf9f8a42475c3d9e5f8439a0b8d8041d00de7a1f059fc50ee0a8ef4b0cc",
         "sheet-writes.js": "de7cc1f28901b69d0bce738d7ac9a8a5c94febd6b400513fdcb64c9d47634773",
         "playground-data.js": "c96cfcaaffbc0d8cae88d852347036b348aec04cb61c090b7aeacb2f46e7e606",
         "playground-writes.js": "5e33aa8bc15f3ad663bbcc9362e5f29c74f0a84429df5a60a1c52d2b677447ed",
-        "screen.layout": "3a51e27370fe76b977913900c17154b2ed42ae56c27d9738f2db9006e51a07d4",
+        "screen.layout": "461536b9a7ba148e1f5ed84df09e8b4e243eff5b3746407167b905f02db77991",
         "settings.layout": "079c0ad6c544f5ef05aa76aae56347662f5c3bd2a664d4c18f33933ff65e5d5f",
-        "sheets.layout": "fbdd2d66792504a4bb52ea3f81527e27b6c060eed41c46c693b3b1f9db00af4f",
+        "sheets.layout": "ae55c74ac94ab7ded68c0506681ba1e41ccd8acb86b99cc4db2c130c31ab4854",
         "screen.style": "3a1560c664bd18e06a4fbbed705a0c07f9799a7273a41c6b240ba22a7a1e8519",
-        "mount.js": "53780837cfe200e43d98f6686d60c3f2faa8bf4252feff5172e12b369316bde2",
+        "mount.js": "849ef7e4f49ab8c3dade7ba6944ce349b639501a9666a8cfe1928fe8d3235bb9",
         "screen.js": "f0242f1890010bba0a61dcf5be3cee75bc426533301cca4e4ee4c89a2887e3e1"
       }
     },
@@ -305,15 +305,16 @@
     {
       "id": "sub-chats",
       "name": "Sub-chats",
-      "version": "5.0.0",
+      "version": "6.0.0",
       "description": "One chat across several site chats: start a fresh site chat (on any provider) when one gets long, go back to an earlier one, or branch from a reply. The chat file stays one, with a divider where each sub-chat starts.",
       "tags": [],
       "min_app": "1.0.0",
       "path": "sub-chats",
       "built_in": true,
       "hashes": {
-        "plugin.json": "2310b5add7daa25b49c3d7af77068d9d21a7599f7ff14f91a274af1433833d95",
-        "sub-chats.js": "93c5321f9c1c6345a912d47cb72351289cc3a5fc43fc383a83349182160028ee",
+        "plugin.json": "220e0fda4c7ab124d4e52a53283a005fa9db0d6a2de619959db755146e373bb8",
+        "sub-chats.js": "5d9d54408e46a7553020d454815a14c46da031d1e689b50fa55ac2a00dfcee65",
+        "sub-chats.layout": "23c00b81e822f98aaa16264101f718eb099db25521db648575fa40f8d17af8c6",
         "GUIDE.md": "6536f24cf0936a54bb8c38229e70086e5b4d49fb458b4aa2d9c77e4af55dc77a"
       }
     }
