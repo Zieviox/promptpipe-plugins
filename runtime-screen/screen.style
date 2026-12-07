@@ -74,6 +74,9 @@ align center
 background %error
 color %on-error
 
+# error
+color %error
+
 // Muted chips: tags that come from the chat, not this message. Used as C_muted.
 # muted
 color %outline

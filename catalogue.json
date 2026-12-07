@@ -191,7 +191,7 @@
     {
       "id": "runtime-records",
       "name": "Records and settings",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "description": "The app's records: the generic record operations over every collection, the value that applies (linked or own), and saving each collection where its schema says.",
       "tags": [
         "runtime"
@@ -200,16 +200,16 @@
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
-        "plugin.json": "e3da83dd553c63364475a2e70bf05a091056b70b3d3a7b4df79b201abfb3f4ca",
+        "plugin.json": "8c143e8f3153207e11ec27528a72789482fd5da2c41cabd3f80dfbb227400564",
         "records.js": "e14215777873290aea5a4771f29adee3797c41c48019ea4787ae2fe94f5ed104",
         "export.js": "b8020b12f7239ab745c48ddb34a26d2381644d4741188bb186195b39286e12ff",
-        "schemas.json": "6b320c454a8fca5be9289cee9c0b25b892e71cdf6d6f396bab69d060f3301538"
+        "schemas.json": "5dfbafdf77b51bd1c3d73d2f58a090a6b9deb2154a0423413e073e54c0556a88"
       }
     },
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,17 +219,17 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "8774035c22b6bd8c2880a24eaef88281c5f8ac03c62247c1528a7738e4146721",
+        "plugin.json": "8b48205d4c15bdcf121f5eedb3516f6ec21499dd8b9c9e18caa67f331a62caab",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "a38a6f07fefb28849e5d94cc2a14106135b8e737a322a7e0fc8acfaf4fa53ea2",
+        "vendor/iske.js": "0f188321816702db1987779726fbd77687eb019878e90123974973462fe19800",
         "screen.css": "c598fba27b830446bb228d89813200ca3ef3a8d646b0359dd0e0e68c4085c455",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
         "commands.js": "c8548652e004aca7fa43bc5da6c9ebb30e9f12e2ef7f664a5374dabab680a4df",
         "actions.js": "05a32cb1d1275851c05ca9eb426c1052b5f41403992ae13903ca84917a0d500b",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "b8954d44f19affe4d40ee343cec92111a8decf679671ec10fabc5069b106ceb1",
+        "screen-data.js": "01147bdd6dd7a826d37515eb605ab1264a41296c65e8c467e853c1c16b176dee",
         "find.js": "5a005c68d0a02077b4eb5bf40d67b97e9f4ff55f415e1640cefaa6181f484f74",
         "app-data.js": "7e0be337cd8ae28e1e1a63f4f561e9f5c69a75bb529d3a0d320d7e4fc7f8a254",
         "sheet-data.js": "6ee41360865c9472a023ee401ba1bbef3f1bd2fa5e367698638f9c9a53db3152",
@@ -244,11 +244,11 @@
         "sheet-writes.js": "de7cc1f28901b69d0bce738d7ac9a8a5c94febd6b400513fdcb64c9d47634773",
         "playground-data.js": "c96cfcaaffbc0d8cae88d852347036b348aec04cb61c090b7aeacb2f46e7e606",
         "playground-writes.js": "5e33aa8bc15f3ad663bbcc9362e5f29c74f0a84429df5a60a1c52d2b677447ed",
-        "screen.layout": "461536b9a7ba148e1f5ed84df09e8b4e243eff5b3746407167b905f02db77991",
-        "settings.layout": "079c0ad6c544f5ef05aa76aae56347662f5c3bd2a664d4c18f33933ff65e5d5f",
-        "sheets.layout": "ae55c74ac94ab7ded68c0506681ba1e41ccd8acb86b99cc4db2c130c31ab4854",
-        "screen.style": "3a1560c664bd18e06a4fbbed705a0c07f9799a7273a41c6b240ba22a7a1e8519",
-        "mount.js": "849ef7e4f49ab8c3dade7ba6944ce349b639501a9666a8cfe1928fe8d3235bb9",
+        "screen.layout": "adc223956d9e03c6830eee9ef2a363a45a5babefb0e4a03842665dad9440e22a",
+        "settings.layout": "8d7daa24d9310908371c53c51df6f4c3c0d160bb699c31dcd12479fb6bbe89a6",
+        "sheets.layout": "deb92fead995d197745564b3f9e925c1c626fb0a9837764e43eae6e49d83e132",
+        "screen.style": "f0c61df59aabfa169b8069fe1672d5e89543b14457226dd1d7e60ed80891dd27",
+        "mount.js": "ce4e072d52ba1f48ddb5e2cdec767fa9ecc95f83577c2ca96f08784bc029a4ef",
         "screen.js": "f0242f1890010bba0a61dcf5be3cee75bc426533301cca4e4ee4c89a2887e3e1"
       }
     },
@@ -314,7 +314,7 @@
       "hashes": {
         "plugin.json": "220e0fda4c7ab124d4e52a53283a005fa9db0d6a2de619959db755146e373bb8",
         "sub-chats.js": "5d9d54408e46a7553020d454815a14c46da031d1e689b50fa55ac2a00dfcee65",
-        "sub-chats.layout": "23c00b81e822f98aaa16264101f718eb099db25521db648575fa40f8d17af8c6",
+        "sub-chats.layout": "27acf0e7ab6f0c2270d522b1146fd474d1aaf4598512c8cfb69cf648d2fd7efb",
         "GUIDE.md": "6536f24cf0936a54bb8c38229e70086e5b4d49fb458b4aa2d9c77e4af55dc77a"
       }
     }

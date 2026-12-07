@@ -36,7 +36,7 @@
 ### ⊕ @quick_edit "Quick Edit: the profile's blocks for this chat, and files to add" | ⤢ @bigger "Bigger or smaller message box" | ▷ @send -- hd@STOP "Send" | ■ @stop -- hd@STOP- "Stop the reply"
 ### Send U ctrl+enter @send
 
-# Chat sheet
+# Chat sheet -- d
 // Wireframe "Chat" sheet: the name row opens Rename, then tags, Actions,
 // Versions and branches, History.
 ## @TITLE >> Rename
@@ -57,7 +57,7 @@
 #### Send again keeps the old reply. Edit and resend branches the chat from that message. T
 ## History
 ### @CHAT.SAVED_TEXT > History
-### Delete this chat b_danger @chat_delete
+### Delete this chat _error @chat_delete
 #### It stays in the history T_hint
 
 # Rename
@@ -98,7 +98,7 @@
 ## Open in PromptPipe b_prim @site_chat_here -- hd@SV.LINKED
 ## The site page shows here. T_hint
 
-# Chats -- dfs | ✓ @select | ? @help | ✕ <
+# Chats -- ds | ✓ @select | ? @help | ✕ <
 
 ## New chat b_prim @chat_new | Folder b @folder_new
 
@@ -143,7 +143,7 @@
 # Folder menu
 ## Rename @folder_rename
 ## New chat here @chat_new_here
-## Delete folder b_danger @folder_delete
+## Delete folder _error @folder_delete
 
 // Quick edit (wireframe plusDrawer, SPEC "Message bar"): the chat's profile by name (tap to
 // rename), its dropdown, its blocks in order (toggle, drag or arrows; "Your message" moves but

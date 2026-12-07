@@ -65,7 +65,7 @@
 ### Duplicate @profile_copy
 ### What will be sent @profile_preview
 ### Export this @profile_export
-### Delete this profile b_danger @profile_delete -- hd@S.LAST
+### Delete this profile _error @profile_delete -- hd@S.LAST
 ## Other profiles -- hd@S.HERE-
 ### New from a template @S.TEMPLATES L -- ec
 #### @NAME @profile_from_template
@@ -88,7 +88,7 @@
 ### @NAME
 ## Settings @block_settings -- hd@S.HAS_SETTINGS-
 ### The plugin's settings for this profile T
-## Take it out of this profile b_danger @block_delete -- hd@S.OTHER_BLOCK-
+## Take it out of this profile _error @block_delete -- hd@S.OTHER_BLOCK-
 
 # Add a block
 ## System prompts
@@ -126,7 +126,7 @@
 ## @S.USERS T_hint -- hd@S.HERE-
 ## @S.PIN_TEXT @prompt_pin -- hd@S.HERE-
 ## Copy the text @prompt_copy -- hd@S.HERE-
-## Delete from the library b_danger @prompt_delete -- hd@S.HERE-
+## Delete from the library _error @prompt_delete -- hd@S.HERE-
 
 // One page (Gtex 2026-11-30): copy the guide for an AI, paste its answer, install; or a link.
 # Make a plugin with AI
@@ -164,7 +164,7 @@
 ## Go back to the previous copy @plugin_previous -- hd@S.PREVIOUS-
 ## Copy to edit @plugin_copy -- hd@S.COPYABLE-
 ### Into your plugin folder; your copy replaces this one T
-## Remove b_danger @plugin_remove -- hd@S.REMOVABLE-
+## Remove _error @plugin_remove -- hd@S.REMOVABLE-
 ## Built in T -- hd@S.BUILT_IN-
 ### Take it out of a profile instead. T_hint
 
@@ -263,7 +263,7 @@
 ### Takes the site's version of this reply if it's different (one cut short, say) T
 ## Copy the thinking @turn_thinking_copy -- hd@S.THINKING-
 ## Tag this message @turn_tag
-## Delete this message and reply b_danger @turn_delete
+## Delete this message and reply _error @turn_delete
 ## @S.COMMANDS L
 ### @NAME @turn_command
 ## Sent with

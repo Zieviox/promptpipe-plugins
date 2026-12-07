@@ -102,7 +102,7 @@
 ## @SAFE_MODE_LABEL @safe_mode
 ## Logs >
 ### Every notice and error, failed sends, site problems; the core's log and crash record T
-## Stop background service b_danger @service_stop
+## Stop background service _error @service_stop
 ## -
 ## Version T
 ### @APP.VERSION T
@@ -144,7 +144,7 @@
 #### @SUB T
 
 ## @FAILED L
-### @NAME b_danger
+### @NAME _error
 #### @ERROR T
 
 ## Manage L
