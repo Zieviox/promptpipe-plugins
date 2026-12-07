@@ -132,7 +132,7 @@ const message_send = async (run, text) => {
 
 // The page on the stand-in core and platform, the screen drawn.
 // `screen` sets the page's size and pixel density (shots.js: a phone's).
-const run_start = async (run, screen = { viewport: { width: 400, height: 800 } }) => {
+const run_start = async (run, screen = { viewport: { width: 412, height: 915 } }) => {
   run.errors = [];
   run.core = core_make();
   run.server = await server_start(run.core);

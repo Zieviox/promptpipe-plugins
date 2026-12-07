@@ -1,6 +1,6 @@
 // PromptPipe's Settings, its sections and Plugins in Iske, from the Iske playground's PP example
 // (examples/pp/app.layout, v81) with PP's functions. Data: playground-data.js (a section's
-// names are its settings' keys: LOOK.MODE is look.mode). Back closes a screen.
+// names are its settings' keys: LOOK.MODE is look.mode). ← closes a screen.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 # Settings
@@ -53,13 +53,11 @@
 ## Stay at the bottom while a reply comes in x :: @LOOK.STAY_AT_BOTTOM "Only if you were already there. Scrolled up, your place never moves."
 ## Enter sends x :: @LOOK.ENTER_SENDS "Shift+Enter makes a new line"
 ## Selections reach the keyboard in order x :: @LOOK.SELECTION_ORDERED "Text selected bottom to top is told to the keyboard start first. Turn off if your keyboard acts oddly with selections."
-## Back <
 
 # Sites
 ## Pages at once s 1,10 :: @SITES.PAGES -- st "How many chats can be answered at the same time. More than 5 uses a lot of memory and can look like a bot to the site."
 ## Give up after this long with no activity on the page s 0,60 :: @SITES.IDLE_MIN "In minutes. 0 = no limit."
 ## Give up after this long in total s 0,120 :: @SITES.TOTAL_MIN "In minutes. 0 = no limit."
-## Back <
 
 # Chats and Storage
 ## Chat folder t :: @STORAGE.CHATS_FOLDER
@@ -69,7 +67,6 @@
 ## Allow all files access @files_access
 ### Then restart the app T
 ## Storage Check >
-## Back <
 
 # Git
 ## Commit on every save x :: @GIT.COMMIT
@@ -81,7 +78,6 @@
 ## Push now b12 @git_push
 ## Pull @git_pull
 ## All commits >
-## Back <
 
 # Import and Export
 ## Importing a name you already have L x :: @IMPORT.CLASH -- c
@@ -90,7 +86,6 @@
 ### Always replace
 ## @PLUGIN_EXTRAS L
 ### @LABEL @run
-## Back <
 
 # Local API
 ## Address T
@@ -100,7 +95,6 @@
 ## Make a new token @token_new
 ### Apps using the old one need the new one T
 ## Folder for chats made through the API t :: @API.FOLDER
-## Back <
 
 # Advanced
 ## Reset to first launch >> Reset
@@ -112,13 +106,11 @@
 ## -
 ## Version T
 ### @APP.VERSION T
-## Back <
 
 # Help
 ## Show the ? button x :: @HELP.BUTTON
 ## Shortcuts @shortcuts
 ## Quick Start @quick_start
-## Back <
 
 # Reset
 ## Reset to first launch? T

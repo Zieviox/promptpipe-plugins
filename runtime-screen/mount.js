@@ -73,7 +73,7 @@ const style_get = (state) => {
   const own = live.bare ? [] : plugin_files_get(state, ".style").map((f) => f.text);
   return [STYLE, ...own, over]
     .join("\n\n")
-    .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 70}`)
+    .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 100}`)
     .replace(
       /^text-scale .*$/m,
       `text-scale ${Math.round(((Number(get("look.text")) || 14) / 14) * 100)}`,

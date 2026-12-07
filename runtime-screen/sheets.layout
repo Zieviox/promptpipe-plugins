@@ -18,7 +18,6 @@
 ### Choose on the site @model_on_site
 ### Read the page again @models_reload
 ## Saved for this provider and set on the page before each message. T_hint
-## Back <
 
 // The chat's provider: its model, its site page, this chat and the page (the profile is the
 // blocks' business: Quick edit and Settings › Profiles).
@@ -47,7 +46,6 @@
 #### @SUB T
 ## Import a profile… @profiles_import
 ## Export all profiles @profiles_export
-## Back <
 
 # Profile
 ## Editing · tap to change @S.PROFILES L :: @S.TITLE -- cd hd@S.HERE-
@@ -91,7 +89,6 @@
 ## Settings @block_settings -- hd@S.HAS_SETTINGS-
 ### The plugin's settings for this profile T
 ## Take it out of this profile b_danger @block_delete -- hd@S.OTHER_BLOCK-
-## Back <
 
 # Add a block
 ## System prompts
@@ -102,16 +99,13 @@
 #### Linked from the library T
 ## Plugins @S.PLUGINS L
 ### @NAME @block_add_plugin
-## Back <
 
 # Text
 ## @S.TITLE T_hint
 ## @S.TEXT T
-## Back <
 
 # What will be sent
 ## @S.TEXT T -- nm
-## Back <
 
 # Prompt Library
 ## System prompts you keep. A profile links one as a block: change it here and every profile that links it sends the new text. T_hint
@@ -123,7 +117,6 @@
 ### Import prompts… @prompts_import
 #### .md or .txt files, or a library file T
 ### Export the whole library @prompts_export
-## Back <
 
 # Prompt
 ## @S.TITLE T_hint
@@ -134,13 +127,11 @@
 ## @S.PIN_TEXT @prompt_pin -- hd@S.HERE-
 ## Copy the text @prompt_copy -- hd@S.HERE-
 ## Delete from the library b_danger @prompt_delete -- hd@S.HERE-
-## Back <
 
 // One page (Gtex 2026-11-30): copy the guide for an AI, paste its answer, install; or a link.
 # Make a plugin with AI
+## Copy the plugin guide and a request, paste them into an AI, then say what the plugin should do. Claude (claude.ai) writes these well, even on the free plan. T_hint
 ## Copy the guide for an AI b_prim @guide_copy
-### The plugin guide and a request: paste it into an AI, then say what the plugin should do T
-## Claude (claude.ai) writes these well, even on the free plan. T_hint
 ## Paste the AI's whole answer here t :: @S.ANSWER -- ml8 fl
 ## Install the answer b_prim @install_answer
 ## Read the guide -- ec
@@ -176,7 +167,6 @@
 ## Remove b_danger @plugin_remove -- hd@S.REMOVABLE-
 ## Built in T -- hd@S.BUILT_IN-
 ### Take it out of a profile instead. T_hint
-## Back <
 
 # Plugin settings
 ## @S.TITLE T_hint
@@ -187,7 +177,6 @@
 #### @NAME
 ### @LABEL t :: @TEXT -- hd@IS_TEXT-
 ### @NOTE T_hint -- hd@NOTE-
-## Back <
 
 # Credentials
 ## Kept encrypted on this phone. A write-only one is only ever sent to its hosts. T_hint
@@ -196,7 +185,6 @@
 #### @SUB T_hint
 #### Remove @credential_delete
 ## Add a credential b_prim @credential_add
-## Back <
 
 # Add a credential
 ## Name (e.g. git token) t :: @S.FORM.NAME
@@ -208,20 +196,17 @@
 ## Write-only x :: @S.WRITE_ONLY
 ### Plugins can use it, never read it T
 ## Save b_prim @credential_save
-## Back <
 
 # Storage Check
 ## @S.TESTS L
 ### @NAME T
 #### @SUB T_hint
-## Back <
 
 # All commits
 ## Reading the history… T_hint -- hd@S.LOADED
 ## @S.COMMITS L
 ### @NAME T
 #### @SUB T_hint
-## Back <
 
 # Logs
 ## Show @S.TYPES L :: @S.TYPE -- cd
@@ -237,13 +222,11 @@
 ### What the app's server wrote T
 ## The crash record @log_crash
 ### Written when the app crashes (Download/promptpipe-crash.txt) T
-## Back <
 
 # Log file
 ## @S.TITLE T_hint
 ## @S.TEXT T -- nm
 ## Copy @log_file_copy
-## Back <
 
 # Shortcuts
 ## Keys @S.KEYS L
@@ -252,7 +235,6 @@
 ### @NAME T
 ## Quick Start @quick_start
 ## Plugin Guide @guide_plugins
-## Back <
 
 # Quick Start
 ## @S.GUIDES L
@@ -260,12 +242,10 @@
 #### @SUB T
 ## Read the quick start @guide_quickstart
 ## Show every guide again @guides_reset
-## Back <
 
 # Guide
 ## @S.TITLE T_hint
 ## @S.TEXT T
-## Back <
 
 # On the site
 ## @S.ERROR T -- hd@S.ERROR-
@@ -273,7 +253,6 @@
 ## @S.CHATS L
 ### @NAME @site_chat_open
 ## Refresh @site_chats_reload
-## Back <
 
 # Message
 ## Copy your message @turn_message_copy
@@ -296,4 +275,3 @@
 ## What went out and what came back -- ec
 ### @S.SENT T -- nm
 ### @S.RECEIVED T -- nm
-## Back <

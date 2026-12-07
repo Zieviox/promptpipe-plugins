@@ -14,7 +14,7 @@
 ### @BEFORE @turn_before -- hd@BEFORE-
 ### You -- hd@ROLE-reply
 #### @TEXT T -- bu ec
-#### Copy @copy_mine | Edit @edit_mine
+#### Copy @copy_mine -- hd@ACTIONS- | Edit @edit_mine -- hd@ACTIONS-
 ### @SITE -- hd@ROLE-user
 #### @THINK_LABEL -- ec hd@THINKING-
 ##### @THINKING T
@@ -23,7 +23,7 @@
 #### @PROBLEM T -- hd@PROBLEM-
 #### Retry @retry -- hd@FAILED- | Edit @fail_edit -- hd@FAILED- | Dismiss @dismiss -- hd@FAILED-
 #### Send now @send_now -- hd@QUEUED- | Remove @dismiss -- hd@QUEUED-
-#### ⋯ -- ec hd@SAVED- | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint
+#### ⋯ -- ec hd@FOOTER- | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint -- hd@FOOTER-
 ##### Copy @copy | Quote @quote | Send again @send_again | Open the site @site_view | More @turn_more
 ##### @TAGS C -- hd@TAGS-
 ##### Add tag @tag_add

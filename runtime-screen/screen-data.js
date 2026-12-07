@@ -52,11 +52,11 @@ const turn_item_build = (state, turn, site) => {
     ROLE: "reply",
     ID: turn.id,
     SOURCE: "turn",
-    SITE: turn.model ? `${site} · ${turn.model}` : site,
+    SITE: "",
     TEXT: turn.reply || "",
     THINKING: turn.thinking || "",
     SAVED: true,
-    TIME: clock(turn.at),
+    TIME: [turn.model || site, clock(turn.at)].join(" · "),
     THINK_LABEL: thinking_label_build(turn.thinking, turn.thought_ms, false),
     VERSION_TEXT: many ? `${versions.index + 1}/${versions.list.length}` : "",
     TAGS: (turn.tags || []).map((t) => ({ NAME: `#${t}` })),
@@ -102,13 +102,26 @@ const turn_notes_get = (state, chat, turns, index) => {
     .reduce((n, h) => ({ before: n.before || h.before, after: n.after || h.after }), {});
 };
 
+// Look › Quick actions under replies: on the newest turn only, on every turn, or on none (they
+// stay in the reply's More). A turn with versions keeps its footer for the arrows.
+const actions_on = (state, i, count) => {
+  const mode = PP.setting_get(state, "look.quick_actions");
+  return mode === "every" || (mode !== "off" && i === count - 1);
+};
+
 const turn_items_build = (state, chat, turns, site) =>
   turns.flatMap((t, i) => {
     const [mine, reply] = turn_item_build(state, t, site);
     const notes = chat ? turn_notes_get(state, chat, turns, i) : {};
+    const actions = actions_on(state, i, turns.length);
     return [
-      { ...mine, BEFORE: (notes.before && notes.before.text) || "", INDEX: i },
-      { ...reply, AFTER: (notes.after && notes.after.text) || "", INDEX: i },
+      { ...mine, BEFORE: (notes.before && notes.before.text) || "", INDEX: i, ACTIONS: actions },
+      {
+        ...reply,
+        AFTER: (notes.after && notes.after.text) || "",
+        INDEX: i,
+        FOOTER: actions || !!reply.VERSION_TEXT,
+      },
     ];
   });
 
@@ -244,7 +257,9 @@ const data_get = (state) => {
   const log = state.log || { entries: [], seen_at: "" };
   return {
     TITLE: chat ? chat.name : "New chat",
-    SITE_PILL: [`${plugin ? plugin.manifest.name : "No provider"}${model ? ` · ${model}` : ""}`],
+    // The model alone (Gemini's "Gemini Flash ▾"), so the title keeps its room; the provider
+    // is named in the menu it opens.
+    SITE_PILL: [model || (plugin ? plugin.manifest.name : "No provider")],
     SITE_STATE: site_state_get(state, chat),
     UNREAD: Object.values(state.ui.unseen || {}).some(Boolean),
     LOG_ERROR: log.entries.some((e) => LOG_ERRORS.includes(e.type) && e.at > (log.seen_at || "")),

@@ -182,7 +182,7 @@ const site_menu = async (run) => {
   const { page } = run;
   await page.evaluate(() => PP.sheets_close());
   await page.evaluate(() => PP.chat_open("c1"));
-  await page.locator("#iske-host .topbar >> text=OpenAI-style API").first().click();
+  await page.locator("#iske-host .topbar >> text=test-model").first().click();
   await page.locator("#iske-host >> text=Provider settings…").first().waitFor();
   const text = await screen_text(page);
   for (const want of ["Qwen Chat", "Qwen3-Max", "DeepSeek", "test-model"])
@@ -258,6 +258,8 @@ const blocks_order = (page) =>
 const drag_blocks = async (run) => {
   const { page } = run;
   await page.evaluate(() => PP.sheet_open("profile", { id: "p1" }));
+  await page.locator("#iske-host .row.card .handle").first().waitFor({ timeout: 3000 });
+  await page.waitForTimeout(900); // the sheet done sliding in (a drag measures the rows)
   const start = (await blocks_order(page)).split(",");
   const want = (ids) => ids.join(",");
   await block_drag(page, 3, 0);
