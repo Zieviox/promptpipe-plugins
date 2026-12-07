@@ -1,0 +1,19 @@
+// Paper: warm paper, ink text, blue ink accent. An Iske style laid over the screen's
+// (runtime-screen/screen.style). Light only: each colour is the same in both modes.
+// Text pairs pass WCAG AA (4.5:1): on-surface 14.8:1, on-surface-variant 5.6:1,
+// primary on surface 5.9:1, on-primary on primary 6.5:1.
+%primary #3f51c9 #3f51c9
+%on-primary #ffffff #ffffff
+%secondary-container #d9d4ca #d9d4ca
+%on-secondary-container #1f2024 #1f2024
+%surface #f6f4ef #f6f4ef
+%surface-container-low #f6f4ef #f6f4ef
+%surface-container #ebe8e1 #ebe8e1
+%surface-container-high #e2ded5 #e2ded5
+%surface-container-highest #d9d4ca #d9d4ca
+%on-surface #1f2024 #1f2024
+%on-surface-variant #5f6168 #5f6168
+%outline #5f6168 #5f6168
+%outline-variant #d9d4ca #d9d4ca
+%error #b83636 #b83636
+%toggle-on #3f51c9 #3f51c9

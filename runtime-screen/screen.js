@@ -188,28 +188,12 @@ const failure_toast_open = (state, { chat, message, error }) => {
 
 // ---------- drawing ----------
 
-// The theme: light or dark (or the system's), the accent, a theme plugin, the scale and text size;
-// the system bars follow.
-// What the platform was last told (ui.told: the bars, the selection order, the page the site view
-// shows), so it's told only of changes.
+// What the platform was last told (ui.told: the selection order, the page the site view
+// shows), so it's told only of changes. The look itself is Iske's (mount.js), bars included.
 const told_set = (change) => PP.ui_set((ui) => ({ told: { ...ui.told, ...change } }), true);
 const told_get = () => PP.ui_get().told || {};
 
-const theme_set = (state) => {
-  const root = document.documentElement;
-  const mode = PP.setting_get(state, "look.mode");
-  const dark =
-    mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  root.dataset.mode = dark ? "dark" : "light";
-  root.dataset.accent = PP.setting_get(state, "look.accent");
-  root.dataset.theme = PP.setting_get(state, "look.theme") || "";
-  root.style.setProperty("--scale", PP.setting_get(state, "look.scale") / 100);
-  root.style.setProperty("--reply-size", `${PP.setting_get(state, "look.text")}px`);
-  const background = getComputedStyle(root).getPropertyValue("--bg").trim();
-  if (`${background}${dark}` !== told_get().bars) {
-    told_set({ bars: `${background}${dark}` });
-    PP.call_send("bars_set", { background, dark }).catch(PP.error_log("The system bars' colors"));
-  }
+const selection_send = (state) => {
   const ordered = PP.setting_get(state, "look.selection_ordered");
   if (ordered !== told_get().keyboard) {
     told_set({ keyboard: ordered });
@@ -284,7 +268,7 @@ const redraw = () => {
       root.textContent = "";
     }
     if (!state.config) return void (root.textContent = "Starting…");
-    theme_set(state);
+    selection_send(state);
     host_put(root);
     PP.screen_set(state);
     after_draw(state);

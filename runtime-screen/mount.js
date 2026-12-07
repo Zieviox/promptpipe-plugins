@@ -37,12 +37,20 @@ const ACCENTS = {
   rose: ["#f28bab", "#97415f"],
   violet: ["#b69cff", "#674eab"],
 };
+// A theme plugin is an Iske style (its theme.style) laid over screen.style, its own accent
+// included (a one-mode theme keeps one look, so a dark/light accent pair can't go on it).
+// Without a theme, an accent you picked goes over screen.style's.
 const style_get = (state) => {
   const get = (key) => PP.setting_get(state, key);
+  const theme = get("look.theme");
   const primary = ACCENTS[get("look.accent")];
-  return STYLE.replace(/^%primary .*$/m, (line) =>
-    primary ? `%primary ${primary.join(" ")}` : line,
-  )
+  const over = theme
+    ? PP.content_read(theme, "theme.style")
+    : primary
+      ? `%primary ${primary.join(" ")}`
+      : "";
+  return [STYLE, over]
+    .join("\n\n")
     .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 70}`)
     .replace(
       /^text-scale .*$/m,
@@ -60,6 +68,8 @@ const live = {
   guide: null,
   data: null,
   style: null,
+  app: null,
+  bars: null,
 };
 
 const fns_get = () => ({
@@ -205,6 +215,14 @@ const theme_dark_get = (state) => {
   );
 };
 
+// The system bars take the screen's surface colour (Iske's, so themes reach them too).
+const bars_send = (app, dark) => {
+  const background = app.roles.surface[dark ? 1 : 0];
+  if (`${background}${dark}` === live.bars) return;
+  live.bars = `${background}${dark}`;
+  PP.call_send("bars_set", { background, dark }).catch(PP.error_log("The system bars' colors"));
+};
+
 const screen_open = (host, state) => {
   const root = host.shadowRoot || host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${Iske.css}\n${FULL}</style><div class="phone full"></div>`;
@@ -213,6 +231,7 @@ const screen_open = (host, state) => {
   app.warnings.forEach((w) => PP.log_add("ui", `Screen: ${w}`));
   live.dark = theme_dark_get(state);
   live.data = data_get(state);
+  live.app = app;
   return Iske.mount(root.querySelector(".phone"), {
     preact,
     app,
@@ -253,12 +272,14 @@ const screen_set = (state) => {
   }
   if (style_get(state) !== live.style) {
     live.style = style_get(state);
-    live.ui.update({ app: Iske.createApp({ layout: LAYOUT, style: live.style }) });
+    live.app = Iske.createApp({ layout: LAYOUT, style: live.style });
+    live.ui.update({ app: live.app });
   }
   if (theme_dark_get(state) !== live.dark) {
     live.dark = theme_dark_get(state);
     live.ui.update({ env: { dark: live.dark, controlled: true } });
   }
+  bars_send(live.app, live.dark);
   live.ui.dispatch(nav_get(state));
   modes_set(state);
 };

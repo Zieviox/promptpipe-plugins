@@ -1,0 +1,18 @@
+// Ember: warm dark, amber accent. An Iske style laid over the screen's (runtime-screen/screen.style).
+// Dark only: each colour is the same in both modes. Text pairs pass WCAG AA (4.5:1):
+// on-surface 15:1, on-surface-variant 6.6:1, primary on surface 9.2:1, on-primary on primary 9.2:1.
+%primary #f0a35e #f0a35e
+%on-primary #120f0d #120f0d
+%secondary-container #463b34 #463b34
+%on-secondary-container #ece4dc #ece4dc
+%surface #120f0d #120f0d
+%surface-container-low #120f0d #120f0d
+%surface-container #1c1815 #1c1815
+%surface-container-high #251f1b #251f1b
+%surface-container-highest #2e2723 #2e2723
+%on-surface #ece4dc #ece4dc
+%on-surface-variant #a3968b #a3968b
+%outline #a3968b #a3968b
+%outline-variant #2e2723 #2e2723
+%error #ff8a7a #ff8a7a
+%toggle-on #f0a35e #f0a35e
