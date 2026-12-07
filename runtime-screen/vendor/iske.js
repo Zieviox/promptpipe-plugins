@@ -497,6 +497,12 @@
     const [, c, h] = lch(p);
     return [0, c / 8, h];
   }
+  var FROM_PRIMARY = [
+    ["on-primary", 100, 20, null],
+    ["inverse-primary", 80, 40, null],
+    ["secondary-container", 90, 30, 16],
+    ["on-secondary-container", 10, 90, 16]
+  ];
   function tintRoles(out) {
     [0, 1].forEach((mode) => {
       const seed = seedFor(out, mode);
@@ -506,6 +512,15 @@
       });
       tint(NEUTRAL, Math.min(seed[1], 6));
       tint(VARIANT, Math.min(seed[1] * 2, 12));
+    });
+    if (out.given.primary) primaryRoles(out);
+  }
+  function primaryRoles(out) {
+    FROM_PRIMARY.filter(([n]) => !out.given[n]).forEach(([n, light, dark, chroma]) => {
+      [0, 1].forEach((mode) => {
+        const [, c, h] = lch(out.roles.primary[mode]);
+        out.roles[n][mode] = hexOf(mode ? dark : light, chroma === null ? c : Math.min(c, chroma), h);
+      });
     });
   }
 
@@ -570,8 +585,8 @@
       else parseStyleLine(t2, i, out, warn2);
     });
     if (mcu) seedRoles(out, mcu);
-    else tintRoles(out);
     Object.keys(out.given).forEach((name) => fillModes(name, out, mcu));
+    if (!mcu) tintRoles(out);
     if (!out.given["toggle-on"]) out.roles["toggle-on"] = [...out.roles.primary];
     return out;
   }
@@ -882,11 +897,13 @@
     return typeof v2 === "string" && v2 ? { text: v2 } : null;
   }
   function subLines(n, cx) {
-    return n.children.map((c) => isPlainText(c) ? { t: "text", k: kOf(c, cx), text: labelOf(c, cx), format: "bold", sub: true } : render(c, cx)).filter(Boolean);
+    return n.children.map((c) => isPlainText(c) ? { t: "text", k: kOf(c, cx), text: labelOf(c, cx), format: "bold", sub: true, ...hasMod(c, "ae") ? { align: "end" } : {} } : render(c, cx)).filter(Boolean);
   }
   function liftInputs(row) {
+    const trail = row.subs.find((s) => s.t === "text" && s.align === "end");
+    if (trail) row.trail = trail.text;
     const us = row.subs.filter((s) => s.t === "u");
-    row.subs = row.subs.filter((s) => s.t !== "u");
+    row.subs = row.subs.filter((s) => s.t !== "u" && s !== trail);
     us.forEach((u) => {
       if (u.triggers.includes("hold")) row.on.hold = u.act;
       if (u.triggers.includes("rclick")) row.on.menu = u.act;
@@ -1068,6 +1085,11 @@
     return items.map((_, i) => i);
   }
   var itemLine = (n, item) => ({ ...newNode(n.line), title: String(item) });
+  function treeOf(node) {
+    if (node && node.t === "expand") return { ...node, tree: true };
+    if (node && node.t === "group" && !node.cap && node.kids.length === 1) return { ...node, kids: [treeOf(node.kids[0])] };
+    return node;
+  }
   function listRow(n, cx, it, L, pos) {
     const scope = n.titleRef ? { params: cx.scope.params, itemPath: it.itemPath } : cx.scope;
     const lines = !n.titleRef ? [it.node] : n.children.length ? n.children : [itemLine(n, it.item)];
@@ -1078,7 +1100,7 @@
       id: it.id,
       check: L.selecting ? { on: L.sel.includes(it.id), change: { t: "sel", k: L.k, id: it.id } } : null,
       move: L.movable ? { pos, buttons: L.selecting || L.arrows, handle: !L.selecting } : null,
-      kids: lines.map((c) => render2(c, cx2)).filter(Boolean)
+      kids: lines.map((c) => treeOf(render2(c, cx2))).filter(Boolean)
     };
   }
   function listBody(n, cx, k) {
@@ -1087,16 +1109,17 @@
     const selectable = hasMod(n, "k");
     const sel = (cx.state.sel[k] || []).filter((id) => items.some((it) => it.id === id));
     const pr = hasMod(n, "c") && n.refs.length ? ref(cx, n.refs[n.refs.length - 1]) : null;
+    const movable = hasMod(n, "m") && allHold(n, "m", cx.scope, ctxOf(cx));
     const L = {
       k,
       sel,
       selectable,
       selecting: selectable && !!cx.state.selMode[k],
-      movable: hasMod(n, "m"),
+      movable,
       pick: hasMod(n, "c") ? { k, ref: pr, dir: n.dir } : null
     };
-    L.arrows = L.movable && !selectable && !(modOf(n, "m") || {}).num;
-    const m = modOf(n, "m");
+    L.arrows = L.movable && !selectable && !n.mods.some((x) => x.id === "m" && (x.num || x.src));
+    const m = n.mods.find((x) => x.id === "m" && x.num);
     const group = m && m.num && path ? String(m.num) : null;
     cx.out.lists[k] = { path, order, n: order.length, group };
     return {
@@ -1817,7 +1840,7 @@
   }
   function rowEnd(node, D) {
     const m = node.mark;
-    const end = [m ? m.dot ? t("span", "dot", "") : t("span", "badge", m.text) : null];
+    const end = [node.trail ? t("span", "trail", node.trail) : null, m ? m.dot ? t("span", "dot", "") : t("span", "badge", m.text) : null];
     if (node.chev) end.push(glyph(D, "\u203A", "chev"));
     if (node.radio) end.push(t("span", "rad" + (node.radio.on ? " on" : ""), ""));
     if (node.toggle) end.push(toggle(node, D));
@@ -2266,19 +2289,21 @@
   }
   function expHead(node, D) {
     const lbl = node.iconOnly ? glyph(D, node.label, "lbl") : t("span", "lbl", node.label);
+    const chev = node.tree ? glyph(D, node.open ? "\u2304" : "\u203A", "chev") : glyph(D, node.open ? "\u2303" : "\u2304", "chev");
     return v(
       "div",
       "item exh",
       [
+        node.tree ? chev : null,
         rowIcon(node.icon, D),
         v("span", "main", [lbl]),
         v("span", "exhtools", node.tools.map((k) => draw(k, D)), { on: { click: (e) => e.stopPropagation() } }),
-        glyph(D, node.open ? "\u2303" : "\u2304", "chev")
+        node.tree ? null : chev
       ],
       { key: node.k + "|head", attrs: { role: "button", tabindex: 0, "aria-expanded": String(node.open) }, on: { click: send(D, node.toggle, node.k) } }
     );
   }
-  var drawExpand = (node, D) => v("div", "grp exp", [expHead(node, D), ...node.kids.map((k) => draw(k, D))]);
+  var drawExpand = (node, D) => v("div", node.tree ? "grp exp tree" : "grp exp", [expHead(node, D), ...node.kids.map((k) => draw(k, D))]);
   function drawSplit(node, D) {
     return v("div", "split", node.cells.map((c, i) => v(
       "div",
@@ -2657,10 +2682,10 @@ button.item{cursor:pointer}
    SurfaceContainerHighest container, ExtraSmallTop corners (4), a 1 on-surface-variant active
    indicator, 2 primary when focused, at least 56 high; the label inside, BodySmall 12/16 in
    on-surface-variant (primary when focused); the text BodyLarge 16/24. */
-.fld:has(>input[type=text],>input[type=date]),.fld.grow.fill{justify-content:center;gap:0;padding:calc(8px*var(--u)) calc(16px*var(--u)) 0;min-height:calc((56px - var(--dn,0px))*var(--u));box-sizing:border-box;background:var(--m-surface-container-highest);border-radius:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;box-shadow:inset 0 calc(-1px*var(--u)) 0 var(--m-on-surface-variant)}
-.fld:has(>input[type=text],>input[type=date]):focus-within,.fld.grow.fill:focus-within{box-shadow:inset 0 calc(-2px*var(--u)) 0 var(--m-primary)}
-.fld:has(>input[type=text],>input[type=date])>.lbl,.fld.grow.fill>.lbl{font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
-.fld:has(>input[type=text],>input[type=date]):focus-within>.lbl,.fld.grow.fill:focus-within>.lbl{color:var(--m-primary)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]),.fld.grow.fill{justify-content:center;gap:0;padding:calc(8px*var(--u)) calc(16px*var(--u)) 0;min-height:calc((56px - var(--dn,0px))*var(--u));box-sizing:border-box;background:var(--m-surface-container-highest);border-radius:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;box-shadow:inset 0 calc(-1px*var(--u)) 0 var(--m-on-surface-variant)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]):focus-within,.fld.grow.fill:focus-within{box-shadow:inset 0 calc(-2px*var(--u)) 0 var(--m-primary)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date])>.lbl,.fld.grow.fill>.lbl{font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]):focus-within>.lbl,.fld.grow.fill:focus-within>.lbl{color:var(--m-primary)}
 .fld input[type=text],.fld input[type=date]{padding:0 0 calc(8px*var(--u));min-height:calc(24px*var(--t));border:0;border-radius:0;background:transparent;color:var(--m-on-surface);font:inherit;font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));outline:none}
 .fld input[type=range]{width:100%;min-height:calc(32px*var(--u));accent-color:var(--m-primary)}
 /* Move arrows: M3 standard icon buttons, 48 touch target, on-surface-variant; dim (38%) at the ends. */
@@ -2839,7 +2864,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .stick-b.grp.fill{background:var(--m-surface-container-high);margin:calc(8px*var(--u)) calc(16px*var(--u)) 0 !important;bottom:calc(16px*var(--u));box-shadow:0 0 0 calc(16px*var(--u)) var(--m-surface)}
 .grp.fill .split>.splitcell:first-child{margin-right:auto}
 .grp.fill .fld input[type=text],.grp.fill .fld input[type=date]{background:transparent;border:0;outline:none}
-.grp.fill .fld:has(>input[type=text],>input[type=date]){background:transparent;box-shadow:none;padding:0;border-radius:0}
+.grp.fill .fld:not(.sbar):has(>input[type=text],>input[type=date]){background:transparent;box-shadow:none;padding:0;border-radius:0}
 .txt.tap{cursor:pointer}
 .topbar>.split{flex:1 1 auto;min-width:0}
 .topbar .splitcell:has(.chips){flex:0 1 auto;min-width:0}
@@ -2917,5 +2942,13 @@ span.txt:not(.mdt){white-space:pre-line}
    surface-container-high), label above, at least 56 high (M3 text field container height),
    2 primary outline when focused (M3 focus indicator). ml only sets how far it grows. */
 .fld.grow.fill textarea{padding:0 0 calc(8px*var(--u))}
+/* Trailing supporting text (a chat's time): M3 ListTokens TrailingSupportingTextFont LabelSmall
+   11/16, on-surface-variant, one line. */
+.item .trail{flex:none;white-space:nowrap;font-size:calc(11px*var(--t));line-height:calc(16px*var(--t));letter-spacing:calc(.5px*var(--t));color:var(--m-on-surface-variant);font-weight:500}
+/* A tree item (a folder in a list): a plain row, not a section header: on-surface, the arrow
+   first, its rows indented one arrow's width (24) under it. */
+.screen .exp.tree>.item.exh,.drawer .screen .exp.tree>.item.exh{color:var(--m-on-surface);margin-top:0;letter-spacing:normal}
+.exp.tree>.item.exh .chev{display:inline-flex !important;color:var(--m-on-surface-variant)}
+.exp.tree>:not(.item.exh){margin-left:calc(24px*var(--u))}
 ` };
 })();
