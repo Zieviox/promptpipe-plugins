@@ -209,7 +209,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,7 +219,7 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "7bf5f5a4886ea28718682c0172abd753b6d0b7096cddf7dc3ca0219bc1f35046",
+        "plugin.json": "cf63f320303d5876e2b084a2f7bf86491c57f0e716a41efb9eb82f8d66c4e0df",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
         "vendor/iske.js": "0f188321816702db1987779726fbd77687eb019878e90123974973462fe19800",
@@ -229,7 +229,7 @@
         "commands.js": "c8548652e004aca7fa43bc5da6c9ebb30e9f12e2ef7f664a5374dabab680a4df",
         "actions.js": "05a32cb1d1275851c05ca9eb426c1052b5f41403992ae13903ca84917a0d500b",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "01147bdd6dd7a826d37515eb605ab1264a41296c65e8c467e853c1c16b176dee",
+        "screen-data.js": "db54993b7a37e5fc699e3f38d3ad8f235197593a6624c0365020810a4c0595fc",
         "find.js": "5a005c68d0a02077b4eb5bf40d67b97e9f4ff55f415e1640cefaa6181f484f74",
         "app-data.js": "7e0be337cd8ae28e1e1a63f4f561e9f5c69a75bb529d3a0d320d7e4fc7f8a254",
         "sheet-data.js": "6ee41360865c9472a023ee401ba1bbef3f1bd2fa5e367698638f9c9a53db3152",
@@ -244,11 +244,11 @@
         "sheet-writes.js": "de7cc1f28901b69d0bce738d7ac9a8a5c94febd6b400513fdcb64c9d47634773",
         "playground-data.js": "c96cfcaaffbc0d8cae88d852347036b348aec04cb61c090b7aeacb2f46e7e606",
         "playground-writes.js": "5e33aa8bc15f3ad663bbcc9362e5f29c74f0a84429df5a60a1c52d2b677447ed",
-        "screen.layout": "94bd76522fef3aecac4a314af5877d20fcad27c7700d2e09a1dd379197565c56",
+        "screen.layout": "27daa8a559313947b24b957c50690d16fcca8ad9f5fd9a4066ca76e9773a0d25",
         "settings.layout": "8d7daa24d9310908371c53c51df6f4c3c0d160bb699c31dcd12479fb6bbe89a6",
         "sheets.layout": "deb92fead995d197745564b3f9e925c1c626fb0a9837764e43eae6e49d83e132",
         "screen.style": "7878b937172a2a33f982b342eae3b88f57707b453d18d96d3b56b2944a6bb6af",
-        "mount.js": "240c4277fbc768e45d07ac46094e7260b7496198a4dc1ec9ca64ce417a6ffc87",
+        "mount.js": "2709809b0d6c99e3913c5da5b3e0d8aa2d4ff1e598e105fbe2acfb62ced170fc",
         "screen.js": "f0242f1890010bba0a61dcf5be3cee75bc426533301cca4e4ee4c89a2887e3e1"
       }
     },

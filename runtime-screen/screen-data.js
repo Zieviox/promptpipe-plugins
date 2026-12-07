@@ -26,6 +26,12 @@ const clock = (iso) =>
     ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
     : "";
 
+// A list's time (Telegram, Gmail): the clock today, else the day and month.
+const day_time = (iso) =>
+  !iso || new Date(iso).toDateString() === new Date().toDateString()
+    ? clock(iso)
+    : new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
+
 const plugin_get = (state, chat) =>
   state.plugins.find((p) => p.id === PP.provider_get(state, chat)) || null;
 
@@ -156,8 +162,11 @@ const chat_item_build = (state, chat) => ({
   SUB: chat_status_format(state, chat),
   STATUS: chat_status_format(state, chat).startsWith("#") ? "" : chat_status_format(state, chat),
   TAGS_TEXT: (chat.tags || []).map((t) => `#${t}`).join(" "),
-  CURRENT: chat.id === state.ui.chat,
-  PICKED: state.ui.selection.ids.includes(chat.id),
+  WHEN: day_time(chat.updated),
+  // Marked (M3 active indicator): the open chat, or while picking, the picked ones.
+  MARK: state.ui.selection.on
+    ? state.ui.selection.ids.includes(chat.id)
+    : chat.id === state.ui.chat,
 });
 
 // A folder's chats in its own order (the Folder record's, set by dragging), then the rest newest
@@ -187,12 +196,14 @@ const folder_item_build = (state, path) => {
         .map((f) => prefix + f.slice(prefix.length).split("/")[0]),
     ),
   ];
-  const pinned = pinned_get(state);
+  const chats = chats_in(state, path, pinned_get(state));
+  const folders = kids.sort().map((f) => folder_item_build(state, f));
   return {
     PATH: path,
     NAME: path.split("/").pop(),
-    CHATS: chats_in(state, path, pinned),
-    FOLDERS: kids.sort().map((f) => folder_item_build(state, f)),
+    CHATS: chats,
+    FOLDERS: folders,
+    COUNT: folders.reduce((n, f) => n + f.COUNT, chats.length),
   };
 };
 

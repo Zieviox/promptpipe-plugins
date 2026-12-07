@@ -98,7 +98,7 @@
 ## Open in PromptPipe b_prim @site_chat_here -- hd@SV.LINKED
 ## The site page shows here. T_hint
 
-# Chats -- ds | ✓ @select | ? @help | ✕ <
+# Chats -- ds | ✓ @select | ? @help
 
 ## New chat b_prim @chat_new | Folder b @folder_new
 
@@ -110,34 +110,34 @@
 ### @SEL_TEXT T | Pin @pin_picked | Move >> Move to | Delete b_danger @delete_picked
 
 ## Found @FOUND L -- hd@UI.QUERY-
-### @NAME @chat_open -- n@STATUS ht@CURRENT ht@PICKED
+### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 
 ## Pinned @PINNED L -- e m1 hd@UI.QUERY
-### @NAME @chat_open -- n@STATUS ht@CURRENT ht@PICKED
+### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 #### Unpin U hold @unpin
 #### 📌 U hover @unpin
 
 ## Folders @FOLDERS L -- e m2 hd@UI.QUERY hd@FOLDERS-
-### Folder @NAME @CHATS @FOLDERS
+### Folder @NAME @CHATS @FOLDERS @COUNT
 
 ## Chats @LOOSE L -- e m1 hd@UI.QUERY
-### @NAME @chat_open -- n@STATUS ht@CURRENT ht@PICKED
+### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 
 ## Chats on the site… >> On the site
 
 ## Settings > -- i@./settings ab
 
-# Folder $name $chats $folders
+# Folder $name $chats $folders $count
 // A folder uses itself for its subfolders; it stops where FOLDERS is empty.
-## $name -- e i@./folder | ✎ @folder_edit
+## $name -- e i@./folder | $count T_hint | ⋮ @folder_edit
 ### $chats L -- m1
-#### @NAME @chat_open -- n@STATUS ht@CURRENT ht@PICKED
+#### @NAME @chat_open -- n@STATUS ht@MARK
 ##### @TAGS_TEXT T
 ### $folders L -- m2
-#### Folder @NAME @CHATS @FOLDERS
+#### Folder @NAME @CHATS @FOLDERS @COUNT
 
 
 # Folder menu
