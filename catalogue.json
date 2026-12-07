@@ -35,7 +35,7 @@
     {
       "id": "ember",
       "name": "Ember",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "description": "Warm dark with an amber accent.",
       "tags": [
         "theme"
@@ -44,8 +44,8 @@
       "path": "ember",
       "built_in": true,
       "hashes": {
-        "plugin.json": "dba84843c178e0298763a07c7336e4283687aa89792e08bd9eab17aecc47df85",
-        "theme.css": "84b714c5bc7fbb8442f201310e9f7b00625aba49158ebbe598a1f662f552edc9"
+        "plugin.json": "7cfcd3496ac90baa737ff4517d5d8b1f1210b41d9ceb85b373c483fe8c6f400b",
+        "theme.style": "3642a22d6e95e0949ed3112f4ab5f8e65fae494c3c3c48cbcab77a14a7bdacca"
       }
     },
     {
@@ -99,7 +99,7 @@
     {
       "id": "paper",
       "name": "Paper",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "description": "Warm paper, ink text, a blue ink accent.",
       "tags": [
         "theme"
@@ -108,8 +108,8 @@
       "path": "paper",
       "built_in": true,
       "hashes": {
-        "plugin.json": "c025428d1f936a2f501fe717c4b0ac2dc88abc4dce89b5002d24f75612ce0c1c",
-        "theme.css": "272307b32239b32168bbea17dca4fd14f9303937ce3cdd87edaaa9e963e9ae04"
+        "plugin.json": "3e8ae2006edc0bdbf8f2df6340c077b6cfdba34ed70bd28b21253afb1e7e3872",
+        "theme.style": "5faeb41a5a01a1321e1947491f0e7aba11cecbcf04d320420cfbb33480ff52c2"
       }
     },
     {
@@ -209,7 +209,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.3.19",
+      "version": "1.3.20",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,11 +219,11 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "5ad2cdb5a93a130dd9ae1d23898ef1126cab08c3e55a978a92147139dd34505c",
+        "plugin.json": "9cf06a71acf7195fa43c2ba8b67fd010798efa3e13ade4dce67babc04d596008",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
         "vendor/iske.js": "715afd668879fb647282dc65e68abdffde256cfc58100e0a222dd13108a99441",
-        "screen.css": "5592390dda9ef259137ed1dd450640f76b22a6a85f8044afc32e02f12a851aca",
+        "screen.css": "c598fba27b830446bb228d89813200ca3ef3a8d646b0359dd0e0e68c4085c455",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
         "commands.js": "c8548652e004aca7fa43bc5da6c9ebb30e9f12e2ef7f664a5374dabab680a4df",
@@ -248,8 +248,8 @@
         "settings.layout": "079c0ad6c544f5ef05aa76aae56347662f5c3bd2a664d4c18f33933ff65e5d5f",
         "sheets.layout": "fbdd2d66792504a4bb52ea3f81527e27b6c060eed41c46c693b3b1f9db00af4f",
         "screen.style": "3a1560c664bd18e06a4fbbed705a0c07f9799a7273a41c6b240ba22a7a1e8519",
-        "mount.js": "2a8446d159fe9a83e60e99d926a9d24ed54e910e1d6c0182a56e0e93baf53b1b",
-        "screen.js": "10c6ea56d5c6dad7acb8ad83554755f9f55cf7d58fc4db834f0c7de2ac6f89d4"
+        "mount.js": "53780837cfe200e43d98f6686d60c3f2faa8bf4252feff5172e12b369316bde2",
+        "screen.js": "156d34ec1d1e8c149b4f7b1027f252cbfb46210eb73a31135a7c9caa018f1ad5"
       }
     },
     {
