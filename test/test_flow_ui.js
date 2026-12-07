@@ -21,6 +21,7 @@ const names_get = (page) =>
 
 // A chat dragged by its handle and dropped on another (a little below its middle: after it).
 const drag = async (page, from, to, below = 0) => {
+  await to.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const a = await from.locator(".handle").boundingBox();
   const b = await to.boundingBox();
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -38,13 +39,21 @@ const drawer_open = async (page) => {
   await page.waitForTimeout(900);
 };
 
+// Select mode on: the chats' handles only show in it (m@UI.SELECTING).
+const select_on = async (page) => {
+  await page.evaluate(() => PP.ui_set(() => ({ selection: { on: true, ids: [] } })));
+  await page.locator("#iske-host .handle").first().waitFor({ timeout: 3000 });
+  await page.waitForTimeout(300);
+};
+
 // A folder's own row (its header), to drop a chat on.
 const folder_get = (page, name) => page.locator("#iske-host .exh", { hasText: name }).first();
 
-// Regressions 3 and 4: a loose chat onto a folder's row goes into it, and back out to the top.
+// Regressions 3 and 4 (in select mode): a loose chat onto a folder's row goes into it, and back out to the top.
 const drag_folders = async (run) => {
   const { page } = run;
   await drawer_open(page);
+  await select_on(page);
   await drag(page, row_get(page, "Plain test"), folder_get(page, "Drafts"));
   assert.match(await file_get(page, "c5"), /^Drafts\//, "dropped on the folder: inside it");
   await drag(page, row_get(page, "Plain test"), row_get(page, "Feedback on chapter 3"), 10);
@@ -56,6 +65,7 @@ const drag_folders = async (run) => {
 const drag_order = async (run) => {
   const { page } = run;
   await drawer_open(page);
+  await select_on(page);
   const first = (await names_get(page)).filter((n) => /Plain test|Feedback/.test(n));
   await drag(page, row_get(page, first[0]), row_get(page, first[1]), 10);
   const moved = (await names_get(page)).filter((n) => /Plain test|Feedback/.test(n));

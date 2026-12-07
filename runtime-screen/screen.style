@@ -28,10 +28,8 @@ to y 0 fade 1
 time medium2
 ease emphasized-decelerate
 
-// Three seeds, from the PP wireframe (dark). %primary gives dark then light: M3 tone 80 / tone 40, same hue (no colour library on the phone to build it);
-// %on-primary is tone 20 / tone 100 of that hue (HCT, Material color utilities).
+// Three seeds, from the PP wireframe (dark). %primary gives dark then light: M3 tone 80 / tone 40, same hue (no colour library on the phone to build it).
 %primary #f0a068 #8d4e1e
-%on-primary #502400 #ffffff
 %neutral #17181d
 %neutral-variant #8f8b85
 // Only %primary is needed. Also possible: %secondary, %tertiary, %error

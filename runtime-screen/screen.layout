@@ -112,19 +112,22 @@
 ## Found @FOUND L -- hd@UI.QUERY-
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
+#### @WHEN T_hint -- ae
 
-## Pinned @PINNED L -- e m1 hd@UI.QUERY
+## Pinned @PINNED L -- e m1 m@UI.SELECTING hd@UI.QUERY
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
+#### @WHEN T_hint -- ae
 #### Unpin U hold @unpin
 #### 📌 U hover @unpin
 
-## Folders @FOLDERS L -- e m2 hd@UI.QUERY hd@FOLDERS-
+## Folders @FOLDERS L -- e m2 m@UI.SELECTING hd@UI.QUERY hd@FOLDERS-
 ### Folder @NAME @CHATS @FOLDERS @COUNT
 
-## Chats @LOOSE L -- e m1 hd@UI.QUERY
+## Chats @LOOSE L -- e m1 m@UI.SELECTING hd@UI.QUERY
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
+#### @WHEN T_hint -- ae
 
 ## Chats on the site… >> On the site
 
@@ -133,10 +136,11 @@
 # Folder $name $chats $folders $count
 // A folder uses itself for its subfolders; it stops where FOLDERS is empty.
 ## $name -- e i@./folder | $count T_hint | ⋮ @folder_edit
-### $chats L -- m1
+### $chats L -- m1 m@UI.SELECTING
 #### @NAME @chat_open -- n@STATUS ht@MARK
 ##### @TAGS_TEXT T
-### $folders L -- m2
+##### @WHEN T_hint -- ae
+### $folders L -- m2 m@UI.SELECTING
 #### Folder @NAME @CHATS @FOLDERS @COUNT
 
 
