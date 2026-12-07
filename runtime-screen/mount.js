@@ -52,11 +52,12 @@ const STYLE = PP.content_read("runtime-screen", "screen.style");
 // same hue and chroma (HCT, Material color utilities); every light one is >= 6.4:1
 // against white on-primary (WCAG AA 4.5:1). Iske has no colour library here, so
 // the light tone is given, not built.
+// On-primary (text and the switch knob on it) is tone 20 in dark and tone 100 in light.
 const ACCENTS = {
-  blue: ["#8fa8ff", "#405aab"],
-  green: ["#7fd1a3", "#106c46"],
-  rose: ["#f28bab", "#97415f"],
-  violet: ["#b69cff", "#674eab"],
+  blue: ["%primary #8fa8ff #405aab", "%on-primary #03297a #ffffff"],
+  green: ["%primary #7fd1a3 #106c46", "%on-primary #003822 #ffffff"],
+  rose: ["%primary #f28bab #97415f", "%on-primary #5e1131 #ffffff"],
+  violet: ["%primary #b69cff #674eab", "%on-primary #381b79 #ffffff"],
 };
 // A theme plugin is an Iske style (its theme.style) laid over screen.style, its own accent
 // included (a one-mode theme keeps one look, so a dark/light accent pair can't go on it).
@@ -65,11 +66,7 @@ const style_get = (state) => {
   const get = (key) => PP.setting_get(state, key);
   const theme = get("look.theme");
   const primary = ACCENTS[get("look.accent")];
-  const over = theme
-    ? PP.content_read(theme, "theme.style")
-    : primary
-      ? `%primary ${primary.join(" ")}`
-      : "";
+  const over = theme ? PP.content_read(theme, "theme.style") : primary ? primary.join("\n") : "";
   const own = live.bare ? [] : plugin_files_get(state, ".style").map((f) => f.text);
   return [STYLE, ...own, over]
     .join("\n\n")

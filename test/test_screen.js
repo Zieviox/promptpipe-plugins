@@ -44,7 +44,7 @@ const SHEETS = [
   ["settings", {}, "Settings"],
   ["section", { name: "Look" }, "Look"],
   ["section", { name: "Advanced" }, "Advanced"],
-  ["chat", {}, "Chat sheet"],
+  ["chat", {}, "Copy the whole chat"],
   ["move", {}, "Move to folder"],
   ["provider", {}, "Provider settings"],
   ["quick", {}, "Quick edit"],

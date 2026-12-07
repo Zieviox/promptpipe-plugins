@@ -36,7 +36,7 @@
 ### ⊕ @quick_edit "Quick Edit: the profile's blocks for this chat, and files to add" | ⤢ @bigger "Bigger or smaller message box" | ▷ @send -- hd@STOP "Send" | ■ @stop -- hd@STOP- "Stop the reply"
 ### Send U ctrl+enter @send
 
-# Chat sheet -- d
+# Chat sheet -- d hd
 // Wireframe "Chat" sheet: the name row opens Rename, then tags, Actions,
 // Versions and branches, History.
 ## @TITLE >> Rename
