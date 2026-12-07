@@ -50,7 +50,6 @@
 #### @CHAT.FOLDER_TEXT T
 ### Remove repeated messages @chat_repeats_remove
 #### Copies of the same message and reply, keeping the first T
-### Sub-chats @sub_chats
 ## @CHAT.COMMANDS L -- hd@CHAT.COMMANDS-
 ### @NAME @command_run
 ## Versions and branches

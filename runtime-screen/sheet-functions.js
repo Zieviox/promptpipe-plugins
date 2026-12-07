@@ -233,7 +233,6 @@ const PG_FNS = {
   run: extra_run,
   copy_chat: cmd("chat_copy"),
   share: cmd("chat_share"),
-  sub_chats: sheet_go("sub_chats", {}),
   versions_help: () =>
     PP.toast("Tap ‹ or › under a reply to go between its versions and branches."),
   rename_save,

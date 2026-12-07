@@ -1,6 +1,7 @@
 "use strict";
 /* global Iske, preact */
-// Mounts the screen: Iske draws screen.layout and sheets.layout in a shadow root on #iske-host
+// Mounts the screen: Iske draws screen.layout and sheets.layout (and the plugins' own .layout
+// files: PLUGINS.md "Your own screens") in a shadow root on #iske-host
 // (so no page CSS reaches it), from the State's data (screen-data.js, app-data.js, sheets.js).
 // Iske runs controlled: the State says where you are (the drawer, the site menu, the top sheet,
 // the dialog, the toast, help mode, a guide), and Iske's ‹, ✕ and > come back as the app's own
@@ -8,23 +9,43 @@
 // Iske's text boxes and toggles write goes back through the app.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
-const LAYOUT = ["screen.layout", "settings.layout", "sheets.layout"]
+const BUILT_IN = ["screen.layout", "settings.layout", "sheets.layout"]
   .map((f) => PP.content_read("runtime-screen", f))
   .join("\n\n");
 
+// Each loaded plugin's own files with one ending (.layout, or .style but not a theme's theme.style),
+// as { plugin, text }. Safe mode loads only the built-in plugins, so only theirs come in then.
+const plugin_files_get = (state, ext) =>
+  state.plugins
+    .filter((p) => p.status === "loaded" && p.id !== "runtime-screen")
+    .flatMap((p) =>
+      (p.manifest.files || [])
+        .filter((f) => f.endsWith(ext) && f !== "theme.style")
+        .map((f) => ({ plugin: p.id, text: PP.content_read(p.id, f) })),
+    );
+
+// The layout: the built-in groups, then the plugins' (a same-name group replaces the built-in
+// one, or with "-- ad" adds its lines; the last plugin loaded wins). Without plugins after a
+// plugin's layout broke the screen in safe mode.
+const screen_text_get = (state) =>
+  live.bare
+    ? BUILT_IN
+    : [BUILT_IN, ...plugin_files_get(state, ".layout").map((f) => f.text)].join("\n\n");
+
 // The groups that are pop-ups (a drawer "-- d…", or opened with >>); the rest are screens.
-const FLOATS = new Set([
-  ...[...LAYOUT.matchAll(/^# ([^|\n$]+?)\s*(?:\$\S+\s*)*-- (?:[^|\n]*\s)?d(?:fs|fu)?\b/gm)].map(
-    (m) => m[1],
-  ),
-  ...[...LAYOUT.matchAll(/>> ([A-Z][^|"\n]*?)\s*(?=$|[|"]|--)/gm)].map((m) => m[1]),
-  "Find",
-  "Chat sheet",
-  "Folder menu",
-  "Full text",
-  "Dialog",
-  "Changed outside the app",
-]);
+const popup_list = (layout) =>
+  new Set([
+    ...[...layout.matchAll(/^# ([^|\n$]+?)\s*(?:\$\S+\s*)*-- (?:[^|\n]*\s)?d(?:fs|fu)?\b/gm)].map(
+      (m) => m[1],
+    ),
+    ...[...layout.matchAll(/>> ([A-Z][^|"\n]*?)\s*(?=$|[|"]|--)/gm)].map((m) => m[1]),
+    "Find",
+    "Chat sheet",
+    "Folder menu",
+    "Full text",
+    "Dialog",
+    "Changed outside the app",
+  ]);
 const STYLE = PP.content_read("runtime-screen", "screen.style");
 // Look's accent (the style's primary colour), UI scale and text size (14 is 100%).
 // Each accent is [dark, light]: M3 primary is tone 80 in dark and tone 40 in light,
@@ -49,7 +70,8 @@ const style_get = (state) => {
     : primary
       ? `%primary ${primary.join(" ")}`
       : "";
-  return [STYLE, over]
+  const own = live.bare ? [] : plugin_files_get(state, ".style").map((f) => f.text);
+  return [STYLE, ...own, over]
     .join("\n\n")
     .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 70}`)
     .replace(
@@ -70,6 +92,8 @@ const live = {
   style: null,
   app: null,
   bars: null,
+  floats: new Set(),
+  bare: false,
 };
 
 const fns_get = () => ({
@@ -80,13 +104,27 @@ const fns_get = () => ({
   ...PP.SHEET_FNS_A,
   ...PP.SHEET_FNS_B,
   ...PP.SHEET_FNS_C,
+  ...Object.assign({}, ...(PP.plugin_screens || []).map((p) => p.functions || {})),
 });
+
+// A plugin's screen data; one that throws is named, so the screen can blame it.
+const plugin_data_get = (state, p) => {
+  try {
+    return p.data ? p.data(state) : {};
+  } catch (error) {
+    throw Object.assign(error, { plugin: p.plugin });
+  }
+};
 
 const data_get = (state) => ({
   ...PP.playground_data_get(state),
   ...PP.chat_screen_data_get(state),
   ...PP.app_data_get(state),
   S: PP.sheet_data_get(state),
+  ...(live.bare ? [] : PP.plugin_screens || []).reduce(
+    (all, p) => ({ ...all, ...plugin_data_get(state, p) }),
+    {},
+  ),
 });
 
 // Where you are, as Iske's screen, the screens under it, the pop-ups over it, banners, toast:
@@ -95,7 +133,7 @@ const data_get = (state) => ({
 const nav_get = (state) => {
   const ui = state.ui;
   const groups = ui.sheets.map(PP.group_of);
-  const screens = groups.filter((g) => !FLOATS.has(g));
+  const screens = groups.filter((g) => !live.floats.has(g));
   const last = groups.lastIndexOf(screens[screens.length - 1]);
   const base = ui.site_view.open ? "Site view" : "Chat";
   const pops = [
@@ -223,11 +261,17 @@ const bars_send = (app, dark) => {
   PP.call_send("bars_set", { background, dark }).catch(PP.error_log("The system bars' colors"));
 };
 
+const app_build = (state) => {
+  const layout = screen_text_get(state);
+  live.floats = popup_list(layout);
+  return Iske.createApp({ layout, style: live.style });
+};
+
 const screen_open = (host, state) => {
   const root = host.shadowRoot || host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${Iske.css}\n${FULL}</style><div class="phone full"></div>`;
   live.style = style_get(state);
-  const app = Iske.createApp({ layout: LAYOUT, style: live.style });
+  const app = app_build(state);
   app.warnings.forEach((w) => PP.log_add("ui", `Screen: ${w}`));
   live.dark = theme_dark_get(state);
   live.data = data_get(state);
@@ -260,7 +304,7 @@ const modes_set = (state) => {
 };
 
 // After each change: the screen gets the State's data and where you are (mounted the first time).
-const screen_set = (state) => {
+const screen_render = (state) => {
   const host = document.getElementById("iske-host");
   if (!host) return;
   if (live.host !== host) {
@@ -272,7 +316,7 @@ const screen_set = (state) => {
   }
   if (style_get(state) !== live.style) {
     live.style = style_get(state);
-    live.app = Iske.createApp({ layout: LAYOUT, style: live.style });
+    live.app = app_build(state);
     live.ui.update({ app: live.app });
   }
   if (theme_dark_get(state) !== live.dark) {
@@ -282,6 +326,46 @@ const screen_set = (state) => {
   bars_send(live.app, live.dark);
   live.ui.dispatch(nav_get(state));
   modes_set(state);
+};
+
+// The plugin whose screen part breaks the screen: the one whose data threw, else the first whose
+// layout, on top of the built-in one, fails to build or to draw.
+const plugin_find = (state, error) => {
+  if (error.plugin) return error.plugin;
+  const data = live.data || {};
+  const breaks = (text) => {
+    try {
+      const app = Iske.createApp({ layout: `${BUILT_IN}\n\n${text}`, style: live.style || "" });
+      Iske.view(app, { state: Iske.initState(app), data });
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  const bad = plugin_files_get(state, ".layout").find((f) => breaks(f.text));
+  return bad ? bad.plugin : null;
+};
+
+// A plugin's layout or screen data broke the screen: the app restarts in safe mode naming it
+// (the only safeguard, Gtex 2026-12-07). Already in safe mode (a built-in plugin's), the screen
+// goes on without the plugins' layouts and the log says why.
+const screen_error_resolve = (state, error) => {
+  const plugin = live.bare ? null : plugin_find(state, error);
+  if (!plugin) throw error;
+  const why = `${plugin}: ${error.message}`;
+  if (!state.app.safe_mode) return location.replace(`/?safe=1&failed=${encodeURIComponent(why)}`);
+  PP.log_add("ui", `Screen: left out the plugins' screens (${plugin}'s broke it)`, error.message);
+  live.bare = true;
+  live.host = null;
+  screen_render(state);
+};
+
+const screen_set = (state) => {
+  try {
+    screen_render(state);
+  } catch (error) {
+    screen_error_resolve(state, error);
+  }
 };
 
 PP.plugin_set({ functions: { screen_set } });

@@ -175,15 +175,6 @@ const TURN_FNS = {
   turn_live_copy: (s) => turn_of(s) && copy(PP.live_build(turn_of(s))),
 };
 
-// Another plugin's sheet: the row tapped, found again by its place, runs.
-const plugin_row = (s, item) => {
-  const sheet = PP.sheet_top_get(s);
-  const make = sheet && (PP.plugin_sheets || {})[sheet.name];
-  const rows = make ? ((make(s, sheet.data || {}) || {}).rows || []).filter(Boolean) : [];
-  const row = item && rows[item.INDEX] && PP.item_render(rows[item.INDEX]);
-  if (row && typeof row.run === "function") return row.run();
-};
-
 // A saved reply against the site's version (cut short, or doubted), said in a toast.
 const turn_check_run = async (id) => {
   PP.toast("Checking the site…");
@@ -197,6 +188,6 @@ const turn_check_run = async (id) => {
 PP.plugin_set({
   functions: {
     turn_check_run,
-    SHEET_FNS_C: { ...PLUGIN_FNS, ...INSTALL_FNS, ...LOG_FNS, ...TURN_FNS, plugin_row },
+    SHEET_FNS_C: { ...PLUGIN_FNS, ...INSTALL_FNS, ...LOG_FNS, ...TURN_FNS },
   },
 });

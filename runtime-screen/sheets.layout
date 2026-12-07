@@ -297,12 +297,3 @@
 ### @S.SENT T -- nm
 ### @S.RECEIVED T -- nm
 ## Back <
-
-# Plugin sheet
-## @S.TITLE T_hint
-## @S.ITEMS L
-### @NAME @plugin_row -- hd@TAP-
-#### @SUB T
-### @NAME T -- hd@TAP
-#### @SUB T_hint
-## Back <

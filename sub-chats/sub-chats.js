@@ -7,6 +7,7 @@
 // branches are the plugin's chat data.
 
 const ID = "sub-chats";
+const SHEET = "Sub-chats"; // its group in sub-chats.layout
 const same = (a, b) => PP.url_same(a, b);
 const site_name = (url) => PP.site_name_get(url);
 
@@ -77,7 +78,7 @@ const turn_render = (turn, { chat, turns, index }) => {
       segments.length > 1 && starts
         ? {
             text: `Sub-chat ${starts.number} · ${site_name(starts.url)}`,
-            run: () => PP.sheet_open("sub_chats"),
+            run: () => PP.sheet_open(SHEET),
           }
         : null,
     after:
@@ -87,50 +88,65 @@ const turn_render = (turn, { chat, turns, index }) => {
   };
 };
 
-const segment_row = (s, last, pick, provider_of) => ({
-  label: `Sub-chat ${s.number} · ${site_name(s.url)} · ${s.count} message${s.count === 1 ? "" : "s"}`,
-  sub: last ? "Now" : "Tap to continue there",
-  run: last ? null : () => pick({ mode: "go", url: s.url, provider: provider_of(s.url) }),
+// The Sub-chats sheet (sub-chats.layout): a new sub-chat on each web provider, then this chat's.
+const provider_list = (state) =>
+  state.plugins.filter((p) => (p.manifest.tags || []).includes("web"));
+const provider_find = (state, url) =>
+  (provider_list(state).find((p) => site_name(p.manifest.provider.url) === site_name(url)) || {})
+    .id;
+const item_build = (state, s, now) => ({
+  NAME: `Sub-chat ${s.number} · ${site_name(s.url)} · ${s.count} message${s.count === 1 ? "" : "s"}`,
+  NOW: now,
+  URL: s.url,
+  PROVIDER: provider_find(state, s.url),
 });
 
-// The sheet as rows ({ label, sub, run }): a new sub-chat on each site, then this chat's ones.
-const sub_chats_sheet = (state, { cut }) => {
+// The sheet's data (the plugin's screen.data), only while it is the top sheet.
+const screen_data_get = (state) => {
+  const top = PP.sheet_top_get(state);
+  if (!top || top.name !== SHEET) return {};
   const chat = PP.chat_get(state);
-  if (!chat) return { title: "Sub-chats", rows: [{ label: "Open a chat first" }] };
-  const segments = segments_get(turns_get(state, chat.id));
-  const providers = state.plugins.filter((p) => (p.manifest.tags || []).includes("web"));
-  const pick = (want) => {
-    want_set(chat.id, want);
-    PP.sheet_close();
-  };
-  const provider_of = (url) =>
-    (providers.find((p) => site_name(p.manifest.provider.url) === site_name(url)) || {}).id;
+  const cut = (top.data || {}).cut;
+  const segments = chat ? segments_get(turns_get(state, chat.id)) : [];
   return {
-    title: "Sub-chats",
-    rows: [
-      ...providers.map((p) => ({
-        label: `New sub-chat on ${p.manifest.name}`,
-        sub: cut ? `After message ${cut}` : "",
-        run: () => pick({ mode: "new", provider: p.id, cut }),
+    SUB_CHATS: {
+      HAS_CHAT: !!chat,
+      NEW: provider_list(state).map((p) => ({
+        NAME: `New sub-chat on ${p.manifest.name}`,
+        SUB: cut ? `After message ${cut}` : "",
+        PROVIDER: p.id,
       })),
-      { label: "In this chat" },
-      ...segments.map((s, i) => segment_row(s, i === segments.length - 1, pick, provider_of)),
-    ],
+      SEGMENTS: segments.map((s, i) => item_build(state, s, i === segments.length - 1)),
+    },
   };
 };
+
+// A row tapped: where the next message goes is kept, and the sheet closes.
+const pick = (state, want) => {
+  const chat = PP.chat_get(state);
+  if (!chat) return;
+  want_set(chat.id, want);
+  PP.sheet_close();
+};
+const route_create = (state, item) => {
+  const top = PP.sheet_top_get(state);
+  if (item) pick(state, { mode: "new", provider: item.PROVIDER, cut: (top.data || {}).cut });
+};
+const route_back_set = (state, item) =>
+  item && pick(state, { mode: "go", url: item.URL, provider: item.PROVIDER });
 
 PP.plugin_set({
   functions: { sub_chat_turns_get },
   hooks: { chat_route, turn_render },
-  sheets: { sub_chats: sub_chats_sheet },
+  screen: { data: screen_data_get, functions: { route_create, route_back_set } },
   commands: [
-    { id: "sub_chats", label: "Sub-chats", place: "Chat", run: () => PP.sheet_open("sub_chats") },
+    { id: "sub_chats", label: "Sub-chats", place: "Chat", run: () => PP.sheet_open(SHEET) },
     {
       id: "sub_chat_here",
       label: "New sub-chat here",
       place: "Reply",
       run: (state, { turn }) =>
-        PP.sheet_open("sub_chats", {
+        PP.sheet_open(SHEET, {
           cut: turns_get(state, turn.chat).findIndex((t) => t.id === turn.id) + 1,
         }),
     },

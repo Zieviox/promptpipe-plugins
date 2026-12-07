@@ -8,7 +8,7 @@ plugin.json
   "tags": [],
   "pp": 1,
   "min_app": "1.0.0",
-  "files": ["main.js", "GUIDE.md"],
+  "files": ["main.js", "screens.layout", "GUIDE.md"],
   "guide": "GUIDE.md",
   "settings": [
     {
@@ -188,103 +188,78 @@ const export_build = (d) =>
     2
   );
 
-// ---------- sheets ----------
+// ---------- screens (screens.layout) ----------
 
 const short = (t, n = 60) => {
   const s = String(t || "").replace(/\s+/g, " ").trim();
   return s.length > n ? s.slice(0, n) + "…" : s || "empty";
 };
 
-const sheets = {
-  cl_character: (state, data) => {
-    const chat = data.chat;
-    const d = data_get(state, chat);
-    return {
-      title: "Character card",
-      rows: FIELDS.map(([field, label]) =>
-        PP.item_render({
-          label,
-          sub: short(d.card[field]),
-          onClick: () =>
-            PP.dialog_open({
-              title: label,
-              value: d.card[field],
-              ok: "Save",
-              command: "cl-field-save",
-              data: { chat, field },
-            }),
-        })
-      ),
-    };
-  },
+const top_get = (state) => PP.sheet_top_get(state) || { data: {} };
+const SHEETS = ["Character card", "Lorebook", "Lore entry"];
 
-  cl_lorebook: (state, data) => {
-    const chat = data.chat;
-    const d = data_get(state, chat);
-    const rows = [
-      PP.item_render({
-        label: "＋ Add entry",
-        onClick: async () => {
-          const id = PP.id_create();
-          await data_save(
-            chat,
-            (x) => ({ ...x, lore: [...x.lore, { id, name: "", keys: [], content: "", enabled: true, constant: false, order: 100 }] }),
-            "Lorebook: add entry"
-          );
-          PP.sheet_open("cl_entry", { chat, id });
-        },
-      }),
-    ];
-    for (const e of d.lore) {
-      rows.push(
-        PP.item_render({
-          label: e.name || (e.keys || []).join(", ") || "New entry",
-          sub: `${e.enabled === false ? "off · " : ""}${e.constant ? "always · " : ""}${short(e.content, 40)}`,
-          onClick: () => PP.sheet_open("cl_entry", { chat, id: e.id }),
-        })
-      );
-    }
-    return { title: `Lorebook (${d.lore.length})`, rows };
-  },
+// The data screens.layout reads, only while one of its sheets is on top.
+const screen_data = (state) => {
+  const top = top_get(state);
+  if (!SHEETS.includes(top.name)) return {};
+  const d = data_get(state, top.data.chat);
+  const e = d.lore.find((x) => x.id === top.data.id) || {};
+  return {
+    CL: {
+      CARD: FIELDS.map(([field, label]) => ({ FIELD: field, LABEL: label, TEXT: short(d.card[field]) })),
+      COUNT: `${d.lore.length} entries`,
+      LORE: d.lore.map((x) => ({
+        ID: x.id,
+        NAME: x.name || (x.keys || []).join(", ") || "New entry",
+        TEXT: `${x.enabled === false ? "off · " : ""}${x.constant ? "always · " : ""}${short(x.content, 40)}`,
+      })),
+      ENTRY: {
+        NAME: short(e.name),
+        KEYS: short((e.keys || []).join(", ")),
+        CONTENT: short(e.content),
+        ORDER: String(e.order ?? 100),
+        ENABLED: e.enabled === false ? "off" : "on",
+        ALWAYS: e.constant ? "on" : "off",
+      },
+    },
+  };
+};
 
-  cl_entry: (state, data) => {
-    const { chat, id } = data;
-    const e = data_get(state, chat).lore.find((x) => x.id === id);
-    if (!e) return { title: "Entry", rows: [] };
-    const edit = (field, label, value) =>
-      PP.dialog_open({
-        title: label,
-        value,
-        ok: "Save",
-        command: "cl-entry-save",
-        data: { chat, id, field },
-      });
-    const flip = async (field) => {
-      await data_save(
-        chat,
-        (x) => ({ ...x, lore: x.lore.map((y) => (y.id === id ? { ...y, [field]: !(field === "enabled" ? y.enabled !== false : y[field]) } : y)) }),
-        "Lorebook: toggle"
-      );
-      PP.sheet_open("cl_entry", { chat, id });
-    };
-    return {
-      title: e.name || "Entry",
-      rows: [
-        PP.item_render({ label: "Name", sub: short(e.name), onClick: () => edit("name", "Name", e.name) }),
-        PP.item_render({ label: "Keys (comma separated)", sub: short((e.keys || []).join(", ")), onClick: () => edit("keys", "Keys", (e.keys || []).join(", ")) }),
-        PP.item_render({ label: "Content", sub: short(e.content), onClick: () => edit("content", "Content", e.content) }),
-        PP.item_render({ label: "Order (low goes first)", sub: String(e.order ?? 100), onClick: () => edit("order", "Order", String(e.order ?? 100)) }),
-        PP.item_render({ label: "Enabled", right: e.enabled === false ? "off" : "on", onClick: () => flip("enabled") }),
-        PP.item_render({ label: "Always included", right: e.constant ? "on" : "off", onClick: () => flip("constant") }),
-        PP.item_render({
-          label: "Delete entry",
-          onClick: async () => {
-            await data_save(chat, (x) => ({ ...x, lore: x.lore.filter((y) => y.id !== id) }), "Lorebook: delete entry");
-            PP.sheet_open("cl_lorebook", { chat });
-          },
-        }),
-      ],
-    };
+const entry_edit = (state, field, label) => {
+  const { chat, id } = top_get(state).data;
+  const e = data_get(state, chat).lore.find((x) => x.id === id) || {};
+  const value = field === "keys" ? (e.keys || []).join(", ") : String(e[field] ?? "");
+  PP.dialog_open({ title: label, value, ok: "Save", command: "cl-entry-save", data: { chat, id, field } });
+};
+const entry_flip = (state, field) => {
+  const { chat, id } = top_get(state).data;
+  const on = (y) => (field === "enabled" ? y.enabled !== false : !!y[field]);
+  return data_save(chat, (x) => ({ ...x, lore: x.lore.map((y) => (y.id === id ? { ...y, [field]: !on(y) } : y)) }), "Lorebook: toggle");
+};
+
+const screen_functions = {
+  cl_field_edit: (state, item) => {
+    const chat = top_get(state).data.chat;
+    const d = data_get(state, chat);
+    PP.dialog_open({ title: item.LABEL, value: d.card[item.FIELD], ok: "Save", command: "cl-field-save", data: { chat, field: item.FIELD } });
+  },
+  cl_entry_add: async (state) => {
+    const chat = top_get(state).data.chat;
+    const id = PP.id_create();
+    await data_save(chat, (x) => ({ ...x, lore: [...x.lore, { id, name: "", keys: [], content: "", enabled: true, constant: false, order: 100 }] }), "Lorebook: add entry");
+    PP.sheet_open("Lore entry", { chat, id });
+  },
+  cl_entry_open: (state, item) => PP.sheet_open("Lore entry", { chat: top_get(state).data.chat, id: item.ID }),
+  cl_name_edit: (state) => entry_edit(state, "name", "Name"),
+  cl_keys_edit: (state) => entry_edit(state, "keys", "Keys"),
+  cl_content_edit: (state) => entry_edit(state, "content", "Content"),
+  cl_order_edit: (state) => entry_edit(state, "order", "Order"),
+  cl_enabled_flip: (state) => entry_flip(state, "enabled"),
+  cl_always_flip: (state) => entry_flip(state, "constant"),
+  cl_entry_delete: async (state) => {
+    const { chat, id } = top_get(state).data;
+    await data_save(chat, (x) => ({ ...x, lore: x.lore.filter((y) => y.id !== id) }), "Lorebook: delete entry");
+    PP.sheet_close();
   },
 };
 
@@ -293,11 +268,11 @@ const sheets = {
 const commands = [
   {
     id: "cl-character", label: "Character card", place: "Chat", key: "",
-    run: (state, data) => PP.sheet_open("cl_character", { chat: chat_find(state, data) }),
+    run: (state, data) => PP.sheet_open("Character card", { chat: chat_find(state, data) }),
   },
   {
     id: "cl-lorebook", label: "Lorebook", place: "Chat", key: "",
-    run: (state, data) => PP.sheet_open("cl_lorebook", { chat: chat_find(state, data) }),
+    run: (state, data) => PP.sheet_open("Lorebook", { chat: chat_find(state, data) }),
   },
   {
     id: "cl-import", label: "Import card or lorebook (paste JSON)", place: "Chat", key: "",
@@ -322,7 +297,6 @@ const commands = [
     id: "cl-field-save", label: "Save character field", place: "Chat", key: "",
     run: async (state, data) => {
       await data_save(data.chat, (d) => ({ ...d, card: { ...d.card, [data.field]: data.value ?? "" } }), "Character card: edit");
-      PP.sheet_open("cl_character", { chat: data.chat });
     },
   },
   {
@@ -335,7 +309,6 @@ const commands = [
         (d) => ({ ...d, lore: d.lore.map((e) => (e.id === data.id ? { ...e, [data.field]: value } : e)) }),
         "Lorebook: edit entry"
       );
-      PP.sheet_open("cl_entry", { chat: data.chat, id: data.id });
     },
   },
   {
@@ -358,7 +331,44 @@ const commands = [
   },
 ];
 
-PP.plugin_set({ hooks: { block_text }, commands, sheets });
+PP.plugin_set({
+  hooks: { block_text },
+  commands,
+  screen: { data: screen_data, functions: screen_functions },
+});
+```
+
+screens.layout
+```
+# Character card
+## @CL.CARD L
+### @LABEL @cl_field_edit
+#### @TEXT T
+## Back <
+
+# Lorebook
+## @CL.COUNT T_hint
+## ＋ Add entry @cl_entry_add
+## @CL.LORE L
+### @NAME @cl_entry_open
+#### @TEXT T
+## Back <
+
+# Lore entry
+## Name @cl_name_edit
+### @CL.ENTRY.NAME T
+## Keys (comma separated) @cl_keys_edit
+### @CL.ENTRY.KEYS T
+## Content @cl_content_edit
+### @CL.ENTRY.CONTENT T
+## Order (low goes first) @cl_order_edit
+### @CL.ENTRY.ORDER T
+## Enabled @cl_enabled_flip
+### @CL.ENTRY.ENABLED T
+## Always included @cl_always_flip
+### @CL.ENTRY.ALWAYS T
+## Delete entry @cl_entry_delete
+## Back <
 ```
 
 GUIDE.md

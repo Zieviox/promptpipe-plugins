@@ -1,0 +1,15 @@
+# Sub-chats
+## Open a chat first T -- hd@SUB_CHATS.HAS_CHAT
+
+## New sub-chat -- hd@SUB_CHATS.HAS_CHAT-
+### @SUB_CHATS.NEW L
+#### @NAME @route_create
+##### @SUB T -- hd@SUB-
+
+## In this chat -- hd@SUB_CHATS.HAS_CHAT-
+### @SUB_CHATS.SEGMENTS L
+#### @NAME @route_back_set -- hd@NOW
+##### Tap to continue there T
+#### @NAME T -- hd@NOW-
+##### Now T_hint
+## Back <

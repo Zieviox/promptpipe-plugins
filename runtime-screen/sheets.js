@@ -1,7 +1,8 @@
 "use strict";
 // The top sheet's data (S) for sheets.layout, from the sheet parts in sheet-data.js,
-// profile-data.js, plugin-data.js and info-data.js; other plugins' sheets (PP.plugin_sheets) are
-// drawn as rows: a sheet gives { title, rows: [{ label, sub, run }] } and a row with run is a tap.
+// profile-data.js, plugin-data.js and info-data.js. Another plugin's sheet is a group of its own
+// layout, opened by the group's name (PP.sheet_open("Sub-chats", data)); its data comes from the
+// plugin's screen.data (mount.js).
 // The extra rows some Settings sections have are here too (their taps are in sheet-functions.js).
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
@@ -12,41 +13,13 @@ const parts_get = () => ({
   ...PP.sheet_parts_d,
 });
 
-// A plugin sheet's row (PLUGINS.md): { label, sub, right, run }; onClick is taken for run.
-const item_render = (row) => ({
-  label: row.label || "",
-  sub: [row.sub, row.right].filter(Boolean).join(" · "),
-  run: row.run || row.onClick,
-});
-
-// Another plugin's sheet: its rows as data; a tap finds the row again by its INDEX.
-const plugin_sheet_get = (state, make, data) => {
-  const sheet = make(state, data || {}) || {};
-  return {
-    TITLE: sheet.title || "",
-    ITEMS: (sheet.rows || []).filter(Boolean).map((r, i) => ({
-      NAME: item_render(r).label,
-      SUB: item_render(r).sub,
-      TAP: typeof item_render(r).run === "function",
-      INDEX: i,
-    })),
-  };
-};
-
 const sheet_top_get = (state) => state.ui.sheets[state.ui.sheets.length - 1] || null;
 
-// The top sheet's data; ONE when it's the only one (no ‹ back).
+// The top sheet's data; ONE when it's the only one (no ‹ back). A plugin's sheet has none here.
 const sheet_data_get = (state) => {
   const top = sheet_top_get(state);
-  if (!top || top.name === "find" || top.name === "group") return {};
-  const own = parts_get()[top.name];
-  const other = (PP.plugin_sheets || {})[top.name];
-  const S = own
-    ? own(state, top.data || {})
-    : other
-      ? plugin_sheet_get(state, other, top.data)
-      : { TITLE: top.name, ITEMS: [{ NAME: "Not available", SUB: "", TAP: false }] };
-  return { ...S, ONE: state.ui.sheets.length < 2 };
+  const own = top && parts_get()[top.name];
+  return own ? { ...own(state, top.data || {}), ONE: state.ui.sheets.length < 2 } : {};
 };
 
 // ---------- which Iske group draws which sheet ----------
@@ -96,14 +69,14 @@ const SECTIONS = [
   "Help",
 ];
 
-// A sheet's group: its own, a section's name, a group the layout opened ("group"), or the
-// rows of another plugin's sheet.
+// A sheet's group: its own, a section's name, a group the layout opened ("group"), else the
+// group named like the sheet (a plugin's own layout group).
 const group_of = (entry) => {
   const data = entry.data || {};
   if (entry.name === "section") return data.name;
   if (entry.name === "history") return data.path ? "History" : "All commits";
   if (entry.name === "group") return data.group;
-  return GROUP_NAMES[entry.name] || "Plugin sheet";
+  return GROUP_NAMES[entry.name] || entry.name;
 };
 
 // The sheet a group of the layout opens (a > or >> line): by its name, else the group itself.
@@ -193,7 +166,6 @@ const section_extras_get = (state, name) => {
 
 PP.plugin_set({
   functions: {
-    item_render,
     sheet_data_get,
     sheet_group_get,
     sheet_top_get,

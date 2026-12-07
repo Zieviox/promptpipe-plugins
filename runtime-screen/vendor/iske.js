@@ -76,7 +76,7 @@
     "warn": ["#9a6400", "#e8b04b"]
   };
   var LETTER = /^([LTICU]|dt|[btxs])(\d+|_[\w-]+)?$/;
-  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd"];
+  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd", "ad"];
   var DRAWER = /^df?[seub]?$/;
   var drawerOf = (g) => g && g.mods.find((m) => DRAWER.test(m.id));
   var SIZES = [0, 12, 14, 16, 22, 24];
@@ -624,6 +624,12 @@
     if (lower.length > 1) warn2(`line ${n.line}: more than one function (${lower.join(" ")})`);
     [...n.parts || [], ...n.barParts || [], ...n.children].forEach((c) => lintNode(c, groups, warn2));
   }
+  function groupAdd(map, g) {
+    const key2 = g.title.toLowerCase();
+    const old = map[key2];
+    const adds = g.mods.some((m) => m.id === "ad");
+    map[key2] = adds && old ? { ...old, children: [...old.children, ...g.children] } : g;
+  }
   function createApp({ layout, style = "", mcu = null }) {
     const warnings = [];
     const warn2 = (m) => {
@@ -633,9 +639,7 @@
     const tree = parseLayout(layout, warn2);
     const groups = {};
     const defs = {};
-    tree.forEach((g) => {
-      (g.isDef ? defs : groups)[g.title.toLowerCase()] = g;
-    });
+    tree.forEach((g) => groupAdd(g.isDef ? defs : groups, g));
     tree.forEach((n) => lintNode(n, groups, warn2));
     const sizing = {
       u: st.scale / 100,
