@@ -62,8 +62,8 @@
     "error": ["#ba1a1a", "#ffb4ab"],
     "on-error": ["#ffffff", "#690005"],
     "surface-container": ["#edeef4", "#26262a"],
-    "surface-container-high": ["#e1e2e9", "#323236"],
-    "surface-container-highest": ["#e3e2e6", "#35343a"],
+    "surface-container-high": ["#e7e8ef", "#323236"],
+    "surface-container-highest": ["#e1e2e9", "#35343a"],
     "surface-container-low": ["#f3f3fa", "#1b1b1f"],
     "outline-variant": ["#c4c6d0", "#44474f"],
     "toggle-on": ["#2457d6", "#4a72d6"],
@@ -75,7 +75,7 @@
     "ok": ["#2e7d4f", "#5fcf8c"],
     "warn": ["#9a6400", "#e8b04b"]
   };
-  var LETTER = /^([LTICU]|dt|[btxs])(\d+|_[\w-]+)?$/;
+  var LETTER = /^(?:([LTICU]|dt|[btxs])(\d+|_[\w-]+)?|(_[\w-]+))$/;
   var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd", "ad"];
   var DRAWER = /^df?[seub]?$/;
   var drawerOf = (g) => g && g.mods.find((m) => DRAWER.test(m.id));
@@ -242,7 +242,8 @@
       const x = tk[tk.length - 1];
       const m = x.t && x.t.match(LETTER);
       if (!m) break;
-      found.unshift({ id: m[1], style: m[2] ? m[2].replace(/^_/, "") : null });
+      const id = m[2] || m[3];
+      found.unshift({ id: m[1] || null, style: id ? id.replace(/^_/, "") : null });
       tk.pop();
     }
     return found;
@@ -250,7 +251,8 @@
   function applyLetters(letters, n, warn2) {
     let afterL = false;
     letters.forEach((l) => {
-      if ("LTICU".includes(l.id)) {
+      if (!l.id) n.iS = l.style;
+      else if ("LTICU".includes(l.id)) {
         if (n.kind) warn2(`line ${n.line}: two structure letters (${n.kind}, ${l.id})`);
         n.kind = l.id;
         n.kS = l.style;
@@ -447,6 +449,66 @@
     out.roles[name] = out.main === "light" ? [mine, built] : [built, mine];
   }
 
+  // impl/js/src/tint.js
+  var NEUTRAL = [
+    "surface",
+    "on-surface",
+    "surface-container",
+    "surface-container-high",
+    "surface-container-highest",
+    "surface-container-low",
+    "inverse-surface",
+    "inverse-on-surface"
+  ];
+  var VARIANT = ["on-surface-variant", "outline", "outline-variant"];
+  var D65 = [0.95047, 1, 1.08883];
+  var M = [[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]];
+  var MI = [[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.204, 1.057]];
+  var lin = (c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  var gam = (c) => c <= 31308e-7 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+  var f = (t2) => t2 > 216 / 24389 ? Math.cbrt(t2) : (24389 / 27 * t2 + 16) / 116;
+  var fi = (t2) => t2 ** 3 > 216 / 24389 ? t2 ** 3 : (116 * t2 - 16) / (24389 / 27);
+  var mul = (m, v2) => m.map((r) => r[0] * v2[0] + r[1] * v2[1] + r[2] * v2[2]);
+  function lch(hex) {
+    const rgb = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+    const [x, y, z] = mul(M, rgb).map((v2, i) => f(v2 / D65[i]));
+    const a = 500 * (x - y);
+    const b = 200 * (y - z);
+    return [116 * y - 16, Math.hypot(a, b), Math.atan2(b, a)];
+  }
+  function hexOf(L, c, h) {
+    for (let k = c; k >= 0; k -= 0.5) {
+      const y = (L + 16) / 116;
+      const xyz = [y + k * Math.cos(h) / 500, y, y - k * Math.sin(h) / 200].map((v2, i) => fi(v2) * D65[i]);
+      const rgb = mul(MI, xyz).map(gam);
+      if (rgb.every((v2) => v2 >= -1e-3 && v2 <= 1.001) || k < 0.5) {
+        return "#" + rgb.map((v2) => Math.round(Math.min(1, Math.max(0, v2)) * 255).toString(16).padStart(2, "0")).join("");
+      }
+    }
+    return null;
+  }
+  function seedFor(out, mode) {
+    const g = out.given;
+    const mine = mode === (out.main === "light" ? 0 : 1) ? "main" : "other";
+    const n = g.neutral && (g.neutral[mine] || g.neutral[mode ? "dark" : "light"]);
+    if (/^#[0-9a-f]{6}$/i.test(n || "")) return lch(n);
+    const p = g.primary && (g.primary[mine] || g.primary.main);
+    if (!/^#[0-9a-f]{6}$/i.test(p || "")) return null;
+    const [, c, h] = lch(p);
+    return [0, c / 8, h];
+  }
+  function tintRoles(out) {
+    [0, 1].forEach((mode) => {
+      const seed = seedFor(out, mode);
+      if (!seed) return;
+      const tint = (names, c) => names.filter((n) => !out.given[n]).forEach((n) => {
+        out.roles[n][mode] = hexOf(lch(out.roles[n][mode])[0], c, seed[2]);
+      });
+      tint(NEUTRAL, Math.min(seed[1], 6));
+      tint(VARIANT, Math.min(seed[1] * 2, 12));
+    });
+  }
+
   // impl/js/src/style.js
   function parseStyleLine(t2, i, out, warn2) {
     const [id, ...rest] = t2.split(/\s+/);
@@ -507,8 +569,10 @@
       else if (cur) blockLine(cur, t2, i, warn2);
       else parseStyleLine(t2, i, out, warn2);
     });
-    seedRoles(out, mcu);
+    if (mcu) seedRoles(out, mcu);
+    else tintRoles(out);
     Object.keys(out.given).forEach((name) => fillModes(name, out, mcu));
+    if (!out.given["toggle-on"]) out.roles["toggle-on"] = [...out.roles.primary];
     return out;
   }
 
@@ -590,8 +654,9 @@
     const four = e.split(/[\s,]+/).map(Number);
     let cubic = EASES[e] || (four.length === 4 && four.every((x) => !isNaN(x)) ? four : EASES.standard);
     const twin = EASES[e.replace("decelerate", "accelerate")];
-    if (closing && twin) cubic = twin;
-    return { time: TIMES[a.time] || +a.time || 300, ease: { cubic } };
+    const time = TIMES[a.time] || +a.time || 300;
+    if (closing && twin) return { time: Math.min(time, TIMES.short4), ease: { cubic: twin } };
+    return { time, ease: { cubic } };
   }
   function playSpec(motion, name, closing, side = "b") {
     const a = motion.anims[name];
@@ -891,7 +956,7 @@
     const st = modOf(n, "st");
     const step = st ? st.num || 1 : null;
     const range = n.range || (input === "s" ? [0, 100] : null);
-    const f = {
+    const f2 = {
       t: "field",
       k: kOf(n, cx),
       input: { t: "text", dt: "date", s: "range" }[input],
@@ -905,8 +970,8 @@
       help: helpOf(n, cx),
       change: model.change
     };
-    if (input === "s") f.change = { ...f.change, number: true };
-    return f;
+    if (input === "s") f2.change = { ...f2.change, number: true };
+    return f2;
   }
   function renderTextBox(n, cx, model, variant) {
     const lines = variant === "grow" ? modOf(n, "ml").num || 4 : 1;
@@ -1174,7 +1239,7 @@
     if (n.kind === "T" || n.kind === "I") return renderText(n, cx);
     const leaf = !n.children.length || n.input;
     const input = n.input || (leaf && cx.inh ? cx.inh.input : null);
-    const iS = n.input ? n.iS : input ? cx.inh.iS : null;
+    const iS = n.input ? n.iS : input ? cx.inh.iS : n.iS;
     const fn = fnName(n);
     if (input !== "x" && (n.nav || fn && !input || input === "b")) return renderButton(n, cx, fn, iS);
     if (input) return renderControl(n, cx, input, iS);
@@ -1196,10 +1261,10 @@
     return node;
   }
   function followOf(cx, node) {
-    const f = cx.state.follow[node.k] || { unseen: 0 };
+    const f2 = cx.state.follow[node.k] || { unseen: 0 };
     cx.out.follows[node.k] = node.rows.length;
-    const label = f.unseen ? `${f.unseen} new \u2193` : "Jump to latest \u2193";
-    return { unseen: f.unseen, label, jump: { t: "jump", k: node.k }, report: { t: "scroll", k: node.k } };
+    const label = f2.unseen ? `${f2.unseen} new \u2193` : "Jump to latest \u2193";
+    return { unseen: f2.unseen, label, jump: { t: "jump", k: node.k }, report: { t: "scroll", k: node.k } };
   }
   function addTip(node, cx) {
     const lone = cx.state.tipMode && ["row", "text", "field"].includes(node.t);
@@ -1518,13 +1583,13 @@
     return hit ? reduce(app, store, hit.act, env) : ok(state, data);
   }
   function scroll(app, { state, data }, a) {
-    const f = state.follow[a.k] || { n: 0, unseen: 0 };
-    return ok({ ...state, follow: { ...state.follow, [a.k]: { ...f, low: a.low, unseen: a.low ? 0 : f.unseen } } }, data);
+    const f2 = state.follow[a.k] || { n: 0, unseen: 0 };
+    return ok({ ...state, follow: { ...state.follow, [a.k]: { ...f2, low: a.low, unseen: a.low ? 0 : f2.unseen } } }, data);
   }
   function jump(app, { state, data }, a) {
-    const f = state.follow[a.k] || { n: 0, unseen: 0 };
-    const to = f.unseen ? { type: "scroll", k: a.k, row: f.n - f.unseen } : { type: "scroll", k: a.k, to: "end", smooth: true };
-    return ok({ ...state, follow: { ...state.follow, [a.k]: { ...f, unseen: 0 } } }, data, [to]);
+    const f2 = state.follow[a.k] || { n: 0, unseen: 0 };
+    const to = f2.unseen ? { type: "scroll", k: a.k, row: f2.n - f2.unseen } : { type: "scroll", k: a.k, to: "end", smooth: true };
+    return ok({ ...state, follow: { ...state.follow, [a.k]: { ...f2, unseen: 0 } } }, data, [to]);
   }
   function nav(app, { state, data }, a) {
     const has = (p) => !!app.groups[String(p).toLowerCase()];
@@ -1598,11 +1663,11 @@
     const follow = { ...store.state.follow };
     const effects = [];
     Object.entries(after.follows).forEach(([k, n]) => {
-      const f = follow[k];
-      const fresh = !(k in before.follows) || !f;
-      if (fresh || n > f.n && f.low) effects.push({ type: "scroll", k, to: "end" });
-      const unseen = fresh ? 0 : f.unseen + (n > f.n && !f.low ? n - f.n : 0);
-      follow[k] = { n, low: fresh ? true : f.low, unseen };
+      const f2 = follow[k];
+      const fresh = !(k in before.follows) || !f2;
+      if (fresh || n > f2.n && f2.low) effects.push({ type: "scroll", k, to: "end" });
+      const unseen = fresh ? 0 : f2.unseen + (n > f2.n && !f2.low ? n - f2.n : 0);
+      follow[k] = { n, low: fresh ? true : f2.low, unseen };
     });
     return { store: { ...store, state: { ...store.state, follow } }, effects };
   }
@@ -1637,9 +1702,9 @@
   var register = (table) => Object.assign(DRAW, table);
   function draw(node, D) {
     if (!node) return t("span", "gone", "");
-    const f = DRAW[node.t];
-    if (!f) return t("span", "gone", "");
-    return deco(f(node, D), node, D);
+    const f2 = DRAW[node.t];
+    if (!f2) return t("span", "gone", "");
+    return deco(f2(node, D), node, D);
   }
   function lookCss(look) {
     if (!look) return { style: {}, cls: "" };
@@ -1846,19 +1911,19 @@
     });
   }
   var fromBottom = (s) => s.scrollHeight - s.scrollTop - s.clientHeight;
-  function placeJump(pill, f, D) {
+  function placeJump(pill, f2, D) {
     const ph = phoneOf(pill);
-    const list = byKey(ph, f.k);
+    const list = byKey(ph, f2.k);
     const scr = list && list.closest(".screen");
     if (!scr) return pill.hidden = true;
     const show = () => {
       const fb = fromBottom(scr);
-      const low = fb < f.seenUnder;
+      const low = fb < f2.seenUnder;
       if (scr._low !== low) {
         scr._low = low;
-        D.send({ ...f.report, low }, f.k);
+        D.send({ ...f2.report, low }, f2.k);
       }
-      pill.hidden = !(f.unseen > 0 || fb > f.showOver);
+      pill.hidden = !(f2.unseen > 0 || fb > f2.showOver);
       const bar = scr.querySelector(".stick-b");
       const edge = (bar || scr).getBoundingClientRect()[bar ? "top" : "bottom"];
       pill.style.bottom = ph.getBoundingClientRect().bottom - edge + 12 + "px";
@@ -1995,16 +2060,16 @@
     return [spot, card];
   }
   function jumpPills(D) {
-    return D.follows.map((f) => t(
+    return D.follows.map((f2) => t(
       "button",
-      f.unseen ? "jump new" : "jump",
-      f.label,
+      f2.unseen ? "jump new" : "jump",
+      f2.label,
       {
-        key: "jump:" + f.k,
-        attrs: { "data-for": f.k },
+        key: "jump:" + f2.k,
+        attrs: { "data-for": f2.k },
         props: { hidden: true },
-        on: { click: send(D, f.jump, f.k) },
-        after: (el) => placeJump(el, f, D)
+        on: { click: send(D, f2.jump, f2.k) },
+        after: (el) => placeJump(el, f2, D)
       }
     ));
   }
@@ -2107,24 +2172,24 @@
     const k = e.key.toLowerCase();
     return [e.ctrlKey && "ctrl", e.altKey && "alt", e.shiftKey && "shift", k].filter(Boolean).join("+");
   }
-  function cssFrame(f, side) {
+  function cssFrame(f2, side) {
     const px = (x) => typeof x === "string" ? x : x + "px";
     const neg = (d) => parseFloat(d) === 0 ? d : "-" + d;
-    const sl = f.slide !== void 0 ? {
-      s: `translateX(${neg(px(f.slide))})`,
-      e: `translateX(${px(f.slide)})`,
-      u: `translateY(${neg(px(f.slide))})`,
-      b: `translateY(${px(f.slide)})`
+    const sl = f2.slide !== void 0 ? {
+      s: `translateX(${neg(px(f2.slide))})`,
+      e: `translateX(${px(f2.slide)})`,
+      u: `translateY(${neg(px(f2.slide))})`,
+      b: `translateY(${px(f2.slide)})`
     }[side || "b"] : "";
     const tr = [
       sl,
-      f.x !== void 0 && `translateX(${px(f.x)})`,
-      f.y !== void 0 && `translateY(${px(f.y)})`,
-      f.scale !== void 0 && `scale(${f.scale})`,
-      f.turn !== void 0 && `rotate(${f.turn}deg)`
+      f2.x !== void 0 && `translateX(${px(f2.x)})`,
+      f2.y !== void 0 && `translateY(${px(f2.y)})`,
+      f2.scale !== void 0 && `scale(${f2.scale})`,
+      f2.turn !== void 0 && `rotate(${f2.turn}deg)`
     ].filter(Boolean);
     const out = { transform: tr.join(" ") || "none" };
-    if (f.fade !== void 0) out.opacity = f.fade;
+    if (f2.fade !== void 0) out.opacity = f2.fade;
     return out;
   }
   var easing = (ease) => ease.samples ? `linear(${ease.samples.join(",")})` : `cubic-bezier(${ease.cubic.join(",")})`;
@@ -2143,9 +2208,9 @@
 
   // wrappers/js/dom/src/draw-parts.js
   var inputOn = (node, D) => ({ input: (e) => D.send({ ...node.change, value: e.target.value }, node.k) });
-  function fitBox(f) {
-    f.style.height = "auto";
-    f.style.height = f.scrollHeight + "px";
+  function fitBox(f2) {
+    f2.style.height = "auto";
+    f2.style.height = f2.scrollHeight + "px";
   }
   function rangeInput(node, D) {
     const [min, max] = node.range || [0, 100];
@@ -2272,9 +2337,9 @@
     }
     return dress(v("div", "grp", [node.cap ? t("div", "cap", node.cap) : null, ...rows], { attrs: { ...fk, ...mg } }), node.look);
   }
-  var stopThen = (f) => (e) => {
+  var stopThen = (f2) => (e) => {
     e.stopPropagation();
-    if (f) f(e);
+    if (f2) f2(e);
   };
   function tabItem(it, node, D) {
     const mark = it.mark ? it.mark.dot ? t("span", "dot", "") : t("span", "badge", it.mark.text) : null;
@@ -2395,7 +2460,7 @@
       m.last = view(m.app, m.store, m.env);
       setVars(host, m.app, m.env, m.last.root);
       drawInto(host, drawRoot(m.last.root, D), play);
-      m.later.splice(0).forEach((f) => f());
+      m.later.splice(0).forEach((f2) => f2());
       if (opts.onDraw) opts.onDraw(m.last);
     };
     m.dispatch = (a) => {
@@ -2439,8 +2504,8 @@
   function propsOf(vn, ctx) {
     const p = { key: vn.key, class: vn.cls || void 0, ...vn.attrs || {}, ...vn.props || {} };
     if (vn.style) p.style = styleText(vn.style);
-    Object.entries(vn.on || {}).forEach(([type, f]) => {
-      p["on" + type] = f;
+    Object.entries(vn.on || {}).forEach(([type, f2]) => {
+      p["on" + type] = f2;
     });
     if (vn.html != null) p.dangerouslySetInnerHTML = { __html: vn.html };
     p.ref = (el) => {
@@ -2508,7 +2573,7 @@
         if (!ctx.live.has(k) || !x.el.isConnected) ghost(x, host, play2);
       });
       live = ctx.live;
-      ctx.after.forEach((f) => f());
+      ctx.after.forEach((f2) => f2());
     };
   }
   function mount(host, opts) {
@@ -2588,10 +2653,15 @@ button.item{cursor:pointer}
 .rad{width:calc(20px*var(--u));height:calc(20px*var(--u));border-radius:50%;border:calc(2px*var(--u)) solid var(--m-outline);flex:none;display:flex;align-items:center;justify-content:center}
 .rad.on{border-color:var(--m-primary)}.rad.on::after{content:"";width:calc(10px*var(--u));height:calc(10px*var(--u));border-radius:50%;background:var(--m-primary)}
 .fld{display:flex;flex-direction:column;gap:calc(4px*var(--u));padding:calc(4px*var(--u)) calc(2px*var(--u))}
-.fld input[type=text],.fld input[type=date]{padding:0 calc(4px*var(--u));min-height:calc((56px - var(--dn,0px))*var(--u));border:0;border-bottom:calc(1px*var(--u)) solid var(--m-outline-variant);border-radius:0;background:transparent;color:var(--m-on-surface);font:inherit;outline:none}
-.fld input[type=text]:focus,.fld input[type=date]:focus{border-bottom:calc(2px*var(--u)) solid var(--m-primary)}
-.fld.fill input[type=text],.fld.fill input[type=date]{padding:0 calc(16px*var(--u));border:0;border-radius:calc(16px*var(--u));background:var(--m-surface-container-high)}
-.fld.fill input[type=text]:focus,.fld.fill input[type=date]:focus{border:0;outline:calc(2px*var(--u)) solid var(--m-primary)}
+/* Text fields (and "fl" growing boxes): the M3 filled text field (FilledTextFieldTokens):
+   SurfaceContainerHighest container, ExtraSmallTop corners (4), a 1 on-surface-variant active
+   indicator, 2 primary when focused, at least 56 high; the label inside, BodySmall 12/16 in
+   on-surface-variant (primary when focused); the text BodyLarge 16/24. */
+.fld:has(>input[type=text],>input[type=date]),.fld.grow.fill{justify-content:center;gap:0;padding:calc(8px*var(--u)) calc(16px*var(--u)) 0;min-height:calc((56px - var(--dn,0px))*var(--u));box-sizing:border-box;background:var(--m-surface-container-highest);border-radius:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;box-shadow:inset 0 calc(-1px*var(--u)) 0 var(--m-on-surface-variant)}
+.fld:has(>input[type=text],>input[type=date]):focus-within,.fld.grow.fill:focus-within{box-shadow:inset 0 calc(-2px*var(--u)) 0 var(--m-primary)}
+.fld:has(>input[type=text],>input[type=date])>.lbl,.fld.grow.fill>.lbl{font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
+.fld:has(>input[type=text],>input[type=date]):focus-within>.lbl,.fld.grow.fill:focus-within>.lbl{color:var(--m-primary)}
+.fld input[type=text],.fld input[type=date]{padding:0 0 calc(8px*var(--u));min-height:calc(24px*var(--t));border:0;border-radius:0;background:transparent;color:var(--m-on-surface);font:inherit;font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));outline:none}
 .fld input[type=range]{width:100%;min-height:calc(32px*var(--u));accent-color:var(--m-primary)}
 /* Move arrows: M3 standard icon buttons, 48 touch target, on-surface-variant; dim (38%) at the ends. */
 .mv{display:flex;align-items:center;flex:none}
@@ -2732,7 +2802,12 @@ span.txt:not(.mdt){white-space:pre-line}
 .scrim.side.du{justify-content:flex-start}
 .scrim.side.de .drawer{border-radius:calc(16px*var(--u)) 0 0 calc(16px*var(--u))}
 .scrim.side.db .drawer,.scrim.side.du .drawer{width:100%;max-height:calc(100% - 56px*var(--u))}
-.scrim.side.db .drawer{border-radius:calc(16px*var(--u)) calc(16px*var(--u)) 0 0}
+/* A bottom drawer is an M3 bottom sheet: ExtraLargeTop corners (28), at most 640 wide
+   (SheetMaxWidth), a 32x4 drag handle in on-surface-variant with 22 above and below
+   (SheetBottomTokens, SheetDefaults.DragHandle). */
+.scrim.side.db{align-items:center}
+.scrim.side.db .drawer{border-radius:calc(28px*var(--u)) calc(28px*var(--u)) 0 0;max-width:calc(640px*var(--u))}
+.scrim.side.db .drawer:not(.full)::before{content:"";flex:none;width:calc(32px*var(--u));height:calc(4px*var(--u));border-radius:calc(2px*var(--u));background:var(--m-on-surface-variant);margin:calc(22px*var(--u)) auto}
 .scrim.side.du .drawer{border-radius:0 0 calc(16px*var(--u)) calc(16px*var(--u))}
 .scrim.side .drawer.full{width:100%;max-height:none;height:100%;border-radius:0}
 @keyframes slidein-e{from{transform:translateX(100%)}}
@@ -2751,14 +2826,20 @@ span.txt:not(.mdt){white-space:pre-line}
 .plain .split{gap:0}
 .plain .item.exh{padding-inline:0;font-size:calc(14px*var(--t));min-height:calc((32px - var(--dn,0px))*var(--u));color:var(--m-on-surface-variant);font-weight:400}
 .plain .exh .chev{font-size:calc(20px*var(--u))}
-.bubble{align-self:flex-end;max-width:80%;padding:calc(12px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(20px*var(--u)) calc(4px*var(--u)) calc(20px*var(--u)) calc(20px*var(--u))}
+/* A bubble: one corner all round, no tail (as ChatGPT, Claude, Gemini and Le Chat);
+   CornerLargeIncreased 20. */
+.bubble{align-self:flex-end;max-width:80%;padding:calc(12px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(20px*var(--u))}
 .plain .grp:has(>.bubble)>.split{align-self:flex-end}
 .grp.fill{margin:calc(8px*var(--u));padding:calc(8px*var(--u)) calc(8px*var(--u)) calc(4px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(28px*var(--u));gap:calc(4px*var(--u))}
 .grp.fill>.cap{display:none}
 .screen .grp.fill :is(.fld,.split){margin-inline:0}
-.stick-b.grp.fill{background:var(--m-surface-container-high);box-shadow:0 calc(24px*var(--u)) 0 var(--m-surface)}
+/* A filled bar stuck to the bottom floats, as M3's floating toolbar: 16 from the screen's sides
+   and bottom (FloatingToolbarTokens HorizontalContainerExternalSpace, Space200), with the screen's
+   colour around it so text scrolling under it doesn't show at its edges. */
+.stick-b.grp.fill{background:var(--m-surface-container-high);margin:calc(8px*var(--u)) calc(16px*var(--u)) 0 !important;bottom:calc(16px*var(--u));box-shadow:0 0 0 calc(16px*var(--u)) var(--m-surface)}
 .grp.fill .split>.splitcell:first-child{margin-right:auto}
 .grp.fill .fld input[type=text],.grp.fill .fld input[type=date]{background:transparent;border:0;outline:none}
+.grp.fill .fld:has(>input[type=text],>input[type=date]){background:transparent;box-shadow:none;padding:0;border-radius:0}
 .txt.tap{cursor:pointer}
 .topbar>.split{flex:1 1 auto;min-width:0}
 .topbar .splitcell:has(.chips){flex:0 1 auto;min-width:0}
@@ -2835,8 +2916,6 @@ span.txt:not(.mdt){white-space:pre-line}
 /* "t -- ml fl": a multi-line form field, filled like the one-line "fl" field (corner 16,
    surface-container-high), label above, at least 56 high (M3 text field container height),
    2 primary outline when focused (M3 focus indicator). ml only sets how far it grows. */
-.fld.grow.fill{gap:calc(4px*var(--u));padding:calc(4px*var(--u)) calc(2px*var(--u))}
-.fld.grow.fill .boxscroll{background:var(--m-surface-container-high);border-radius:calc(16px*var(--u));min-height:calc(56px*var(--u));padding:calc(8px*var(--u)) calc(16px*var(--u));box-sizing:border-box}
-.fld.grow.fill .boxscroll:focus-within{outline:calc(2px*var(--u)) solid var(--m-primary)}
+.fld.grow.fill textarea{padding:0 0 calc(8px*var(--u))}
 ` };
 })();
