@@ -262,12 +262,12 @@ const redraw = () => {
     if (selecting()) return void PP.ui_set(() => ({ held: true }), true);
     const state = PP.state_get();
     const root = document.getElementById("app");
-    // The first draw clears what the page shows while the app starts.
+    // The app's start page (ui/start.js, Iske) stays until there's a config; the first draw clears it.
+    if (!state.config) return;
     if (!state.ui.drawn) {
       PP.ui_set(() => ({ drawn: true }), true);
       root.textContent = "";
     }
-    if (!state.config) return void (root.textContent = "Starting…");
     selection_send(state);
     host_put(root);
     PP.screen_set(state);
