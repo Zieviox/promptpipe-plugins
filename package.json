@@ -4,6 +4,7 @@
   "scripts": {
     "test": "node --test test/test_*.js",
     "flow": "node --test test/test_flow.js test/test_flow_ui.js",
+    "shots": "node test/shots.js",
     "lint": "eslint ."
   },
   "devDependencies": {

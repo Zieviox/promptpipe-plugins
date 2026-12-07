@@ -131,12 +131,13 @@ const message_send = async (run, text) => {
 };
 
 // The page on the stand-in core and platform, the screen drawn.
-const run_start = async (run) => {
+// `screen` sets the page's size and pixel density (shots.js: a phone's).
+const run_start = async (run, screen = { viewport: { width: 400, height: 800 } }) => {
   run.errors = [];
   run.core = core_make();
   run.server = await server_start(run.core);
   run.browser = await chromium.launch();
-  run.page = await run.browser.newPage({ viewport: { width: 400, height: 800 } });
+  run.page = await run.browser.newPage(screen);
   run.page.on("pageerror", (e) => run.errors.push(e.message));
   await run.page.addInitScript(PLATFORM_RELAY);
   await run.page.goto(`http://127.0.0.1:${run.server.address().port}/`);
