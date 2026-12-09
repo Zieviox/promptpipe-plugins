@@ -1143,7 +1143,10 @@
     if (hasMod(n, "cd")) return renderDropdown(n, cx, k);
     const cap = n.titleRef ? fillRefs(n.title, cx) : labelOf(n, cx);
     const cx2 = { ...cx, headParts: null };
-    if (!hasMod(n, "e") && !hasMod(n, "ec")) return { ...listBody(n, cx2, k), cap: cap || null };
+    if (!hasMod(n, "e") && !hasMod(n, "ec")) {
+      const tools = (cx.headParts || []).map((p, i) => render2(p, { ...cx, headParts: null, part: i + 1 })).filter(Boolean);
+      return { ...listBody(n, cx2, k), cap: cap || null, ...tools.length ? { capTools: tools } : {} };
+    }
     const ex = expandable(n, cx, cap, () => []);
     const body = ex.open ? listBody(n, cx2, k) : { t: "list", k, look: null, drop: null, select: null, rows: [] };
     const rows = body.rows.map((r) => ({ ...r, motion: { enter: "expand", exit: "expand" } }));
@@ -1244,7 +1247,8 @@
   function renderSplit(n, cx) {
     const first = n.parts[0];
     const tabs = hasMod(first, "ct") || first.kind === "C" && hasMod(first, "c");
-    if (tabs || hasMod(first, "e") || hasMod(first, "ec")) return render2(first, { ...cx, headParts: n.parts.slice(1) });
+    const captioned = first.kind === "L" && !!first.title && !hasMod(first, "cd") && !n.parts.slice(1).some((p) => p.kind === "L");
+    if (tabs || captioned || hasMod(first, "e") || hasMod(first, "ec")) return render2(first, { ...cx, headParts: n.parts.slice(1) });
     const cells = n.parts.map((p, i) => {
       const fill = fills(p) && !(p.kind === "T" && n.parts.slice(0, i).some(fills));
       const node = render2(p, { ...cx, part: i });
@@ -2383,7 +2387,8 @@
       const exp = v("div", "grp exp", [expHead({ ...node.head, k: node.k }, D), ...rows], { key: node.k + "|exp", attrs: mg });
       return dress(v("div", "grp", [exp], { attrs: fk }), node.look);
     }
-    return dress(v("div", "grp", [node.cap ? t("div", "cap", node.cap) : null, ...rows], { attrs: { ...fk, ...mg } }), node.look);
+    const cap = node.capTools ? v("div", "caprow", [t("div", "cap", node.cap || ""), ...node.capTools.map((k) => draw(k, D))], { key: node.k + "|cap" }) : node.cap ? t("div", "cap", node.cap) : null;
+    return dress(v("div", "grp", [cap, ...rows], { attrs: { ...fk, ...mg } }), node.look);
   }
   var stopThen = (f2) => (e) => {
     e.stopPropagation();
@@ -2796,7 +2801,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .inkset .sub2{color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:calc(8px*var(--u));margin:0 0 calc(4px*var(--u))}
 .chip{background:none;border:calc(1px*var(--u)) solid var(--m-outline-variant);border-radius:calc(8px*var(--u));color:var(--m-on-surface-variant);letter-spacing:.calc(1px*var(--t));font:inherit;font-size:calc(14px*var(--t));font-weight:500;height:calc(32px*var(--u));padding:0 calc(16px*var(--u));position:relative}
-.chip::before{content:"";position:absolute;inset:calc(-8px*var(--u)) 0}
+.chip::before{content:"";position:absolute;inset:calc(-9px*var(--u)) calc(-1px*var(--u))}
 .chip.on{background:var(--m-secondary-container);border-color:transparent;color:var(--m-on-secondary-container);padding-left:calc(8px*var(--u))}
 .chip.on::after{content:"\u2713"}
 .chip.on{display:inline-flex;align-items:center;gap:calc(8px*var(--u));flex-direction:row-reverse}
@@ -2845,7 +2850,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .drawer .screen .item .sub2{font-weight:400}
 .drawer .screen .row:has(>.cell .exp){position:relative}
 .drawer .screen .row:has(>.cell .exp)>.handle{position:absolute;top:0;right:0}
-.drawer .screen .row:has(>.cell .exp) .exh{padding-right:calc(48px*var(--u))}
+.drawer .screen .row:has(>.handle):has(>.cell .exp) .exh{padding-right:calc(48px*var(--u))}
 .fld.sbar{flex-direction:row;align-items:center;gap:calc(16px*var(--u));min-height:calc((56px - var(--dn,0px))*var(--u));padding:0 calc(16px*var(--u));border-radius:calc(28px*var(--u));background:var(--m-surface-container-high);margin-block:calc(8px*var(--u))}
 .fld.sbar .sico{color:var(--m-on-surface)}
 .fld.sbar input[type=text]{flex:1;min-width:0;min-height:calc((56px - var(--dn,0px))*var(--u));border:0;padding:0;background:transparent;color:var(--m-on-surface);font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));outline:none}
@@ -2875,7 +2880,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .plain .cap{padding:0 0 calc(4px*var(--u));font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
 .plain .grp:has(>.bubble)>.cap{display:none}
 .plain .txt:not(.bubble){padding:0}
-.plain .item:not(.iconbtn){width:auto;min-height:calc((40px - var(--dn,0px))*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;font-size:calc(14px*var(--t));font-weight:500;color:var(--m-primary)}
+.plain .item:not(.iconbtn){width:auto;min-height:calc(48px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;font-size:calc(14px*var(--t));font-weight:500;color:var(--m-primary)}
 .plain .item.iconbtn{width:calc(40px*var(--u));height:calc(40px*var(--u));font-size:calc(20px*var(--u));color:var(--m-on-surface-variant)}
 .plain .split{gap:0}
 .plain .item.exh{padding-inline:0;font-size:calc(14px*var(--t));min-height:calc((32px - var(--dn,0px))*var(--u));color:var(--m-on-surface-variant);font-weight:400}
@@ -2884,7 +2889,7 @@ span.txt:not(.mdt){white-space:pre-line}
    CornerLargeIncreased 20. */
 .bubble{align-self:flex-end;max-width:80%;padding:calc(12px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(20px*var(--u))}
 .plain .grp:has(>.bubble)>.split{align-self:flex-end}
-.grp.fill{margin:calc(8px*var(--u));padding:calc(8px*var(--u)) calc(8px*var(--u)) calc(4px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(28px*var(--u));gap:calc(4px*var(--u))}
+.grp.fill{margin:calc(8px*var(--u));padding:calc(8px*var(--u)) calc(8px*var(--u)) calc(4px*var(--u)) calc(16px*var(--u));background:var(--m-surface-container-high);border-radius:calc(34px*var(--u));gap:calc(4px*var(--u))}
 .grp.fill>.cap{display:none}
 .screen .grp.fill :is(.fld,.split){margin-inline:0}
 /* A filled bar stuck to the bottom floats, as M3's floating toolbar: 16 from the screen's sides
@@ -2996,5 +3001,20 @@ span.txt:not(.mdt){white-space:pre-line}
 .phone .item.exh.compact .lbl{letter-spacing:inherit}
 .exhc>:not(.item.exh){flex:none;width:auto;margin:0}
 .exhc>.txt{padding:0}
+/* A caption with its own buttons ("Caption @LIST L | Reorder @fn"): M3 list subheader with a
+   trailing action, one row. */
+.caprow{display:flex;align-items:center;gap:calc(8px*var(--u));margin-inline:calc(16px*var(--u))}
+.caprow>.cap{flex:1 1 auto;min-width:0;margin:0}
+.caprow>.item{width:auto;flex:none}
+/* Text inside a split cell, a header's tools or a caption row is already inset by its line. */
+.screen .splitcell>.txt,.screen .exhtools .txt,.screen .caprow .txt{margin-inline:0}
+/* 48 targets for the rest (Android accessibility): a tappable text (a title that opens a sheet),
+   the switch (52x32 drawn), chips (32 drawn: their rows sit 16 apart and the row keeps 8 above
+   and below, so neighbours don't cover the target), the compact header's line. */
+.phone .txt.tap,.phone .topbar .splitcell>.txt.tap{padding-block:max(0px,calc((48px*var(--u) - 1lh)/2))}
+.sw input{top:calc(-8px*var(--u));bottom:calc(-8px*var(--u));height:auto}
+.chips{row-gap:calc(16px*var(--u));padding-block:calc(8px*var(--u))}
+.topbar .chips{padding-block:0}
+.exhc{min-height:calc(48px*var(--u))}
 ` };
 })();
