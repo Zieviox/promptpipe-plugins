@@ -1944,7 +1944,7 @@
     if (!card._scrolled) el.scrollIntoView({ block: "nearest" });
     card._scrolled = true;
     place();
-    ph.querySelectorAll(".screen").forEach((s) => {
+    ph.querySelectorAll(".screen, .scroll").forEach((s) => {
       if (!s._guide) s.addEventListener("scroll", () => s._guideFn && s._guideFn());
       s._guide = 1;
       s._guideFn = place;
@@ -1954,7 +1954,7 @@
   function placeJump(pill, f2, D) {
     const ph = phoneOf(pill);
     const list = byKey(ph, f2.k);
-    const scr = list && list.closest(".screen");
+    const scr = list && (list.closest(".scroll") || list.closest(".screen"));
     if (!scr) return pill.hidden = true;
     const show = () => {
       const fb = fromBottom(scr);
@@ -1964,7 +1964,7 @@
         D.send({ ...f2.report, low }, f2.k);
       }
       pill.hidden = !(f2.unseen > 0 || fb > f2.showOver);
-      const bar = scr.querySelector(".stick-b");
+      const bar = scr.parentElement && scr.parentElement.querySelector(":scope>.botbar");
       const edge = (bar || scr).getBoundingClientRect()[bar ? "top" : "bottom"];
       pill.style.bottom = ph.getBoundingClientRect().bottom - edge + 12 + "px";
     };
@@ -1976,7 +1976,7 @@
   }
   function scrollTo(root, e) {
     const list = byKey(root, e.k);
-    const scr = list && list.closest(".screen");
+    const scr = list && (list.closest(".scroll") || list.closest(".screen"));
     if (!scr) return;
     const row = e.row != null ? list.querySelectorAll(".row")[e.row] : null;
     if (row) row.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -2023,9 +2023,12 @@
     );
   }
   function drawScreen(node, D, cls = "screen") {
-    const kids2 = node.kids.map((k) => draw(k, D));
+    const low = node.kids.filter((k) => k && k.stick === "bottom");
+    const kids2 = node.kids.filter((k) => !low.includes(k)).map((k) => draw(k, D));
     if (node.empty) kids2.push(t("div", "sub2", node.empty));
-    return v("div", cls, kids2, { key: node.k });
+    if (!low.length) return v("div", cls, kids2, { key: node.k });
+    const scroll2 = v("div", "scroll", kids2, { key: node.k + "|scroll" });
+    return v("div", cls, [scroll2, v("div", "botbar", low.map((k) => draw(k, D)), { key: node.k + "|bar" })], { key: node.k });
   }
   var scrimMotion = (box, D) => ({ enter: box.enter && { ...box.enter, scrim: true }, exit: box.exit && { ...box.exit, scrim: true } });
   function drawDrawer(node, D) {
@@ -2763,7 +2766,7 @@ button.item{cursor:pointer}
 .jump{position:absolute;left:50%;transform:translateX(-50%);z-index:1;border:0;border-radius:999px;min-height:calc(40px*var(--u));padding:0 calc(16px*var(--u));background:var(--m-surface-container-high);color:var(--m-on-surface);font:inherit;font-size:calc(14px*var(--t));font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);cursor:pointer}
 .jump[hidden]{display:none}
 .jump.new{background:var(--m-primary);color:var(--m-on-primary)}
-.drawer .stick-b::before{content:"";position:absolute;left:calc(-16px*var(--u));right:calc(-16px*var(--u));top:0;border-top:calc(1px*var(--u)) solid var(--m-outline-variant)}
+.drawer .botbar{border-top:calc(1px*var(--u)) solid var(--m-outline-variant)}
 span.txt:not(.mdt){white-space:pre-line}
 .ring{position:relative}.ring::after{content:"";position:absolute;left:50%;top:50%;width:calc(34px*var(--u));height:calc(34px*var(--u));transform:translate(-50%,-50%);border-radius:50%;border:calc(1.5px*var(--u)) solid var(--ring);pointer-events:none;box-sizing:border-box}
 .item.iconbtn{width:calc(48px*var(--u));height:calc(48px*var(--u));min-height:calc((48px - var(--dn,0px))*var(--u));padding:0;justify-content:center;border-radius:50%;background:transparent;font-size:calc(24px*var(--u));line-height:1}
@@ -2895,7 +2898,7 @@ span.txt:not(.mdt){white-space:pre-line}
 /* A filled bar stuck to the bottom floats, as M3's floating toolbar: 16 from the screen's sides
    and bottom (FloatingToolbarTokens HorizontalContainerExternalSpace, Space200), with the screen's
    colour around it so text scrolling under it doesn't show at its edges. */
-.stick-b.grp.fill{background:var(--m-surface-container-high);margin:calc(8px*var(--u)) calc(16px*var(--u)) 0 !important;bottom:calc(16px*var(--u));box-shadow:0 0 0 calc(16px*var(--u)) var(--m-surface)}
+.botbar>.grp.fill{margin:calc(8px*var(--u)) calc(16px*var(--u)) calc(16px*var(--u))}
 .grp.fill .split>.splitcell:first-child{margin-right:auto}
 .grp.fill .fld input[type=text],.grp.fill .fld input[type=date]{background:transparent;border:0;outline:none}
 .grp.fill .fld:not(.sbar):has(>input[type=text],>input[type=date]){background:transparent;box-shadow:none;padding:0;border-radius:0}
@@ -2916,11 +2919,14 @@ span.txt:not(.mdt){white-space:pre-line}
 .exhtools{display:flex;align-items:center;flex:none}
 .exhtools:empty{display:none}
 .exh{cursor:pointer}
-.stick-b,.stick-t{position:sticky;z-index:1;background:var(--m-surface)}
-.stick-b{bottom:calc(-16px*var(--u));margin-top:auto !important;margin-bottom:calc(-16px*var(--u)) !important;box-shadow:0 calc(16px*var(--u)) 0 var(--m-surface)}
+.stick-t{position:sticky;z-index:1;background:var(--m-surface)}
+/* A screen with a bottom bar: its lines scroll (flex 1), the bar is a row under them. */
+.screen:has(>.scroll){overflow:visible;padding:0}
+.screen>.scroll{flex:1;min-height:0;overflow:auto;padding:calc(8px*var(--u)) 0 calc(16px*var(--u));display:flex;flex-direction:column}
+.screen>.botbar{flex:none;display:flex;flex-direction:column}
+.scroll:has(>.grp:first-child>.tabbar:first-child){padding-top:0}
 .stick-t{top:calc(-8px*var(--u))}
-.drawer .stick-b,.drawer .stick-t{background:var(--m-surface-container-low)}
-.drawer .stick-b{box-shadow:0 calc(16px*var(--u)) 0 var(--m-surface-container-low)}
+.drawer .stick-t{background:var(--m-surface-container-low)}
 .ubind,.onhover{display:none}
 .item:hover>.onhover{display:inline-flex}
 .phone mark{background:none;color:var(--m-primary);font-weight:600}
