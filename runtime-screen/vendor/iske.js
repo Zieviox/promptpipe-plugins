@@ -994,7 +994,8 @@
     return f2;
   }
   function renderTextBox(n, cx, model, variant) {
-    const lines = variant === "grow" ? modOf(n, "ml").num || 4 : 1;
+    const fill = variant === "grow" && !modOf(n, "ml").num;
+    const lines = variant === "grow" ? modOf(n, "ml").num || null : 1;
     const label = variant === "grow" && hasMod(n, "fl") ? labelOf(n, cx) : null;
     return {
       t: "field",
@@ -1002,6 +1003,7 @@
       input: "text",
       variant,
       maxLines: lines,
+      ...fill ? { fill: true } : {},
       label,
       placeholder: label ? null : labelOf(n, cx),
       value: model.value ?? "",
@@ -2293,7 +2295,7 @@
     if (node.variant === "search") {
       return v("label", "fld sbar", [glyph(D, "\u{1F50D}", "sico"), { tag: "input", attrs: { type: "text", ...attrs }, props, on: inputOn(node, D) }, helpSpan(node)]);
     }
-    const style = { "max-height": `calc(${node.maxLines} * 24px * var(--t) + 16px * var(--u))` };
+    const style = node.fill ? {} : { "max-height": `calc(${node.maxLines} * 24px * var(--t) + 16px * var(--u))` };
     const on = inputOn(node, D);
     const input = (e) => {
       fitBox(e.target);
@@ -2301,7 +2303,7 @@
     };
     const area = { tag: "textarea", attrs: { rows: 1, ...attrs }, props, on: { ...on, input }, after: fitBox };
     const label = node.label ? t("span", "lbl", node.label) : null;
-    return v("label", "fld grow", [label, v("div", "boxscroll", [area], { style }), helpSpan(node)]);
+    return v("label", node.fill ? "fld grow fillh" : "fld grow", [label, v("div", "boxscroll", [area], { style }), helpSpan(node)]);
   }
   var drawField = (node, D) => dress(node.variant ? textBox(node, D) : plainField(node, D), node.look);
   function drawGroup(node, D) {
@@ -3022,5 +3024,12 @@ span.txt:not(.mdt){white-space:pre-line}
 .chips{row-gap:calc(16px*var(--u));padding-block:calc(8px*var(--u))}
 .topbar .chips{padding-block:0}
 .exhc{min-height:calc(48px*var(--u))}
+/* A box that fills ("ml" with no number): the screen's free height, scrolling inside; the whole
+   area takes the tap (M3 full-screen dialog body). The groups around it pass the height down. */
+.screen:has(.fillh),.scroll:has(.fillh){min-height:0}
+:is(.screen,.scroll,.grp):has(>.fillh),:is(.screen,.scroll)>.grp:has(.fillh){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.fld.grow.fillh{flex:1 1 auto;min-height:calc(120px*var(--u))}
+.fld.grow.fillh .boxscroll{flex:1 1 0;min-height:0;cursor:text}
+.fld.grow.fillh textarea{min-height:100%}
 ` };
 })();
