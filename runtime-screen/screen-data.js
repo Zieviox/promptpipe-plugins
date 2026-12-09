@@ -58,11 +58,11 @@ const turn_item_build = (state, turn, site) => {
     ROLE: "reply",
     ID: turn.id,
     SOURCE: "turn",
-    SITE: "",
+    SITE: turn.model ? `${site} · ${turn.model}` : site,
     TEXT: turn.reply || "",
     THINKING: turn.thinking || "",
     SAVED: true,
-    TIME: [turn.model || site, clock(turn.at)].join(" · "),
+    TIME: clock(turn.at),
     THINK_LABEL: thinking_label_build(turn.thinking, turn.thought_ms, false),
     VERSION_TEXT: many ? `${versions.index + 1}/${versions.list.length}` : "",
     TAGS: (turn.tags || []).map((t) => ({ NAME: `#${t}` })),
@@ -220,7 +220,7 @@ const drawer_get = (state) => {
     .sort();
   const sel = state.ui.selection;
   return {
-    UI: { QUERY: state.ui.query || "", SELECTING: sel.on },
+    UI: { QUERY: state.ui.query || "", SELECTING: sel.on, MOVING: !!state.ui.moving },
     TAGS: [...new Set(state.chats.flatMap((c) => c.tags || []))]
       .sort()
       .slice(0, 12)
@@ -268,8 +268,8 @@ const data_get = (state) => {
   const log = state.log || { entries: [], seen_at: "" };
   return {
     TITLE: chat ? chat.name : "New chat",
-    // The model alone (Gemini's "Gemini Flash ▾"), so the title keeps its room; the provider
-    // is named in the menu it opens.
+    // The model alone (Gemini's "Gemini Flash ▾") so the title keeps its room: the provider is
+    // named above every reply and in the menu this opens.
     SITE_PILL: [model || (plugin ? plugin.manifest.name : "No provider")],
     SITE_STATE: site_state_get(state, chat),
     UNREAD: Object.values(state.ui.unseen || {}).some(Boolean),

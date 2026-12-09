@@ -14,17 +14,17 @@
 ### @BEFORE @turn_before -- hd@BEFORE-
 ### You -- hd@ROLE-reply
 #### @TEXT T -- bu ec
-#### Copy @copy_mine -- hd@ACTIONS- | Edit @edit_mine -- hd@ACTIONS-
+#### Copy _hint @copy_mine "Copy your message" | Edit _hint @edit_mine "Edit and send again: it starts a branch"
 ### @SITE -- hd@ROLE-user
-#### @THINK_LABEL -- ec hd@THINKING-
+#### @THINK_LABEL _hint -- ec hd@THINKING-
 ##### @THINKING T
 #### @STATUS T_hint -- hd@STATUS-
 #### @TEXT T
 #### @PROBLEM T -- hd@PROBLEM-
 #### Retry @retry -- hd@FAILED- | Edit @fail_edit -- hd@FAILED- | Dismiss @dismiss -- hd@FAILED-
 #### Send now @send_now -- hd@QUEUED- | Remove @dismiss -- hd@QUEUED-
-#### ⋯ -- ec hd@FOOTER- | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint -- hd@FOOTER-
-##### Copy @copy | Quote @quote | Send again @send_again | Open the site @site_view | More @turn_more
+#### ⋯ -- ec hd@SAVED- | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint -- hd@SAVED-
+##### Copy _hint @copy | Quote _hint @quote | ↻ @send_again "Send again" | Open the site _hint @site_view | ⋮ @turn_more "More"
 ##### @TAGS C -- hd@TAGS-
 ##### Add tag @tag_add
 #### @AFTER @turn_after -- hd@AFTER-
@@ -32,8 +32,7 @@
 // The message bar, stuck to the bottom.
 ## Editing your message · sent as a new version of it T_hint -- hd@EDITING- | ✕ @edit_cancel -- hd@EDITING-
 ## Bar -- ab fl
-### Message t :: @DRAFT -- ml6
-### ⊕ @quick_edit "Quick Edit: the profile's blocks for this chat, and files to add" | ⤢ @bigger "Bigger or smaller message box" | ▷ @send -- hd@STOP "Send" | ■ @stop -- hd@STOP- "Stop the reply"
+### ⊕ @quick_edit "Quick Edit: the profile's blocks for this chat, and files to add" | Message t :: @DRAFT -- ml6 | ⤢ @bigger "Bigger or smaller message box" | ↑ b_send @send -- hd@STOP "Send" | ■ b_send @stop -- hd@STOP- "Stop the reply"
 ### Send U ctrl+enter @send
 
 # Chat sheet -- d hd
@@ -98,7 +97,7 @@
 ## Open in PromptPipe b_prim @site_chat_here -- hd@SV.LINKED
 ## The site page shows here. T_hint
 
-# Chats -- ds | ✓ @select | ? @help
+# Chats -- dfs | ✓ @select | ? @help | ✕ <
 
 ## New chat b_prim @chat_new | Folder b @folder_new
 
@@ -135,7 +134,7 @@
 
 # Folder $name $chats $folders $count
 // A folder uses itself for its subfolders; it stops where FOLDERS is empty.
-## $name -- e i@./folder | $count T_hint | ⋮ @folder_edit
+## $name -- e i@./folder | $count T_hint | ✎ @folder_edit
 ### $chats L -- m1 m@UI.SELECTING
 #### @NAME @chat_open -- n@STATUS ht@MARK
 ##### @TAGS_TEXT T
@@ -158,7 +157,8 @@
 ## This chat's profile · tap to change @S.PROFILES L :: @S.PROFILE -- cd
 ## Use the profile x :: @S.USE
 ### @S.USE_TEXT T
-## Blocks, sent top to bottom @S.BLOCKS L -- m
+## Blocks, sent top to bottom T_hint | Reorder @move_toggle -- hd@UI.MOVING | Done @move_toggle -- hd@UI.MOVING-
+## @S.BLOCKS L -- m m@UI.MOVING
 ### @NAME x :: @ON -- hd@IS_MESSAGE
 #### @SUB T
 ### @NAME T -- hd@IS_MESSAGE-

@@ -153,7 +153,12 @@ const quick_blocks = async (run) => {
   assert.ok(!/\bSelect\b|\bSettings\b/.test(text), "no Select or Settings");
   const mine = drawer.locator(".row", { hasText: "Your message" });
   assert.equal(await mine.locator("input[type=checkbox]").count(), 0, "Your message: no toggle");
-  assert.equal(await mine.locator(".handle").count(), 1, "Your message moves");
+  assert.equal(await mine.locator(".handle").count(), 0, "no handle out of reorder mode");
+  await drawer.getByText("Reorder", { exact: true }).click();
+  await mine.locator(".handle").waitFor({ timeout: 3000 }); // Your message moves
+  await page.keyboard.press("Escape"); // Back leaves reorder mode, the sheet stays
+  await drawer.getByText("Reorder", { exact: true }).waitFor({ timeout: 3000 });
+  assert.equal(await mine.locator(".handle").count(), 0, "Back ends reorder mode");
   await problems_none(run);
 };
 
@@ -268,6 +273,7 @@ const blocks_order = (page) =>
 const drag_blocks = async (run) => {
   const { page } = run;
   await page.evaluate(() => PP.sheet_open("profile", { id: "p1" }));
+  await page.evaluate(() => PP.ui_set(() => ({ moving: true }))); // reorder mode: handles show
   await page.locator("#iske-host .row.card .handle").first().waitFor({ timeout: 3000 });
   await page.waitForTimeout(900); // the sheet done sliding in (a drag measures the rows)
   const start = (await blocks_order(page)).split(",");

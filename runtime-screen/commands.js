@@ -5,11 +5,13 @@
 
 // ---------- what commands do ----------
 
-// Opening a sheet drops what it read last time (ui.loads under its name), so it reads afresh.
+// Opening a sheet drops what it read last time (ui.loads under its name), so it reads afresh,
+// and starts out of reorder mode.
 const sheet_open = (name, data = {}) =>
   PP.ui_set((ui) => ({
     sheets: [...ui.sheets, { name, data }],
     menu: false,
+    moving: false,
     loads: Object.fromEntries(Object.entries(ui.loads || {}).filter(([k]) => !k.startsWith(name))),
   }));
 // Closing a sheet drops what was typed in its boxes (ui.typed), so the records show again; the
@@ -19,8 +21,13 @@ const typed_keep = (typed) =>
     Object.entries(typed || {}).filter(([k]) => k === "dialog" || k.startsWith("url:")),
   );
 const sheet_close = () =>
-  PP.ui_set((ui) => ({ sheets: ui.sheets.slice(0, -1), typed: typed_keep(ui.typed) }));
-const sheets_close = () => PP.ui_set((ui) => ({ sheets: [], typed: typed_keep(ui.typed) }));
+  PP.ui_set((ui) => ({
+    sheets: ui.sheets.slice(0, -1),
+    typed: typed_keep(ui.typed),
+    moving: false,
+  }));
+const sheets_close = () =>
+  PP.ui_set((ui) => ({ sheets: [], typed: typed_keep(ui.typed), moving: false }));
 
 // What you type in a box, kept as you type (quiet: the box shows it already).
 const typed_set = (key, value) =>

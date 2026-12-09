@@ -11,6 +11,7 @@ const UI_NEW = {
   menu: false,
   site_view: { open: false, page: null },
   selection: { on: false, ids: [] },
+  moving: false,
   query: "",
   find_results: [],
   help: false,
@@ -68,6 +69,7 @@ const back_run = () => {
   };
   if (ui.dialog) return close({ dialog: null });
   if (ui.help) return close({ help: false });
+  if (ui.moving) return close({ moving: false });
   if (ui.sheets.length) {
     PP.sheet_close();
     return true;

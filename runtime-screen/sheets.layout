@@ -50,7 +50,7 @@
 # Profile
 ## Editing · tap to change @S.PROFILES L :: @S.TITLE -- cd hd@S.HERE-
 ## This profile isn't here any more T -- hd@S.HERE
-## Sent top to bottom @S.BLOCKS L -- m e hd@S.HERE-
+## Sent top to bottom @S.BLOCKS L -- m e m@UI.MOVING hd@S.HERE- | Reorder @move_toggle -- hd@UI.MOVING | Done @move_toggle -- hd@UI.MOVING-
 ### @NAME x_wide :: @ON -- hd@IS_MESSAGE | › @block_open "Open the block" -- hd@IS_MESSAGE
 #### @SUB T
 ### @NAME T -- hd@IS_MESSAGE-

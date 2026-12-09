@@ -3,6 +3,7 @@
 // 412x915 dp at 2x): the real loader, Iske layouts and style, with the harness's sample, in light
 // and dark, and the main views again with each theme. For a look review, not a test.
 // Run: PP_LOADER=<promptpipe>/app/src/main/assets/ui node test/shots.js <folder>
+// PP_SHOTS=chat,drawer takes only those views.
 // NOT TESTED against the phone, up for refinement (Gtex 2026-12-07: visuals for the polish pass).
 const fs = require("node:fs");
 const path = require("node:path");
@@ -95,7 +96,9 @@ const main = async (folder) => {
   const problems = new Set();
   for (const [look, mode, theme, views] of LOOKS) {
     await look_set(run.page, mode, theme);
-    for (const view of views) await view_shoot(run, folder, view, look, problems);
+    const only = (process.env.PP_SHOTS || "").split(",").filter(Boolean);
+    for (const view of views.filter((v) => !only.length || only.includes(v)))
+      await view_shoot(run, folder, view, look, problems);
   }
   await run_stop(run);
   console.log(`${fs.readdirSync(folder).length} shots in ${folder}`);

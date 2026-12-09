@@ -114,6 +114,9 @@ const DRAWER_FNS = {
   site_chats: cmd("site_chats"),
   provider_sheet: () => PP.sheet_open("provider"),
   get_providers: () => PP.sheet_open("plugins", { filter: "provider" }),
+  // Reorder mode for a list of blocks: handles and arrows show only in it (M3 lists: one
+  // trailing control; WCAG 2.5.7's arrows stay, inside the mode).
+  move_toggle: (s) => PP.ui_set(() => ({ moving: !s.ui.moving })),
   select: (s) =>
     s.ui.selection.on ? selection_close() : PP.ui_set(() => ({ selection: { on: true, ids: [] } })),
   chat_new: cmd("chat_new"),
