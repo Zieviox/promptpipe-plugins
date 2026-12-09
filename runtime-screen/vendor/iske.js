@@ -124,7 +124,10 @@
     "\u21BB": "refresh",
     "\u22EF": "more_horiz",
     "\u2191": "arrow_upward",
-    "\u2193": "arrow_downward"
+    "\u2193": "arrow_downward",
+    "\u29C9": "content_copy",
+    "\u275D": "format_quote",
+    "\u2197": "open_in_new"
   };
 
   // impl/js/src/parse.js
@@ -497,6 +500,12 @@
     const [, c, h] = lch(p);
     return [0, c / 8, h];
   }
+  var FROM_PRIMARY = [
+    ["on-primary", 100, 20, null],
+    ["inverse-primary", 80, 40, null],
+    ["secondary-container", 90, 30, 16],
+    ["on-secondary-container", 10, 90, 16]
+  ];
   function tintRoles(out) {
     [0, 1].forEach((mode) => {
       const seed = seedFor(out, mode);
@@ -506,6 +515,15 @@
       });
       tint(NEUTRAL, Math.min(seed[1], 6));
       tint(VARIANT, Math.min(seed[1] * 2, 12));
+    });
+    if (out.given.primary) primaryRoles(out);
+  }
+  function primaryRoles(out) {
+    FROM_PRIMARY.filter(([n]) => !out.given[n]).forEach(([n, light, dark, chroma]) => {
+      [0, 1].forEach((mode) => {
+        const [, c, h] = lch(out.roles.primary[mode]);
+        out.roles[n][mode] = hexOf(mode ? dark : light, chroma === null ? c : Math.min(c, chroma), h);
+      });
     });
   }
 
@@ -570,8 +588,8 @@
       else parseStyleLine(t2, i, out, warn2);
     });
     if (mcu) seedRoles(out, mcu);
-    else tintRoles(out);
     Object.keys(out.given).forEach((name) => fillModes(name, out, mcu));
+    if (!mcu) tintRoles(out);
     if (!out.given["toggle-on"]) out.roles["toggle-on"] = [...out.roles.primary];
     return out;
   }
@@ -882,11 +900,13 @@
     return typeof v2 === "string" && v2 ? { text: v2 } : null;
   }
   function subLines(n, cx) {
-    return n.children.map((c) => isPlainText(c) ? { t: "text", k: kOf(c, cx), text: labelOf(c, cx), format: "bold", sub: true } : render(c, cx)).filter(Boolean);
+    return n.children.map((c) => isPlainText(c) ? { t: "text", k: kOf(c, cx), text: labelOf(c, cx), format: "bold", sub: true, ...hasMod(c, "ae") ? { align: "end" } : {} } : render(c, cx)).filter(Boolean);
   }
   function liftInputs(row) {
+    const trail = row.subs.find((s) => s.t === "text" && s.align === "end");
+    if (trail) row.trail = trail.text;
     const us = row.subs.filter((s) => s.t === "u");
-    row.subs = row.subs.filter((s) => s.t !== "u");
+    row.subs = row.subs.filter((s) => s.t !== "u" && s !== trail);
     us.forEach((u) => {
       if (u.triggers.includes("hold")) row.on.hold = u.act;
       if (u.triggers.includes("rclick")) row.on.menu = u.act;
@@ -1032,7 +1052,9 @@
   }
   function expandable(n, cx, label, makeKids) {
     const k = kOf(n, cx);
-    const open = k in cx.state.open ? cx.state.open[k] : !hasMod(n, "ec");
+    const cond = n.mods.some((m) => m.id === "e" && m.src);
+    const start = cond ? allHold(n, "e", cx.scope, ctxOf(cx)) : !hasMod(n, "ec");
+    const open = k in cx.state.open ? cx.state.open[k] : start;
     const tools = (cx.headParts || []).map((p, i) => render(p, { ...cx, headParts: null, part: i + 1 })).filter(Boolean);
     const shown = open ? makeKids().filter(Boolean).map((c) => ({ ...c, motion: { enter: "expand", exit: "expand", ...c.motion } })) : [];
     return {
@@ -1044,7 +1066,8 @@
       open,
       tools,
       kids: shown,
-      toggle: { t: "open", k, was: open }
+      toggle: { t: "open", k, was: open },
+      ...n.iS ? { compact: true, look: lookOf(cx, n.iS, n.line) } : {}
     };
   }
 
@@ -1068,6 +1091,11 @@
     return items.map((_, i) => i);
   }
   var itemLine = (n, item) => ({ ...newNode(n.line), title: String(item) });
+  function treeOf(node) {
+    if (node && node.t === "expand") return { ...node, tree: true };
+    if (node && node.t === "group" && !node.cap && node.kids.length === 1) return { ...node, kids: [treeOf(node.kids[0])] };
+    return node;
+  }
   function listRow(n, cx, it, L, pos) {
     const scope = n.titleRef ? { params: cx.scope.params, itemPath: it.itemPath } : cx.scope;
     const lines = !n.titleRef ? [it.node] : n.children.length ? n.children : [itemLine(n, it.item)];
@@ -1078,7 +1106,7 @@
       id: it.id,
       check: L.selecting ? { on: L.sel.includes(it.id), change: { t: "sel", k: L.k, id: it.id } } : null,
       move: L.movable ? { pos, buttons: L.selecting || L.arrows, handle: !L.selecting } : null,
-      kids: lines.map((c) => render2(c, cx2)).filter(Boolean)
+      kids: lines.map((c) => treeOf(render2(c, cx2))).filter(Boolean)
     };
   }
   function listBody(n, cx, k) {
@@ -1087,16 +1115,17 @@
     const selectable = hasMod(n, "k");
     const sel = (cx.state.sel[k] || []).filter((id) => items.some((it) => it.id === id));
     const pr = hasMod(n, "c") && n.refs.length ? ref(cx, n.refs[n.refs.length - 1]) : null;
+    const movable = hasMod(n, "m") && allHold(n, "m", cx.scope, ctxOf(cx));
     const L = {
       k,
       sel,
       selectable,
       selecting: selectable && !!cx.state.selMode[k],
-      movable: hasMod(n, "m"),
+      movable,
       pick: hasMod(n, "c") ? { k, ref: pr, dir: n.dir } : null
     };
-    L.arrows = L.movable && !selectable && !(modOf(n, "m") || {}).num;
-    const m = modOf(n, "m");
+    L.arrows = L.movable && !selectable && !n.mods.some((x) => x.id === "m" && (x.num || x.src));
+    const m = n.mods.find((x) => x.id === "m" && x.num);
     const group = m && m.num && path ? String(m.num) : null;
     cx.out.lists[k] = { path, order, n: order.length, group };
     return {
@@ -1817,7 +1846,7 @@
   }
   function rowEnd(node, D) {
     const m = node.mark;
-    const end = [m ? m.dot ? t("span", "dot", "") : t("span", "badge", m.text) : null];
+    const end = [node.trail ? t("span", "trail", node.trail) : null, m ? m.dot ? t("span", "dot", "") : t("span", "badge", m.text) : null];
     if (node.chev) end.push(glyph(D, "\u203A", "chev"));
     if (node.radio) end.push(t("span", "rad" + (node.radio.on ? " on" : ""), ""));
     if (node.toggle) end.push(toggle(node, D));
@@ -1849,7 +1878,14 @@
     const attrs = { ...described(node), ...tap ? { role: "button", tabindex: 0 } : {} };
     const icon = rowIcon(node.icon, D);
     const vn = v(tag, cls, [icon, rowMain(node, D, iconOnly), ...rowEnd(node, D)], { attrs, on: hooks(node, D) });
-    return dress(vn, node.look);
+    return iconOnly && node.look && node.look.bg ? filledIcon(vn, node.look) : dress(vn, node.look);
+  }
+  function filledIcon(vn, look) {
+    const { bg, width, radius, ...rest } = look;
+    const out = dress(vn, rest);
+    out.cls += " filled";
+    out.style = { ...out.style, "--fill": bg };
+    return out;
   }
   function rowIcon(icon, D) {
     if (!icon) return null;
@@ -2266,19 +2302,31 @@
   }
   function expHead(node, D) {
     const lbl = node.iconOnly ? glyph(D, node.label, "lbl") : t("span", "lbl", node.label);
+    const chev = node.tree ? glyph(D, node.open ? "\u2304" : "\u203A", "chev") : glyph(D, node.open ? "\u2303" : "\u2304", "chev");
+    if (node.compact) return compactHead(node, D, lbl, chev);
     return v(
       "div",
       "item exh",
       [
+        node.tree ? chev : null,
         rowIcon(node.icon, D),
         v("span", "main", [lbl]),
         v("span", "exhtools", node.tools.map((k) => draw(k, D)), { on: { click: (e) => e.stopPropagation() } }),
-        glyph(D, node.open ? "\u2303" : "\u2304", "chev")
+        node.tree ? null : chev
       ],
       { key: node.k + "|head", attrs: { role: "button", tabindex: 0, "aria-expanded": String(node.open) }, on: { click: send(D, node.toggle, node.k) } }
     );
   }
-  var drawExpand = (node, D) => v("div", "grp exp", [expHead(node, D), ...node.kids.map((k) => draw(k, D))]);
+  function compactHead(node, D, lbl, chev) {
+    const head = v("div", "item exh compact", [lbl, chev], {
+      key: node.k + "|head",
+      attrs: { role: "button", tabindex: 0, "aria-expanded": String(node.open) },
+      on: { click: send(D, node.toggle, node.k) }
+    });
+    const tools = node.tools.map((k) => draw(k, D));
+    return v("div", "exhc", [dress(head, node.look), ...tools], { key: node.k + "|line" });
+  }
+  var drawExpand = (node, D) => v("div", node.tree ? "grp exp tree" : "grp exp", [expHead(node, D), ...node.kids.map((k) => draw(k, D))]);
   function drawSplit(node, D) {
     return v("div", "split", node.cells.map((c, i) => v(
       "div",
@@ -2616,6 +2664,10 @@
 .sub2{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));color:var(--m-on-surface-variant)}
 .item{display:flex;align-items:center;gap:calc(16px*var(--u));padding:calc(max(2px, 10px - var(--dn,0px) / 2)*var(--u)) calc(16px*var(--u));border-radius:0;background:transparent;color:var(--m-on-surface);border:0;font:inherit;text-align:left;width:100%;min-height:calc((56px - var(--dn,0px))*var(--u));position:relative;flex-shrink:0}
 button.item{cursor:pointer}
+/* Every control's touch target is at least 48x48 (Android accessibility, Compose
+   minimumInteractiveComponentSize), centred on it, whatever its drawn size (40 buttons,
+   32 chips and pills, short title rows). */
+.item::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,calc(48px*var(--u)));height:max(100%,calc(48px*var(--u)));transform:translate(-50%,-50%)}
 .item .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .item .lbl{letter-spacing:calc(.5px*var(--t))}
 .sub2{letter-spacing:calc(.25px*var(--t))}
@@ -2657,10 +2709,10 @@ button.item{cursor:pointer}
    SurfaceContainerHighest container, ExtraSmallTop corners (4), a 1 on-surface-variant active
    indicator, 2 primary when focused, at least 56 high; the label inside, BodySmall 12/16 in
    on-surface-variant (primary when focused); the text BodyLarge 16/24. */
-.fld:has(>input[type=text],>input[type=date]),.fld.grow.fill{justify-content:center;gap:0;padding:calc(8px*var(--u)) calc(16px*var(--u)) 0;min-height:calc((56px - var(--dn,0px))*var(--u));box-sizing:border-box;background:var(--m-surface-container-highest);border-radius:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;box-shadow:inset 0 calc(-1px*var(--u)) 0 var(--m-on-surface-variant)}
-.fld:has(>input[type=text],>input[type=date]):focus-within,.fld.grow.fill:focus-within{box-shadow:inset 0 calc(-2px*var(--u)) 0 var(--m-primary)}
-.fld:has(>input[type=text],>input[type=date])>.lbl,.fld.grow.fill>.lbl{font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
-.fld:has(>input[type=text],>input[type=date]):focus-within>.lbl,.fld.grow.fill:focus-within>.lbl{color:var(--m-primary)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]),.fld.grow.fill{justify-content:center;gap:0;padding:calc(8px*var(--u)) calc(16px*var(--u)) 0;min-height:calc((56px - var(--dn,0px))*var(--u));box-sizing:border-box;background:var(--m-surface-container-highest);border-radius:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;box-shadow:inset 0 calc(-1px*var(--u)) 0 var(--m-on-surface-variant)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]):focus-within,.fld.grow.fill:focus-within{box-shadow:inset 0 calc(-2px*var(--u)) 0 var(--m-primary)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date])>.lbl,.fld.grow.fill>.lbl{font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]):focus-within>.lbl,.fld.grow.fill:focus-within>.lbl{color:var(--m-primary)}
 .fld input[type=text],.fld input[type=date]{padding:0 0 calc(8px*var(--u));min-height:calc(24px*var(--t));border:0;border-radius:0;background:transparent;color:var(--m-on-surface);font:inherit;font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));outline:none}
 .fld input[type=range]{width:100%;min-height:calc(32px*var(--u));accent-color:var(--m-primary)}
 /* Move arrows: M3 standard icon buttons, 48 touch target, on-surface-variant; dim (38%) at the ends. */
@@ -2706,7 +2758,7 @@ button.item{cursor:pointer}
 .jump{position:absolute;left:50%;transform:translateX(-50%);z-index:1;border:0;border-radius:999px;min-height:calc(40px*var(--u));padding:0 calc(16px*var(--u));background:var(--m-surface-container-high);color:var(--m-on-surface);font:inherit;font-size:calc(14px*var(--t));font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);cursor:pointer}
 .jump[hidden]{display:none}
 .jump.new{background:var(--m-primary);color:var(--m-on-primary)}
-.drawer .stick-b::before{content:"";position:absolute;left:calc(-16px*var(--u));right:calc(-16px*var(--u));top:calc(-6px*var(--u));border-top:calc(1px*var(--u)) solid var(--m-outline-variant)}
+.drawer .stick-b::before{content:"";position:absolute;left:calc(-16px*var(--u));right:calc(-16px*var(--u));top:0;border-top:calc(1px*var(--u)) solid var(--m-outline-variant)}
 span.txt:not(.mdt){white-space:pre-line}
 .ring{position:relative}.ring::after{content:"";position:absolute;left:50%;top:50%;width:calc(34px*var(--u));height:calc(34px*var(--u));transform:translate(-50%,-50%);border-radius:50%;border:calc(1.5px*var(--u)) solid var(--ring);pointer-events:none;box-sizing:border-box}
 .item.iconbtn{width:calc(48px*var(--u));height:calc(48px*var(--u));min-height:calc((48px - var(--dn,0px))*var(--u));padding:0;justify-content:center;border-radius:50%;background:transparent;font-size:calc(24px*var(--u));line-height:1}
@@ -2741,7 +2793,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .ticks i{width:calc(4px*var(--u));height:calc(4px*var(--u));border-radius:50%;background:var(--m-on-surface-variant);opacity:.6}
 .tab .tl{position:relative}
 .tab.on .tl::after{content:"";position:absolute;bottom:calc(-14px*var(--u));left:0;right:0;height:calc(3px*var(--u));border-radius:calc(3px*var(--u)) calc(3px*var(--u)) 0 0;background:var(--m-primary)}
-.inkset .sub2{color:inherit;opacity:.8}
+.inkset .sub2{color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:calc(8px*var(--u));margin:0 0 calc(4px*var(--u))}
 .chip{background:none;border:calc(1px*var(--u)) solid var(--m-outline-variant);border-radius:calc(8px*var(--u));color:var(--m-on-surface-variant);letter-spacing:.calc(1px*var(--t));font:inherit;font-size:calc(14px*var(--t));font-weight:500;height:calc(32px*var(--u));padding:0 calc(16px*var(--u));position:relative}
 .chip::before{content:"";position:absolute;inset:calc(-8px*var(--u)) 0}
@@ -2777,6 +2829,8 @@ span.txt:not(.mdt){white-space:pre-line}
 .seg>.screen :is(.row,.panel,.split) .item{margin:0;background:transparent;border-radius:0}
 .seg>.screen .item.hl,.seg>.screen .row.dragging{border-radius:calc(16px*var(--u))}
 .seg>.screen .divider{border-color:transparent}
+/* Icon buttons keep their 48 square on the main screen too (the segmented-list rule above widths items to auto). */
+.seg>.screen .item.iconbtn{width:calc(48px*var(--u));background:transparent;flex:none}
 /* Drawer content, M3 NavigationDrawerTokens: items 56 high, full round, 12 from the sides,
    inside 16 start / 24 end, 12 gaps, LabelLarge; active = secondary-container; headline TitleSmall. */
 .drawer .screen .item:not(.btn):not(.iconbtn){margin-inline:calc(12px*var(--u));width:auto;border-radius:calc(28px*var(--u));min-height:calc((56px - var(--dn,0px))*var(--u));padding:calc(8px*var(--u)) calc(24px*var(--u)) calc(8px*var(--u)) calc(16px*var(--u));gap:calc(12px*var(--u));font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500}
@@ -2822,7 +2876,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .plain .grp:has(>.bubble)>.cap{display:none}
 .plain .txt:not(.bubble){padding:0}
 .plain .item:not(.iconbtn){width:auto;min-height:calc((40px - var(--dn,0px))*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;font-size:calc(14px*var(--t));font-weight:500;color:var(--m-primary)}
-.plain .item.iconbtn{width:calc(40px*var(--u));height:calc(40px*var(--u));font-size:calc(20px*var(--u))}
+.plain .item.iconbtn{width:calc(40px*var(--u));height:calc(40px*var(--u));font-size:calc(20px*var(--u));color:var(--m-on-surface-variant)}
 .plain .split{gap:0}
 .plain .item.exh{padding-inline:0;font-size:calc(14px*var(--t));min-height:calc((32px - var(--dn,0px))*var(--u));color:var(--m-on-surface-variant);font-weight:400}
 .plain .exh .chev{font-size:calc(20px*var(--u))}
@@ -2839,7 +2893,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .stick-b.grp.fill{background:var(--m-surface-container-high);margin:calc(8px*var(--u)) calc(16px*var(--u)) 0 !important;bottom:calc(16px*var(--u));box-shadow:0 0 0 calc(16px*var(--u)) var(--m-surface)}
 .grp.fill .split>.splitcell:first-child{margin-right:auto}
 .grp.fill .fld input[type=text],.grp.fill .fld input[type=date]{background:transparent;border:0;outline:none}
-.grp.fill .fld:has(>input[type=text],>input[type=date]){background:transparent;box-shadow:none;padding:0;border-radius:0}
+.grp.fill .fld:not(.sbar):has(>input[type=text],>input[type=date]){background:transparent;box-shadow:none;padding:0;border-radius:0}
 .txt.tap{cursor:pointer}
 .topbar>.split{flex:1 1 auto;min-width:0}
 .topbar .splitcell:has(.chips){flex:0 1 auto;min-width:0}
@@ -2904,11 +2958,13 @@ span.txt:not(.mdt){white-space:pre-line}
    with 16 above; items are BodyLarge 16/24 on-surface (ListTokens ListItemLabelText), their
    second line BodyMedium 14/20 on-surface-variant (ListItemSupportingText). Drawer items stay
    LabelLarge (NavigationDrawerTokens), so there the colour and the space above set headers apart. */
-.cap,.screen .item.exh,.drawer .screen .item.exh{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500;letter-spacing:calc(.1px*var(--t));color:var(--m-primary)}
+/* Section headers and captions: TitleSmall in on-surface-variant (NavigationDrawerTokens HeadlineColor;
+   primary is kept for high emphasis). */
+.cap,.screen .item.exh,.drawer .screen .item.exh{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500;letter-spacing:calc(.1px*var(--t));color:var(--m-on-surface-variant)}
 .screen .item.exh,.drawer .screen .item.exh{min-height:calc(48px*var(--u));margin-top:calc(8px*var(--u))}
 .drawer .screen .row:has(>.cell .exp)>.handle{top:calc(8px*var(--u));min-height:calc(48px*var(--u))}
 .drawer .screen .item.exh:not(.btn):not(.iconbtn){min-height:calc(48px*var(--u));padding-block:0;box-sizing:border-box}
-.screen .item.exh .chev{color:var(--m-primary)}
+.screen .item.exh .chev{color:var(--m-on-surface-variant)}
 /* The chat's reply foot (plain) keeps its own quiet fold row. */
 .screen .plain .item.exh{color:var(--m-on-surface-variant);font-weight:400;margin-top:0;padding-top:0;min-height:calc((32px - var(--dn,0px))*var(--u))}
 .screen .plain .item.exh .chev{color:var(--m-on-surface-variant)}
@@ -2917,5 +2973,28 @@ span.txt:not(.mdt){white-space:pre-line}
    surface-container-high), label above, at least 56 high (M3 text field container height),
    2 primary outline when focused (M3 focus indicator). ml only sets how far it grows. */
 .fld.grow.fill textarea{padding:0 0 calc(8px*var(--u))}
+/* Trailing supporting text (a chat's time): M3 ListTokens TrailingSupportingTextFont LabelSmall
+   11/16, on-surface-variant, one line. */
+.item .trail{flex:none;white-space:nowrap;font-size:calc(11px*var(--t));line-height:calc(16px*var(--t));letter-spacing:calc(.5px*var(--t));color:var(--m-on-surface-variant);font-weight:500}
+/* A tree item (a folder in a list): a plain row, not a section header: on-surface, the arrow
+   first, its rows indented one arrow's width (24) under it. */
+.screen .exp.tree>.item.exh,.drawer .screen .exp.tree>.item.exh{color:var(--m-on-surface);margin-top:0;letter-spacing:normal}
+.exp.tree>.item.exh .chev{display:inline-flex !important;color:var(--m-on-surface-variant)}
+.exp.tree>:not(.item.exh){margin-left:calc(24px*var(--u))}
+/* Filled icon button (FilledIconButtonTokens): a 40 round container in primary's place, the 48
+   target around it, the icon in the style's colour. */
+.phone .item.iconbtn.filled{flex:none;margin:0;width:calc(48px*var(--u));height:calc(48px*var(--u));background:transparent}
+.item.iconbtn.filled::before{background:var(--fill);opacity:1}
+.item.iconbtn.filled:active::before{background:var(--fill);filter:brightness(.9)}
+.item.iconbtn.filled .main{position:relative}
+/* A compact expandable header: the label (the style's, BodySmall by default) and a small chevron
+   inline, then its tools; tap target 48. */
+.exhc{display:flex;align-items:center;flex-wrap:wrap;gap:calc(4px*var(--u));margin-inline:calc(16px*var(--u))}
+.plain .exhc{margin-inline:0}
+.phone .item.exh.compact{width:auto;min-height:calc(32px*var(--u));margin:0;padding:0 calc(4px*var(--u)) 0 0;gap:calc(2px*var(--u));border-radius:calc(8px*var(--u));font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));font-weight:400;letter-spacing:calc(.4px*var(--t));color:var(--m-on-surface-variant);background:transparent;flex:none}
+.phone .item.exh.compact .chev{display:inline-flex;font-size:calc(18px*var(--t));color:inherit}
+.phone .item.exh.compact .lbl{letter-spacing:inherit}
+.exhc>:not(.item.exh){flex:none;width:auto;margin:0}
+.exhc>.txt{padding:0}
 ` };
 })();
