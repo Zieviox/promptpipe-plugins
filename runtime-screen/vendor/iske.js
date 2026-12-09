@@ -124,7 +124,10 @@
     "\u21BB": "refresh",
     "\u22EF": "more_horiz",
     "\u2191": "arrow_upward",
-    "\u2193": "arrow_downward"
+    "\u2193": "arrow_downward",
+    "\u29C9": "content_copy",
+    "\u275D": "format_quote",
+    "\u2197": "open_in_new"
   };
 
   // impl/js/src/parse.js
@@ -1049,7 +1052,9 @@
   }
   function expandable(n, cx, label, makeKids) {
     const k = kOf(n, cx);
-    const open = k in cx.state.open ? cx.state.open[k] : !hasMod(n, "ec");
+    const cond = n.mods.some((m) => m.id === "e" && m.src);
+    const start = cond ? allHold(n, "e", cx.scope, ctxOf(cx)) : !hasMod(n, "ec");
+    const open = k in cx.state.open ? cx.state.open[k] : start;
     const tools = (cx.headParts || []).map((p, i) => render(p, { ...cx, headParts: null, part: i + 1 })).filter(Boolean);
     const shown = open ? makeKids().filter(Boolean).map((c) => ({ ...c, motion: { enter: "expand", exit: "expand", ...c.motion } })) : [];
     return {
@@ -1061,7 +1066,8 @@
       open,
       tools,
       kids: shown,
-      toggle: { t: "open", k, was: open }
+      toggle: { t: "open", k, was: open },
+      ...n.iS ? { compact: true, look: lookOf(cx, n.iS, n.line) } : {}
     };
   }
 
@@ -1872,7 +1878,14 @@
     const attrs = { ...described(node), ...tap ? { role: "button", tabindex: 0 } : {} };
     const icon = rowIcon(node.icon, D);
     const vn = v(tag, cls, [icon, rowMain(node, D, iconOnly), ...rowEnd(node, D)], { attrs, on: hooks(node, D) });
-    return dress(vn, node.look);
+    return iconOnly && node.look && node.look.bg ? filledIcon(vn, node.look) : dress(vn, node.look);
+  }
+  function filledIcon(vn, look) {
+    const { bg, width, radius, ...rest } = look;
+    const out = dress(vn, rest);
+    out.cls += " filled";
+    out.style = { ...out.style, "--fill": bg };
+    return out;
   }
   function rowIcon(icon, D) {
     if (!icon) return null;
@@ -2290,6 +2303,7 @@
   function expHead(node, D) {
     const lbl = node.iconOnly ? glyph(D, node.label, "lbl") : t("span", "lbl", node.label);
     const chev = node.tree ? glyph(D, node.open ? "\u2304" : "\u203A", "chev") : glyph(D, node.open ? "\u2303" : "\u2304", "chev");
+    if (node.compact) return compactHead(node, D, lbl, chev);
     return v(
       "div",
       "item exh",
@@ -2302,6 +2316,15 @@
       ],
       { key: node.k + "|head", attrs: { role: "button", tabindex: 0, "aria-expanded": String(node.open) }, on: { click: send(D, node.toggle, node.k) } }
     );
+  }
+  function compactHead(node, D, lbl, chev) {
+    const head = v("div", "item exh compact", [lbl, chev], {
+      key: node.k + "|head",
+      attrs: { role: "button", tabindex: 0, "aria-expanded": String(node.open) },
+      on: { click: send(D, node.toggle, node.k) }
+    });
+    const tools = node.tools.map((k) => draw(k, D));
+    return v("div", "exhc", [dress(head, node.look), ...tools], { key: node.k + "|line" });
   }
   var drawExpand = (node, D) => v("div", node.tree ? "grp exp tree" : "grp exp", [expHead(node, D), ...node.kids.map((k) => draw(k, D))]);
   function drawSplit(node, D) {
@@ -2641,6 +2664,10 @@
 .sub2{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));color:var(--m-on-surface-variant)}
 .item{display:flex;align-items:center;gap:calc(16px*var(--u));padding:calc(max(2px, 10px - var(--dn,0px) / 2)*var(--u)) calc(16px*var(--u));border-radius:0;background:transparent;color:var(--m-on-surface);border:0;font:inherit;text-align:left;width:100%;min-height:calc((56px - var(--dn,0px))*var(--u));position:relative;flex-shrink:0}
 button.item{cursor:pointer}
+/* Every control's touch target is at least 48x48 (Android accessibility, Compose
+   minimumInteractiveComponentSize), centred on it, whatever its drawn size (40 buttons,
+   32 chips and pills, short title rows). */
+.item::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,calc(48px*var(--u)));height:max(100%,calc(48px*var(--u)));transform:translate(-50%,-50%)}
 .item .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .item .lbl{letter-spacing:calc(.5px*var(--t))}
 .sub2{letter-spacing:calc(.25px*var(--t))}
@@ -2731,7 +2758,7 @@ button.item{cursor:pointer}
 .jump{position:absolute;left:50%;transform:translateX(-50%);z-index:1;border:0;border-radius:999px;min-height:calc(40px*var(--u));padding:0 calc(16px*var(--u));background:var(--m-surface-container-high);color:var(--m-on-surface);font:inherit;font-size:calc(14px*var(--t));font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);cursor:pointer}
 .jump[hidden]{display:none}
 .jump.new{background:var(--m-primary);color:var(--m-on-primary)}
-.drawer .stick-b::before{content:"";position:absolute;left:calc(-16px*var(--u));right:calc(-16px*var(--u));top:calc(-6px*var(--u));border-top:calc(1px*var(--u)) solid var(--m-outline-variant)}
+.drawer .stick-b::before{content:"";position:absolute;left:calc(-16px*var(--u));right:calc(-16px*var(--u));top:0;border-top:calc(1px*var(--u)) solid var(--m-outline-variant)}
 span.txt:not(.mdt){white-space:pre-line}
 .ring{position:relative}.ring::after{content:"";position:absolute;left:50%;top:50%;width:calc(34px*var(--u));height:calc(34px*var(--u));transform:translate(-50%,-50%);border-radius:50%;border:calc(1.5px*var(--u)) solid var(--ring);pointer-events:none;box-sizing:border-box}
 .item.iconbtn{width:calc(48px*var(--u));height:calc(48px*var(--u));min-height:calc((48px - var(--dn,0px))*var(--u));padding:0;justify-content:center;border-radius:50%;background:transparent;font-size:calc(24px*var(--u));line-height:1}
@@ -2766,7 +2793,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .ticks i{width:calc(4px*var(--u));height:calc(4px*var(--u));border-radius:50%;background:var(--m-on-surface-variant);opacity:.6}
 .tab .tl{position:relative}
 .tab.on .tl::after{content:"";position:absolute;bottom:calc(-14px*var(--u));left:0;right:0;height:calc(3px*var(--u));border-radius:calc(3px*var(--u)) calc(3px*var(--u)) 0 0;background:var(--m-primary)}
-.inkset .sub2{color:inherit;opacity:.8}
+.inkset .sub2{color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:calc(8px*var(--u));margin:0 0 calc(4px*var(--u))}
 .chip{background:none;border:calc(1px*var(--u)) solid var(--m-outline-variant);border-radius:calc(8px*var(--u));color:var(--m-on-surface-variant);letter-spacing:.calc(1px*var(--t));font:inherit;font-size:calc(14px*var(--t));font-weight:500;height:calc(32px*var(--u));padding:0 calc(16px*var(--u));position:relative}
 .chip::before{content:"";position:absolute;inset:calc(-8px*var(--u)) 0}
@@ -2802,6 +2829,8 @@ span.txt:not(.mdt){white-space:pre-line}
 .seg>.screen :is(.row,.panel,.split) .item{margin:0;background:transparent;border-radius:0}
 .seg>.screen .item.hl,.seg>.screen .row.dragging{border-radius:calc(16px*var(--u))}
 .seg>.screen .divider{border-color:transparent}
+/* Icon buttons keep their 48 square on the main screen too (the segmented-list rule above widths items to auto). */
+.seg>.screen .item.iconbtn{width:calc(48px*var(--u));background:transparent;flex:none}
 /* Drawer content, M3 NavigationDrawerTokens: items 56 high, full round, 12 from the sides,
    inside 16 start / 24 end, 12 gaps, LabelLarge; active = secondary-container; headline TitleSmall. */
 .drawer .screen .item:not(.btn):not(.iconbtn){margin-inline:calc(12px*var(--u));width:auto;border-radius:calc(28px*var(--u));min-height:calc((56px - var(--dn,0px))*var(--u));padding:calc(8px*var(--u)) calc(24px*var(--u)) calc(8px*var(--u)) calc(16px*var(--u));gap:calc(12px*var(--u));font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500}
@@ -2847,7 +2876,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .plain .grp:has(>.bubble)>.cap{display:none}
 .plain .txt:not(.bubble){padding:0}
 .plain .item:not(.iconbtn){width:auto;min-height:calc((40px - var(--dn,0px))*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;font-size:calc(14px*var(--t));font-weight:500;color:var(--m-primary)}
-.plain .item.iconbtn{width:calc(40px*var(--u));height:calc(40px*var(--u));font-size:calc(20px*var(--u))}
+.plain .item.iconbtn{width:calc(40px*var(--u));height:calc(40px*var(--u));font-size:calc(20px*var(--u));color:var(--m-on-surface-variant)}
 .plain .split{gap:0}
 .plain .item.exh{padding-inline:0;font-size:calc(14px*var(--t));min-height:calc((32px - var(--dn,0px))*var(--u));color:var(--m-on-surface-variant);font-weight:400}
 .plain .exh .chev{font-size:calc(20px*var(--u))}
@@ -2929,11 +2958,13 @@ span.txt:not(.mdt){white-space:pre-line}
    with 16 above; items are BodyLarge 16/24 on-surface (ListTokens ListItemLabelText), their
    second line BodyMedium 14/20 on-surface-variant (ListItemSupportingText). Drawer items stay
    LabelLarge (NavigationDrawerTokens), so there the colour and the space above set headers apart. */
-.cap,.screen .item.exh,.drawer .screen .item.exh{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500;letter-spacing:calc(.1px*var(--t));color:var(--m-primary)}
+/* Section headers and captions: TitleSmall in on-surface-variant (NavigationDrawerTokens HeadlineColor;
+   primary is kept for high emphasis). */
+.cap,.screen .item.exh,.drawer .screen .item.exh{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500;letter-spacing:calc(.1px*var(--t));color:var(--m-on-surface-variant)}
 .screen .item.exh,.drawer .screen .item.exh{min-height:calc(48px*var(--u));margin-top:calc(8px*var(--u))}
 .drawer .screen .row:has(>.cell .exp)>.handle{top:calc(8px*var(--u));min-height:calc(48px*var(--u))}
 .drawer .screen .item.exh:not(.btn):not(.iconbtn){min-height:calc(48px*var(--u));padding-block:0;box-sizing:border-box}
-.screen .item.exh .chev{color:var(--m-primary)}
+.screen .item.exh .chev{color:var(--m-on-surface-variant)}
 /* The chat's reply foot (plain) keeps its own quiet fold row. */
 .screen .plain .item.exh{color:var(--m-on-surface-variant);font-weight:400;margin-top:0;padding-top:0;min-height:calc((32px - var(--dn,0px))*var(--u))}
 .screen .plain .item.exh .chev{color:var(--m-on-surface-variant)}
@@ -2950,5 +2981,20 @@ span.txt:not(.mdt){white-space:pre-line}
 .screen .exp.tree>.item.exh,.drawer .screen .exp.tree>.item.exh{color:var(--m-on-surface);margin-top:0;letter-spacing:normal}
 .exp.tree>.item.exh .chev{display:inline-flex !important;color:var(--m-on-surface-variant)}
 .exp.tree>:not(.item.exh){margin-left:calc(24px*var(--u))}
+/* Filled icon button (FilledIconButtonTokens): a 40 round container in primary's place, the 48
+   target around it, the icon in the style's colour. */
+.phone .item.iconbtn.filled{flex:none;margin:0;width:calc(48px*var(--u));height:calc(48px*var(--u));background:transparent}
+.item.iconbtn.filled::before{background:var(--fill);opacity:1}
+.item.iconbtn.filled:active::before{background:var(--fill);filter:brightness(.9)}
+.item.iconbtn.filled .main{position:relative}
+/* A compact expandable header: the label (the style's, BodySmall by default) and a small chevron
+   inline, then its tools; tap target 48. */
+.exhc{display:flex;align-items:center;flex-wrap:wrap;gap:calc(4px*var(--u));margin-inline:calc(16px*var(--u))}
+.plain .exhc{margin-inline:0}
+.phone .item.exh.compact{width:auto;min-height:calc(32px*var(--u));margin:0;padding:0 calc(4px*var(--u)) 0 0;gap:calc(2px*var(--u));border-radius:calc(8px*var(--u));font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));font-weight:400;letter-spacing:calc(.4px*var(--t));color:var(--m-on-surface-variant);background:transparent;flex:none}
+.phone .item.exh.compact .chev{display:inline-flex;font-size:calc(18px*var(--t));color:inherit}
+.phone .item.exh.compact .lbl{letter-spacing:inherit}
+.exhc>:not(.item.exh){flex:none;width:auto;margin:0}
+.exhc>.txt{padding:0}
 ` };
 })();
