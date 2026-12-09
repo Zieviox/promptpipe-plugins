@@ -7,7 +7,7 @@ import hashlib, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOT_BUILT_IN = set()  # every plugin here ships in the APK today; list ids to leave one out
-MIN_APP = "1.0.0"
+MIN_APP = "0.9.0"
 
 entries = []
 for folder in sorted(os.listdir(ROOT)):

@@ -3,12 +3,11 @@
 // a link, a zip or an AI's answer, updating, going back to the previous copy, and copying a
 // built-in plugin to edit it. The core checks every file's hash and writes it (`plugin_write`).
 
-// The official catalogue's branch: the rewrite's signed catalogue is on `rewrite` until the release
-// merges it into `main`; set this back to "main" then.
+// The official catalogue: the signed catalogue.json on the plugins repo's `main`.
 const OFFICIAL = {
   id: "official",
   url: "https://github.com/Zieviox/promptpipe-plugins",
-  branch: "rewrite",
+  branch: "main",
   on: true,
 };
 const ZIP_MAX = 500 * 1024 * 1024; // an unpacked size far beyond any real plugin (S6)

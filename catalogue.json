@@ -7,7 +7,7 @@
       "version": "3.1.2",
       "description": "Asks the AI to answer in base64 (and encodes your message), then decodes the reply; small mistakes in the base64 are repaired unless set to strict. \"Decode base64\" is under every reply, even when it's off.",
       "tags": [],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "base64",
       "built_in": true,
       "hashes": {
@@ -24,7 +24,7 @@
         "provider",
         "web"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "deepseek",
       "built_in": true,
       "hashes": {
@@ -40,7 +40,7 @@
       "tags": [
         "theme"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "ember",
       "built_in": true,
       "hashes": {
@@ -54,7 +54,7 @@
       "version": "4.0.3",
       "description": "Puts your pinned facts and the earlier chat in front of every message, so a fresh site chat has the context. Below the maximum everything goes in full; above it, recent messages stay word for word and older ones go in as summaries, coarser the older they are. Summaries are made once, in the background, and show at the end of the chat file, where you can correct them.",
       "tags": [],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "memory",
       "built_in": true,
       "hashes": {
@@ -71,7 +71,7 @@
       "tags": [
         "passive"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "old-app-import",
       "built_in": true,
       "hashes": {
@@ -88,7 +88,7 @@
         "provider",
         "api"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "openai",
       "built_in": true,
       "hashes": {
@@ -104,7 +104,7 @@
       "tags": [
         "theme"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "paper",
       "built_in": true,
       "hashes": {
@@ -121,7 +121,7 @@
         "provider",
         "web"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "qwen-chat",
       "built_in": true,
       "hashes": {
@@ -137,7 +137,7 @@
       "tags": [
         "runtime"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "runtime-chats",
       "built_in": true,
       "hashes": {
@@ -149,18 +149,18 @@
     {
       "id": "runtime-plugins",
       "name": "Plugins",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, copying a built-in plugin to change it, and exporting any plugin as a zip or as text for an AI.",
       "tags": [
         "runtime"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "runtime-plugins",
       "built_in": true,
       "hashes": {
-        "plugin.json": "76b718cedbadb63f9008dad8f615c324c2bd29406c508974dbf7662fbff19930",
+        "plugin.json": "da57cbdc059205e169dc39375ad5d911c84c582bf333965c5575e13671698565",
         "vendor/fflate.js": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83",
-        "plugins.js": "61153661e019cc11a0209d968a03a9169d300b5ec087facee9a0b3e8334671ac",
+        "plugins.js": "4a0c30a72cecc51ffe6fa1011a076ad15db512ade1d4dd29f6318caf48f39f9f",
         "export.js": "7d989a075e55e54b6eb85ddacc0a1f45f773fff4056e4756269be49be645319f"
       }
     },
@@ -172,7 +172,7 @@
       "tags": [
         "runtime"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "runtime-profiles",
       "built_in": true,
       "hashes": {
@@ -197,7 +197,7 @@
       "tags": [
         "runtime"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
@@ -216,7 +216,7 @@
         "runtime",
         "ui"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
@@ -261,7 +261,7 @@
       "tags": [
         "runtime"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "runtime-send",
       "built_in": true,
       "hashes": {
@@ -277,7 +277,7 @@
       "tags": [
         "runtime"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "runtime-site",
       "built_in": true,
       "hashes": {
@@ -295,7 +295,7 @@
       "tags": [
         "runtime"
       ],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "runtime-storage",
       "built_in": true,
       "hashes": {
@@ -309,7 +309,7 @@
       "version": "6.0.0",
       "description": "One chat across several site chats: start a fresh site chat (on any provider) when one gets long, go back to an earlier one, or branch from a reply. The chat file stays one, with a divider where each sub-chat starts.",
       "tags": [],
-      "min_app": "1.0.0",
+      "min_app": "0.9.0",
       "path": "sub-chats",
       "built_in": true,
       "hashes": {

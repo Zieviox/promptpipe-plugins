@@ -59,7 +59,7 @@ test("versions and the catalogue's offers and updates (UC28, UC31)", async () =>
   assert.equal(r.offers.find((o) => o.id === "qwen").app_too_old, true);
   assert.equal(
     urls[0],
-    "https://raw.githubusercontent.com/Zieviox/promptpipe-plugins/rewrite/catalogue.json",
+    "https://raw.githubusercontent.com/Zieviox/promptpipe-plugins/main/catalogue.json",
   );
 });
 
