@@ -50,6 +50,20 @@ const plugin_remove = (s) => {
   );
 };
 
+// The plugin on its page, or the one picked under Start from on Make a plugin with AI.
+const plugin_picked_get = (s) => sheet_of(s).id || sheet_of(s).start;
+
+const plugin_export = async (s) => {
+  const r = await PP.call_try("plugin_export", { plugin: plugin_picked_get(s) });
+  if (r) PP.toast(`Saved in the app folder: ${r.path}`);
+};
+
+const plugin_text_copy = async (s) => {
+  const r = await PP.call_try("plugin_text_build", { plugin: plugin_picked_get(s) });
+  const done = "Copied: paste it to an AI and say what to change";
+  if (r) PP.call_try("clipboard_write", { text: r.text }, done);
+};
+
 const plugin_guide_open = (s) => {
   const p = s.plugins.find((x) => x.id === sheet_of(s).id);
   if (p && p.manifest.guide)
@@ -87,6 +101,8 @@ const PLUGIN_FNS = {
       "Done. Restart the app to use it.",
     ),
   plugin_copy: (s) => PP.call_try("plugin_copy", { plugin: sheet_of(s).id }, "Copied"),
+  plugin_export,
+  plugin_text_copy,
   plugin_remove,
 };
 

@@ -103,6 +103,26 @@ const guide_text_get = (state) => {
   return typeof text === "string" ? text : "Loading…";
 };
 
+// Make a plugin with AI: start from a new plugin, or from any plugin (built-in ones too) to
+// export it or have an AI change it. `start` in the sheet's data is the picked one's id.
+const NEW_PLUGIN = "A new plugin";
+const plugin_guide_get = (state, data, title) => {
+  const picked = state.plugins.find((x) => x.id === data.start);
+  const names = state.plugins.map((x) => x.manifest.name).sort((a, b) => a.localeCompare(b));
+  return {
+    TITLE: title,
+    HINT: picked
+      ? `Copy the plugin guide and ${picked.manifest.name}'s files, paste them into an AI, then say what to change. Or export them as a zip.`
+      : "Copy the plugin guide and a request, paste them into an AI, then say what the plugin should do. Claude (claude.ai) writes these well, even on the free plan.",
+    STARTS: [NEW_PLUGIN, ...names].map((NAME) => ({ NAME })),
+    START: picked ? picked.manifest.name : NEW_PLUGIN,
+    PICKED: !!picked,
+    GUIDE: guide_text_get(state),
+    ANSWER: PP.typed_get(state, "install:answer", ""),
+    LINK: PP.typed_get(state, "install:link", ""),
+  };
+};
+
 const plugin_flags_get = (state, p) => ({
   GUIDE: !!p.manifest.guide,
   SETTINGS: (p.manifest.settings || []).length > 0,
@@ -186,19 +206,10 @@ PP.plugin_set({
     CREDENTIAL_NEW: FORM_NEW,
     sheet_parts_c: {
       plugins: plugins_get,
-      plugin_guide: (state) => ({
-        TITLE: "Make a plugin with AI",
-        GUIDE: guide_text_get(state),
-        ANSWER: PP.typed_get(state, "install:answer", ""),
-        LINK: PP.typed_get(state, "install:link", ""),
-      }),
+      plugin_guide: (state, data) => plugin_guide_get(state, data, "Make a plugin with AI"),
       plugin: plugin_get,
       plugin_settings: plugin_settings_get,
-      install: (state) => ({
-        TITLE: "Install a plugin",
-        ANSWER: PP.typed_get(state, "install:answer", ""),
-        LINK: PP.typed_get(state, "install:link", ""),
-      }),
+      install: (state, data) => plugin_guide_get(state, data, "Install a plugin"),
       credentials: credentials_get,
       credential_add: credential_add_get,
     },

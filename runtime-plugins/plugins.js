@@ -197,13 +197,20 @@ const block_add = async (state, manifest) => {
   );
 };
 
+// Only plugin.json and the files it lists: an export's plugin guide or an AI's notes stay out.
+const plugin_files_get = (files, manifest) =>
+  Object.fromEntries(
+    ["plugin.json", ...(manifest.files || [])].filter((n) => n in files).map((n) => [n, files[n]]),
+  );
+
 // from: { entry } (a catalogue offer), { url }, { zip } (bytes) or { files } (an AI's answer).
 // A name already taken asks first (`confirmed`); a new block plugin goes into the active profile.
 const plugin_install = async (state, from) => {
-  const files = await files_get(from);
-  if (!files || !files["plugin.json"])
+  const given = await files_get(from);
+  if (!given || !given["plugin.json"])
     return { error: { code: "invalid_argument", message: "No plugin.json in it" } };
-  const manifest = JSON.parse(files["plugin.json"]);
+  const manifest = JSON.parse(given["plugin.json"]);
+  const files = plugin_files_get(given, manifest);
   const taken = state.plugins.find((p) => p.id === manifest.id);
   if (taken && !from.confirmed && taken.copy !== "updated")
     return { conflict: { plugin: taken, manifest } };

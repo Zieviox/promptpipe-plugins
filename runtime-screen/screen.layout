@@ -35,6 +35,12 @@
 ### ⊕ @quick_edit "Quick Edit: the profile's blocks for this chat, and files to add" | Message t :: @DRAFT -- ml6 | ⤢ @bigger "Bigger or smaller message box" | ↑ b_send @send -- hd@STOP "Send" | ■ b_send @stop -- hd@STOP- "Stop the reply"
 ### Send U ctrl+enter @send
 
+// The message box full screen (⤢ or Ctrl+E): the bar's own text with the page to write in. ⤢ or
+// Back makes it small again with the text kept; Send sends and goes back to the chat.
+# Message box | ⤢ @bigger "Smaller message box" | ↑ b_send @send_big -- hd@STOP "Send" | ■ b_send @stop -- hd@STOP- "Stop the reply"
+## Message t :: @DRAFT -- ml
+## Send U ctrl+enter @send_big
+
 # Chat sheet -- d hd
 // Wireframe "Chat" sheet: the name row opens Rename, then tags, Actions,
 // Versions and branches, History.

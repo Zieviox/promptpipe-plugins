@@ -1,10 +1,10 @@
 {
   "id": "runtime-plugins",
   "name": "Plugins",
-  "version": "1.0.2",
-  "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, and copying a built-in plugin to change it.",
+  "version": "1.1.0",
+  "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, copying a built-in plugin to change it, and exporting any plugin as a zip or as text for an AI.",
   "tags": ["runtime"],
   "pp": 1,
   "order": 50,
-  "files": ["vendor/fflate.js", "plugins.js"]
+  "files": ["vendor/fflate.js", "plugins.js", "export.js"]
 }

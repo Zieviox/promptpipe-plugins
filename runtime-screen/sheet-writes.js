@@ -146,9 +146,17 @@ const log_write = (state, data, [name], value) => {
   if (type) PP.ui_set(() => ({ log_type: type[0] }));
 };
 
-// Make a plugin with AI's boxes: the AI's answer and the link, kept as typed.
-const install_write = (state, data, [name], value) =>
-  PP.typed_set(`install:${String(name).toLowerCase()}`, value);
+// Make a plugin with AI: the plugin to start from (by its name; the page reopens on it), and the
+// boxes, the AI's answer and the link, kept as typed.
+const install_write = (state, data, [name], value) => {
+  if (name !== "START") return PP.typed_set(`install:${String(name).toLowerCase()}`, value);
+  const picked = state.plugins.find((x) => x.manifest.name === value);
+  PP.ui_set((ui) => {
+    const top = ui.sheets[ui.sheets.length - 1];
+    const start = picked ? picked.id : null;
+    return { sheets: [...ui.sheets.slice(0, -1), { ...top, data: { ...data, start } }] };
+  });
+};
 
 const WRITES = {
   section: section_write,

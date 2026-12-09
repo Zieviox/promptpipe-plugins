@@ -105,6 +105,11 @@ const CHAT_FNS = {
   quick_edit: cmd("quick_edit"),
   bigger: cmd("composer_big"),
   send: cmd("send"),
+  // Send from the full-screen box: back to the chat to see the reply come in.
+  send_big: () => {
+    PP.sheet_close();
+    PP.command_run("send");
+  },
   stop: cmd("stop"),
 };
 

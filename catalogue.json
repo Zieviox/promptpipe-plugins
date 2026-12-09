@@ -149,8 +149,8 @@
     {
       "id": "runtime-plugins",
       "name": "Plugins",
-      "version": "1.0.2",
-      "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, and copying a built-in plugin to change it.",
+      "version": "1.1.0",
+      "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, copying a built-in plugin to change it, and exporting any plugin as a zip or as text for an AI.",
       "tags": [
         "runtime"
       ],
@@ -158,9 +158,10 @@
       "path": "runtime-plugins",
       "built_in": true,
       "hashes": {
-        "plugin.json": "48d1370fe93b9fe8255f71601715513e1c3802a356e54a2b339134756b8fb6ce",
+        "plugin.json": "76b718cedbadb63f9008dad8f615c324c2bd29406c508974dbf7662fbff19930",
         "vendor/fflate.js": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83",
-        "plugins.js": "75417885f3271c2a55f02289716dee646cbb23dc5b14844d2adda390816730fd"
+        "plugins.js": "61153661e019cc11a0209d968a03a9169d300b5ec087facee9a0b3e8334671ac",
+        "export.js": "7d989a075e55e54b6eb85ddacc0a1f45f773fff4056e4756269be49be645319f"
       }
     },
     {
@@ -209,7 +210,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.7.1",
+      "version": "1.8.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,14 +220,14 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "2a100fc0325f479ec6c81fa4916b8d8c514bd23eb3e4162db10e6f52b5ae3021",
+        "plugin.json": "4a444b3c2719c0ce76250d6712441b54443d34164507123a3be7e708d5eedc90",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "c8916fca0000b5fcda7e26f56d44cf22ad9c7482bb8d4d12fbfcf59f94a3ab38",
+        "vendor/iske.js": "c612b9f1af3ee3d366c235aebb47ab86eb494af8824d76afb57aecb7b6625bde",
         "screen.css": "c598fba27b830446bb228d89813200ca3ef3a8d646b0359dd0e0e68c4085c455",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
-        "commands.js": "8553b50a98b3f5787b15fd733f7d38ffac43bf4059078d8d48dfc0ce38373549",
+        "commands.js": "8a41ac8e95bec38642119902a3ea29529903cbf3945a87fc42c5036264adc896",
         "actions.js": "05a32cb1d1275851c05ca9eb426c1052b5f41403992ae13903ca84917a0d500b",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
         "screen-data.js": "7c870c5e7bf7f601d7af489ab4f9603b301ac1ed985e915be3853a784ea66a41",
@@ -234,22 +235,22 @@
         "app-data.js": "7e0be337cd8ae28e1e1a63f4f561e9f5c69a75bb529d3a0d320d7e4fc7f8a254",
         "sheet-data.js": "6ee41360865c9472a023ee401ba1bbef3f1bd2fa5e367698638f9c9a53db3152",
         "profile-data.js": "d16ba52796f21b2c7c967804aead4fbf79e614cd8f6f3a5790da34f88cd131a1",
-        "plugin-data.js": "e9859be3d7175e2748717084e6453c786bbf3b625b49194a67608237f7c05e90",
+        "plugin-data.js": "a38da7c3c9ba8498f8af78558c4f7dbc2e857a8f0ec79fdb6f2160bc4149a2d1",
         "info-data.js": "7cee42e8cc2b466e438f749bb6074fac9126599924087aafb903e77acf3604c1",
-        "sheets.js": "af5850f9b5f9143bb7d0daeda973125a6a6c2b5c2519f1a1cf4389c0ed636ba0",
-        "screen-functions.js": "71686c108ef8c9f2f7b9a8e4c617bf1b74c1595c3f6d645f44ab6b1dc896321e",
+        "sheets.js": "36bc151d83478b8069edd7edd02f59156b805096cb2d9eb7ab0c65ba7fd4c6ed",
+        "screen-functions.js": "7bb9ade66cbeb57d19d4d8c25345f8208f60ba79979e24a7e8235117e2cdfa6c",
         "sheet-functions.js": "bdf30af8e6a94bfad6126e6068817cd24a64adc4b3268e4443cdf58177fbd6e1",
         "profile-functions.js": "76a729637bc2302d441878a6d0d860fa333c453a2dd372226f789ab8a6d28382",
-        "plugin-functions.js": "b76bcbf9f8a42475c3d9e5f8439a0b8d8041d00de7a1f059fc50ee0a8ef4b0cc",
-        "sheet-writes.js": "de7cc1f28901b69d0bce738d7ac9a8a5c94febd6b400513fdcb64c9d47634773",
+        "plugin-functions.js": "119b021fc88655ddafd5eaddcfe15cafbe0b4228a94c36fe75f2313b36cdd930",
+        "sheet-writes.js": "34d444bf3d37bddb361c69dbf6aa1c9fe778f8a503b5e127e2b9870ef01746bb",
         "playground-data.js": "c96cfcaaffbc0d8cae88d852347036b348aec04cb61c090b7aeacb2f46e7e606",
         "playground-writes.js": "5e33aa8bc15f3ad663bbcc9362e5f29c74f0a84429df5a60a1c52d2b677447ed",
-        "screen.layout": "8468b05812accb480186d85d94fc69b8809d3f746e9278e697029613d0dddce2",
+        "screen.layout": "5c2fe3687025fd0cce246b19bade05ab09c75fadad78f3a7cf9e4c3c94f6d288",
         "settings.layout": "8d7daa24d9310908371c53c51df6f4c3c0d160bb699c31dcd12479fb6bbe89a6",
-        "sheets.layout": "8b57f84981b0786a32f7029d5eb6ffddd904f30099a3d9ab92679f028f2a72de",
+        "sheets.layout": "36116cc99e9077d9557d39430294c112d5ead227ff93d652a4cea5e751420c55",
         "screen.style": "881ae2647246a54466682f8d2d6647a3e73f5e89fe556c69d3b31d3b9d245b7f",
         "mount.js": "9efa321e7e48b9fad17743eba65cf3c426ad4699935eddad7685b7e1a61c22a9",
-        "screen.js": "28a36c7aa925c576a20b1e61925742542b7da9994a75555de1f1bfdb9be3fb70"
+        "screen.js": "467eb21dc043148116d85f204e9af908cb265ece5498f76f106170ce8d2a6d73"
       }
     },
     {

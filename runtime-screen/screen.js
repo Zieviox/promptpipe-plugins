@@ -18,7 +18,6 @@ const UI_NEW = {
   tour: null,
   typed: {},
   find_query: "",
-  composer: { big: false },
   unfolded: [],
   loads: {},
   unseen: {},
@@ -92,7 +91,6 @@ const back_run = () => {
     return true;
   }
 
-  if (ui.composer.big) return close({ composer: { big: false } });
   return false;
 };
 

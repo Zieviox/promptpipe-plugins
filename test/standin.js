@@ -172,6 +172,9 @@ const server_start = (core) =>
         return send("text/html", fs.readFileSync(path.join(LOADER, "index.html")));
       if (url.pathname.startsWith("/ui/"))
         return send("text/javascript", fs.readFileSync(path.join(LOADER, url.pathname.slice(4))));
+      // The guides, next to the loader in the app's assets (the core's router serves /docs/ too).
+      if (url.pathname.startsWith("/docs/"))
+        return send("text/plain", fs.readFileSync(path.join(LOADER, "..", url.pathname.slice(1))));
       if (url.pathname.startsWith("/plugins/")) {
         const [id, name] = url.pathname.slice(9).split(/\/(.*)/);
         if ((core.installed || {})[id]) return send(type_get(name), core.installed[id][name] || "");

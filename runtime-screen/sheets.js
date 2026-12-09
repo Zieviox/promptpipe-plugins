@@ -57,6 +57,7 @@ const GROUP_NAMES = {
   guide: "Guide",
   site_chats: "On the site",
   turn: "Message",
+  composer: "Message box",
 };
 const SECTIONS = [
   "Look",

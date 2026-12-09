@@ -44,7 +44,7 @@ const core_make = () => {
 };
 
 // The phone's side: the API's answers, an empty key list, the history kept, the bars and keyboard
-// set (nothing to see here), and the signed catalogue's files fetched.
+// set (nothing to see here), the clipboard, and the signed catalogue's files fetched.
 const platform_build = (core) => ({
   http_fetch: (d) => {
     if (d.url.endsWith("/models")) return { status: 200, body: '{"data":[{"id":"test-model"}]}' };
@@ -58,6 +58,11 @@ const platform_build = (core) => ({
   bars_set: () => ({}),
   keyboard_set: () => ({}),
   vibration_start: () => ({}),
+  // What was copied, for a test to read (core.clipboard).
+  clipboard_write: (d) => {
+    core.clipboard = d.text;
+    return {};
+  },
   // The phone reloads the screen; the test reloads the page when it sees this.
   app_start: () => {
     core.started = (core.started || 0) + 1;

@@ -48,7 +48,6 @@ const chat_open = async (id) => {
     chat: id,
     drawer: false,
     unseen: { ...ui.unseen, [id]: undefined },
-    composer: { big: false },
     bottom: true,
   }));
   if (!id) return;
@@ -330,8 +329,9 @@ const COMMANDS = [
     })),
   ),
   C("last_edit", "Edit and resend last message", "Message box", "ArrowUp", last_edit),
-  C("composer_big", "Bigger or smaller message box", "Message box", "Ctrl+E", () =>
-    PP.ui_set((ui) => ({ composer: { big: !ui.composer.big } })),
+  // The message box full screen (its own page, "Message box"), or back in the bar: same draft.
+  C("composer_big", "Bigger or smaller message box", "Message box", "Ctrl+E", (s) =>
+    (PP.sheet_top_get(s) || {}).name === "composer" ? PP.sheet_close() : sheet_open("composer"),
   ),
   C("quick_edit", "Quick Edit", "Message box", "", () => sheet_open("quick")),
   C("text_file", "Put a text file in the box", "Message box", "", (s) =>
