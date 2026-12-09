@@ -14,7 +14,7 @@
 ### @BEFORE @turn_before -- hd@BEFORE-
 ### You -- hd@ROLE-reply
 #### @TEXT T -- bu ec
-#### Copy _hint @copy_mine "Copy your message" | Edit _hint @edit_mine "Edit and send again: it starts a branch"
+#### ⧉ @copy_mine "Copy your message" | ✎ @edit_mine "Edit and send again: it starts a branch"
 ### @SITE -- hd@ROLE-user
 #### @THINK_LABEL _hint -- ec hd@THINKING-
 ##### @THINKING T
@@ -23,8 +23,8 @@
 #### @PROBLEM T -- hd@PROBLEM-
 #### Retry @retry -- hd@FAILED- | Edit @fail_edit -- hd@FAILED- | Dismiss @dismiss -- hd@FAILED-
 #### Send now @send_now -- hd@QUEUED- | Remove @dismiss -- hd@QUEUED-
-#### ⋯ -- ec hd@SAVED- | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint -- hd@SAVED-
-##### Copy _hint @copy | Quote _hint @quote | ↻ @send_again "Send again" | Open the site _hint @site_view | ⋮ @turn_more "More"
+#### ⋯ _hint -- e@ACTIONS hd@SAVED- | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint -- hd@SAVED-
+##### ⧉ @copy "Copy" | ❝ @quote "Quote" | ↻ @send_again "Send again" | ↗ @site_view "Open the site" | ⋮ @turn_more "More"
 ##### @TAGS C -- hd@TAGS-
 ##### Add tag @tag_add
 #### @AFTER @turn_after -- hd@AFTER-

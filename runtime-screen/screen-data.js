@@ -108,8 +108,8 @@ const turn_notes_get = (state, chat, turns, index) => {
     .reduce((n, h) => ({ before: n.before || h.before, after: n.after || h.after }), {});
 };
 
-// Look › Quick actions under replies: on the newest turn only, on every turn, or on none (they
-// stay in the reply's More). A turn with versions keeps its footer for the arrows.
+// Look › Quick actions under replies: open on the newest reply only, on every reply, or on none.
+// The footer (⋯, version arrows, time) shows on every reply; ACTIONS only says if it starts open.
 const actions_on = (state, i, count) => {
   const mode = PP.setting_get(state, "look.quick_actions");
   return mode === "every" || (mode !== "off" && i === count - 1);
@@ -119,14 +119,13 @@ const turn_items_build = (state, chat, turns, site) =>
   turns.flatMap((t, i) => {
     const [mine, reply] = turn_item_build(state, t, site);
     const notes = chat ? turn_notes_get(state, chat, turns, i) : {};
-    const actions = actions_on(state, i, turns.length);
     return [
-      { ...mine, BEFORE: (notes.before && notes.before.text) || "", INDEX: i, ACTIONS: actions },
+      { ...mine, BEFORE: (notes.before && notes.before.text) || "", INDEX: i },
       {
         ...reply,
         AFTER: (notes.after && notes.after.text) || "",
         INDEX: i,
-        FOOTER: actions || !!reply.VERSION_TEXT,
+        ACTIONS: actions_on(state, i, turns.length),
       },
     ];
   });

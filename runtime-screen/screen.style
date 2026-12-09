@@ -78,12 +78,10 @@ color %on-error
 color %error
 
 // The send and stop button: M3 filled icon button (FilledIconButtonTokens: primary
-// container, on-primary icon, full round 40). Used as b_send.
+// container, on-primary icon; Iske draws a 40 round container in a 48 target). Used as b_send.
 # send
 background %primary
 color %on-primary
-radius 20
-width 40
 
 // Muted chips: tags that come from the chat, not this message. Used as C_muted.
 # muted
