@@ -157,8 +157,7 @@
 ## This chat's profile · tap to change @S.PROFILES L :: @S.PROFILE -- cd
 ## Use the profile x :: @S.USE
 ### @S.USE_TEXT T
-## Blocks, sent top to bottom T_hint | Reorder @move_toggle -- hd@UI.MOVING | Done @move_toggle -- hd@UI.MOVING-
-## @S.BLOCKS L -- m m@UI.MOVING
+## Blocks, sent top to bottom @S.BLOCKS L -- m m@UI.MOVING | Reorder @move_toggle -- hd@UI.MOVING | Done @move_toggle -- hd@UI.MOVING-
 ### @NAME x :: @ON -- hd@IS_MESSAGE
 #### @SUB T
 ### @NAME T -- hd@IS_MESSAGE-

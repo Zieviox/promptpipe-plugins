@@ -209,7 +209,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -219,10 +219,10 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "17b97e6977e035f15ab448f7979a215f326d45491835d696737a85f5299fcab1",
+        "plugin.json": "2a100fc0325f479ec6c81fa4916b8d8c514bd23eb3e4162db10e6f52b5ae3021",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "9dea32249e727eff84fff50eb4352e58fbd828d59b9691f3f2219d522bb5efa6",
+        "vendor/iske.js": "c8916fca0000b5fcda7e26f56d44cf22ad9c7482bb8d4d12fbfcf59f94a3ab38",
         "screen.css": "c598fba27b830446bb228d89813200ca3ef3a8d646b0359dd0e0e68c4085c455",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
@@ -244,7 +244,7 @@
         "sheet-writes.js": "de7cc1f28901b69d0bce738d7ac9a8a5c94febd6b400513fdcb64c9d47634773",
         "playground-data.js": "c96cfcaaffbc0d8cae88d852347036b348aec04cb61c090b7aeacb2f46e7e606",
         "playground-writes.js": "5e33aa8bc15f3ad663bbcc9362e5f29c74f0a84429df5a60a1c52d2b677447ed",
-        "screen.layout": "88310f24008fa769538b2d65589f823cbfaa7a476415eafd032b47793a5c2d27",
+        "screen.layout": "8468b05812accb480186d85d94fc69b8809d3f746e9278e697029613d0dddce2",
         "settings.layout": "8d7daa24d9310908371c53c51df6f4c3c0d160bb699c31dcd12479fb6bbe89a6",
         "sheets.layout": "8b57f84981b0786a32f7029d5eb6ffddd904f30099a3d9ab92679f028f2a72de",
         "screen.style": "881ae2647246a54466682f8d2d6647a3e73f5e89fe556c69d3b31d3b9d245b7f",
