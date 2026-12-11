@@ -76,7 +76,7 @@
     "warn": ["#9a6400", "#e8b04b"]
   };
   var LETTER = /^(?:([LTICU]|dt|[btxs])(\d+|_[\w-]+)?|(_[\w-]+))$/;
-  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd", "ad"];
+  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "of", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd", "ad"];
   var DRAWER = /^df?[seub]?$/;
   var drawerOf = (g) => g && g.mods.find((m) => DRAWER.test(m.id));
   var SIZES = [0, 12, 14, 16, 22, 24];
@@ -687,7 +687,7 @@
 
   // impl/js/src/app.js
   function lintConds(n, warn2) {
-    ["hd", "ht"].forEach((id) => {
+    ["hd", "ht", "of"].forEach((id) => {
       const ms = n.mods.filter((x) => x.id === id && x.src && x.val !== void 0);
       const norm = (v2) => v2 === "" ? "0" : v2;
       const clash = ms.some((a) => ms.some((b) => a.src === b.src && norm(a.val) !== norm(b.val)));
@@ -1290,8 +1290,17 @@
     if (n.children.length) return renderGroup(n, cx);
     return renderText(n, cx);
   }
+  function turnOff(node) {
+    node.off = true;
+    if (node.on) node.on = { hover: node.on.hover, leave: node.on.leave };
+    delete node.change;
+    if ("readOnly" in node) node.readOnly = true;
+    if (node.toggle) node.toggle = { ...node.toggle, readOnly: true, change: null };
+    return node;
+  }
   function decorate(node, n, cx) {
     if (allHold(n, "ht", cx.scope, ctxOf(cx))) node.lit = true;
+    if (allHold(n, "of", cx.scope, ctxOf(cx))) turnOff(node);
     const bd = badges(n, cx.scope, ctxOf(cx));
     if (bd.length) node.badges = bd;
     const look = Object.keys(LOOKS).find((k) => hasMod(n, k));
@@ -1689,6 +1698,7 @@
     if (!g || !g.lit || !a.from || a.from.startsWith("guide:")) return false;
     return !keysUnder(before.byKey[g.lit]).has(a.from);
   }
+  var isOff = (before, a) => !!(a.from && before.byKey[a.from] && before.byKey[a.from].off);
   function intercept(store, a, before) {
     if (store.state.tipMode && TAPS.includes(a.t) && a.from && !a.pass) {
       return { t: "tip", k: a.from, rich: true, act: { ...a, pass: true } };
@@ -1718,6 +1728,7 @@
   function act(app, store, action, env = {}) {
     const before = view(app, store, env);
     const a = intercept(store, action, before);
+    if (a && TAPS.includes(a.t) && isOff(before, a)) return { store, effects: [{ type: "log", text: "off: the line is turned off" }] };
     if (!a) return { store, effects: [{ type: "log", text: "blocked: the guide lights another line" }] };
     let r = reduce(app, store, a, env);
     if (a.then) r = { ...reduce(app, r, { t: a.then }, env), effects: r.effects };
@@ -1783,10 +1794,16 @@
   }
   var STICK = { bottom: " stick-b", top: " stick-t" };
   var JUSTIFY = { center: "center", start: "flex-start", end: "flex-end" };
+  function turnOff2(vn) {
+    vn.cls += " off";
+    vn.attrs["aria-disabled"] = "true";
+    if (vn.tag === "button") vn.props = { ...vn.props || {}, disabled: true };
+  }
   function deco(vn, node, D) {
     vn.key = node.k;
     vn.attrs = { ...vn.attrs || {}, "data-k": node.k };
     if (node.lit) vn.cls += " hl";
+    if (node.off) turnOff2(vn);
     if (node.badges) addBadges(vn, node.badges);
     if (node.shape) (node.tuck ? vn.kids[0] : vn).cls += " " + node.shape;
     if (node.follow) vn.cls += " follow";
@@ -2796,7 +2813,10 @@ button.item{cursor:pointer}
 /* Move arrows: M3 standard icon buttons, 48 touch target, on-surface-variant; dim (38%) at the ends. */
 .mv{display:flex;align-items:center;flex:none}
 .mv .item.iconbtn{color:var(--m-on-surface-variant);font-size:calc(24px*var(--u))}
-.mv .item.iconbtn:disabled{opacity:.38}
+/* Off (M3 disabled, "-- of"; also the move arrows at the ends): content 38%, no state layer,
+   same size. */
+.off,.item:disabled{opacity:.38;cursor:default}
+:is(.off,.item:disabled):active::before{opacity:0}
 .drag{cursor:grab;color:var(--m-on-surface-variant);padding:0 calc(2px*var(--u));font-size:calc(16px*var(--t));flex:none}
 .over{outline:calc(2px*var(--u)) solid var(--m-primary)}
 .chk{width:calc(22px*var(--u));height:calc(22px*var(--u));flex:none;accent-color:var(--m-primary)}
