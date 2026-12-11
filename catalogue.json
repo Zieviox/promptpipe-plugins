@@ -16,6 +16,27 @@
       }
     },
     {
+      "id": "cards",
+      "name": "Character card",
+      "version": "1.0.0",
+      "description": "Character cards (V1, V2, V3; PNG or JSON) with their lorebooks. Cards live in the Prompt Library; a chat picks one in Quick edit, and the Character card block of the profile sends its text.",
+      "tags": [],
+      "min_app": "0.9.0",
+      "path": "cards",
+      "built_in": true,
+      "hashes": {
+        "plugin.json": "98359a8b42d8a675bfc922e82958948ee0fc7c74e03e9e13b458ce311ed82d73",
+        "card-read.js": "b2337f1da42e12c20b082459edd6a9f4a80b5ae1c70a2d4ef2ba1c8dc07009b2",
+        "card-text.js": "d643f7fd784957b65ab733d4f57658d7cac802ec9b932abe4f6a21b9693d1c25",
+        "cards-store.js": "c55182aa78fad8697c5005f6370f3741f9ec5471b3aa67b068943f036595d657",
+        "cards.js": "3bcdfc9d7a43d7ca75476c2b04d59501d834cdc27a97cd64c378dd16f21e510a",
+        "cards-screen.js": "63ed9362cfea01c4e91983000c4aba8044fca094eba9bdd0e64bb99687eafb21",
+        "cards-actions.js": "57206ead19826c7740af01e189bc398d76aeb4de22a1d8021deefa6143f862b5",
+        "cards.layout": "7ac72e5830bad0e195876018fe49a87e565f25839811f6c30a224d49606624f9",
+        "GUIDE.md": "ef7b497b1564158b547bb47f73838db025ceb4cac08df5fecf131d83822cb4d0"
+      }
+    },
+    {
       "id": "deepseek",
       "name": "DeepSeek",
       "version": "3.0.0",
@@ -192,7 +213,7 @@
     {
       "id": "runtime-records",
       "name": "Records and settings",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "The app's records: the generic record operations over every collection, the value that applies (linked or own), and saving each collection where its schema says.",
       "tags": [
         "runtime"
@@ -201,10 +222,10 @@
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
-        "plugin.json": "e5100c92fa9376edaea2dfdcbf57e8e87a2e7cbdf02d67248f482f4cad274629",
+        "plugin.json": "3ce16fbccbcf097bc5348d29d032c088415a5d448f29d0f69a83841ed36bc229",
         "records.js": "c2e50927f5f1550bd921f0592f11dc99cacb08433cd337f1b5615c7db4e9905e",
         "export.js": "b8020b12f7239ab745c48ddb34a26d2381644d4741188bb186195b39286e12ff",
-        "schemas.json": "4254c37ed97574e41881c92cc9999d757f8b717926aafa0d6f7240abc87e83d4"
+        "schemas.json": "f2c78a9ed976f868fec9a8f9a1a4fa85df2874b60d1d30efe22a3d505a933115"
       }
     },
     {
@@ -230,7 +251,7 @@
         "commands.js": "6127c804114779b1374990f03c273b1592860bcb95304834ef8b7f8f88fe0e2b",
         "actions.js": "87157c827f2c93f8baacf603588a3382da51fa4fe06f45bf16c3e561500b2f3f",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "7e422e35ac37ea4f86d29a6bb1c17aff6d74b5299942c9b402397319f88b60f5",
+        "screen-data.js": "a49734c1109e05d33efb7817a349a71b8908d2254f0e70cea274590e10a6b0db",
         "find.js": "acfff099ee9ef9c5b679575e71d889ed9275acfc898e2dfb44553114e8344762",
         "app-data.js": "7e0be337cd8ae28e1e1a63f4f561e9f5c69a75bb529d3a0d320d7e4fc7f8a254",
         "sheet-data.js": "f3646b44294f590395b5f4e59794bbeb3a321aa8c51ae6637fd637a4bac925a8",
@@ -290,7 +311,7 @@
     {
       "id": "runtime-storage",
       "name": "Storage",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Storage: outside changes answered in one dialog, the local API's token, connections, the storage check, and the first things after the app starts.",
       "tags": [
         "runtime"
@@ -299,8 +320,8 @@
       "path": "runtime-storage",
       "built_in": true,
       "hashes": {
-        "plugin.json": "55941938984a026faf5f0f4579598d0ac9c2dc8a2cbe5463dd158b3ec79bbf23",
-        "storage.js": "e64271ed4934e26ccb9f75dd7abf4215846c0aa392bdff6c03778fd187b161cb"
+        "plugin.json": "06e71ae04d13f1b7f8325f7fd7305ce36f08fecb5c78e2b60329182c531a607d",
+        "storage.js": "c72173aa729d173ddc7d73670ef20931607cd7f3bd0f281b54399cd293cf9784"
       }
     },
     {

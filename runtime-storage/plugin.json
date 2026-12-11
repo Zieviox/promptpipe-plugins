@@ -1,7 +1,7 @@
 {
   "id": "runtime-storage",
   "name": "Storage",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Storage: outside changes answered in one dialog, the local API's token, connections, the storage check, and the first things after the app starts.",
   "tags": ["runtime"],
   "pp": 1,
