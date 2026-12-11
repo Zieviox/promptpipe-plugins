@@ -177,10 +177,11 @@ const last_edit = (state) => {
 };
 
 const scale_set = (state, by) => {
-  const now = PP.setting_get(state, "look.scale");
-  const value = by === 0 ? 100 : Math.max(60, Math.min(200, now + by));
+  const now = PP.setting_get(state, "appearance.scale");
+  const def = state.schemas.settings.find((d) => d.key === "appearance.scale");
+  const value = by === 0 ? def.default : Math.max(def.min, Math.min(def.max, now + by));
   PP.apply_try((s) =>
-    PP.record_set(s, { collection: "settings", fields: { "look.scale": value } }),
+    PP.record_set(s, { collection: "settings", fields: { "appearance.scale": value } }),
   );
   PP.toast(`UI scale ${value}%`);
 };
@@ -209,7 +210,7 @@ const site_view_toggle = async (state) => {
       ).catch(error_toast_open);
       if (added === undefined) return;
       if (added) page = added.id;
-      else if (!page) return PP.toast("That's the most pages at once (Settings › Sites)", true);
+      else if (!page) return PP.toast("That's the most pages at once (Settings › Provider)", true);
     }
   }
   PP.ui_set(() => ({ site_view: { open, page }, sheets: [], drawer: false }));
@@ -352,19 +353,28 @@ const COMMANDS = [
   C("plugins_reload", "Reload plugins", "Settings › Plugins", "Ctrl+Shift+R", () =>
     PP.call_try("app_start", { mode: "normal" }),
   ),
-  C("profiles_export", "Export all profiles", "Settings › Import and Export", "", (s, d) =>
-    PP.records_export("profiles", (d && d.ids) || s.config.profiles.map((p) => p.id)),
+  C(
+    "profiles_export",
+    "Export all profiles",
+    "Settings › Advanced › Import and Export",
+    "",
+    (s, d) => PP.records_export("profiles", (d && d.ids) || s.config.profiles.map((p) => p.id)),
   ),
-  C("profiles_import", "Import a profile", "Settings › Import and Export", "", () =>
+  C("profiles_import", "Import a profile", "Settings › Advanced › Import and Export", "", () =>
     PP.records_import("profiles"),
   ),
-  C("prompts_export", "Export the prompt library", "Settings › Import and Export", "", (s) =>
-    PP.records_export(
-      "prompts",
-      s.prompts.map((p) => p.id),
-    ),
+  C(
+    "prompts_export",
+    "Export the prompt library",
+    "Settings › Advanced › Import and Export",
+    "",
+    (s) =>
+      PP.records_export(
+        "prompts",
+        s.prompts.map((p) => p.id),
+      ),
   ),
-  C("prompts_import", "Import prompts", "Settings › Import and Export", "", () =>
+  C("prompts_import", "Import prompts", "Settings › Advanced › Import and Export", "", () =>
     PP.records_import("prompts"),
   ),
   C("plugin_file_install", "Install a plugin from a file", "Settings › Plugins", "", async () => {
@@ -373,16 +383,20 @@ const COMMANDS = [
     if (file) PP.command_run("plugin_install", { zip: PP.base64_decode(file.data) });
   }),
   C("credentials", "Credentials", "Settings", "", () => sheet_open("credentials")),
-  C("storage_check", "Storage Check", "Settings › Chats and Storage", "", () =>
+  C("storage_check", "Storage Check", "Settings › Advanced › Chats and Storage", "", () =>
     sheet_open("storage_check"),
   ),
-  C("history", "Git History", "Settings › Chats and Storage", "", () =>
+  C("history", "Git History", "Settings › Advanced › Chats and Storage", "", () =>
     sheet_open("history", { all: true }),
   ),
   C("settings", "Settings", "Settings", "Ctrl+,", () => sheet_open("settings")),
-  C("scale_up", "Bigger UI", "Settings › Look", "Ctrl+=", (s) => scale_set(s, 5)),
-  C("scale_down", "Smaller UI", "Settings › Look", "Ctrl+-", (s) => scale_set(s, -5)),
-  C("scale_reset", "UI scale 100%", "Settings › Look", "Ctrl+0", (s) => scale_set(s, 0)),
+  C("scale_up", "Bigger UI", "Settings › Advanced › Appearance", "Ctrl+=", (s) => scale_set(s, 5)),
+  C("scale_down", "Smaller UI", "Settings › Advanced › Appearance", "Ctrl+-", (s) =>
+    scale_set(s, -5),
+  ),
+  C("scale_reset", "Default UI scale", "Settings › Advanced › Appearance", "Ctrl+0", (s) =>
+    scale_set(s, 0),
+  ),
   C("help", "Shortcuts and Help", "Help", "Ctrl+?", () => sheet_open("help")),
   C("help_mode", "Help Mode", "Help", "", () =>
     PP.ui_set((ui) => ({ help: !ui.help, help_card: null })),
@@ -390,7 +404,7 @@ const COMMANDS = [
   C("quick_start", "Quick Start", "Help", "", () => sheet_open("quick_start")),
   C("find", "Find", "everywhere", "Ctrl+K", () => sheet_open("find")),
   C("undo", "Undo", "everywhere", "Ctrl+Z", undo_run),
-  C("logs", "Logs", "Settings › Advanced", "", () => {
+  C("logs", "Logs", "Settings › Advanced › Troubleshooting", "", () => {
     // Opening it marks what's there as seen (the dot on Settings goes).
     PP.log_seen_set();
     sheet_open("log");

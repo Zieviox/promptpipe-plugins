@@ -47,7 +47,7 @@ const popup_list = (layout) =>
     "Changed outside the app",
   ]);
 const STYLE = PP.content_read("runtime-screen", "screen.style");
-// Look's accent (the style's primary colour), UI scale and text size (14 is 100%).
+// Appearance's accent (the style's primary colour), UI scale and text size (14 is 100%).
 // Each accent is [dark, light]: M3 primary is tone 80 in dark and tone 40 in light,
 // same hue and chroma (HCT, Material color utilities); every light one is >= 6.4:1
 // against white on-primary (WCAG AA 4.5:1). Iske has no colour library here, so
@@ -63,16 +63,16 @@ const ACCENTS = {
 // Without a theme, an accent you picked goes over screen.style's.
 const style_get = (state) => {
   const get = (key) => PP.setting_get(state, key);
-  const theme = get("look.theme");
-  const primary = ACCENTS[get("look.accent")];
+  const theme = get("appearance.theme");
+  const primary = ACCENTS[get("appearance.accent")];
   const over = theme ? PP.content_read(theme, "theme.style") : primary || "";
   const own = live.bare ? [] : plugin_files_get(state, ".style").map((f) => f.text);
   return [STYLE, ...own, over]
     .join("\n\n")
-    .replace(/^scale .*$/m, `scale ${Number(get("look.scale")) || 100}`)
+    .replace(/^scale .*$/m, `scale ${Number(get("appearance.scale")) || 100}`)
     .replace(
       /^text-scale .*$/m,
-      `text-scale ${Math.round(((Number(get("look.text")) || 14) / 14) * 100)}`,
+      `text-scale ${Math.round(((Number(get("appearance.text")) || 14) / 14) * 100)}`,
     );
 };
 const FULL = ".phone.full{width:100%;height:100%;border:0;border-radius:0;margin:0}";
@@ -243,7 +243,7 @@ const store_changed = (store, a) => {
 };
 
 const theme_dark_get = (state) => {
-  const mode = PP.setting_get(state, "look.mode");
+  const mode = PP.setting_get(state, "appearance.mode");
   return (
     mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
   );

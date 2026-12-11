@@ -46,6 +46,11 @@ const recent_add = (entry) => {
   }
 };
 
+// Where a setting's section is on the Settings page: four on show, the rest under Advanced.
+const SHOWN = ["Profiles", "Plugins", "Prompt Library", "Provider settings"];
+const place_get = (section) =>
+  SHOWN.includes(section) ? `Settings › ${section}` : `Settings › Advanced › ${section}`;
+
 // Everything Find knows: chats, functions (the commands) and settings, each with where it lives.
 const find_entries = (state) => [
   ...state.chats.map((c) => ({ id: c.id, label: c.name, place: "Chat", chat: c })),
@@ -55,7 +60,7 @@ const find_entries = (state) => [
     .map((d) => ({
       id: `setting:${d.key}`,
       label: d.label,
-      place: `Settings › ${d.section}`,
+      place: place_get(d.section),
       setting: d,
     })),
 ];
@@ -116,10 +121,7 @@ const find_pick = (state, id) => {
   if (entry.chat) return PP.chat_open(entry.chat.id);
   if (entry.setting)
     return PP.ui_set(() => ({
-      sheets: [
-        { name: "settings", data: {} },
-        { name: "section", data: { name: entry.setting.section } },
-      ],
+      sheets: [{ name: "settings", data: {} }, PP.sheet_of_group(state, entry.setting.section)],
     }));
   return PP.command_run(entry.id);
 };

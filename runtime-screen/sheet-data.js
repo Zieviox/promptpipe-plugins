@@ -38,14 +38,14 @@ const GROUPS = [
   ["Profiles", "Each profile's blocks, in the order they're sent", "profiles"],
   ["Plugins", "Install, update and remove plugins", "plugins"],
   ["Prompt Library", "System prompts you keep and link", "prompts"],
-  ["Look", "Theme, accent, quick actions", null],
-  ["Sites", "Pages at once, waiting for replies", null],
+  ["Provider", "Model, the site page, pages at once, waiting", "provider"],
+  ["Appearance", "Theme, accent, quick actions", null],
   ["Chats and Storage", "Chat folder, move chats, storage check", null],
   ["Git", "History and backup", null],
   ["Credentials", "API keys, tokens, passwords", "credentials"],
   ["Import and Export", "Profiles, prompts, name clashes", null],
   ["Local API", "Address, token, folder", null],
-  ["Advanced", "Reset, safe mode, logs", null],
+  ["Troubleshooting", "Reset, safe mode, logs", null],
   ["Help", "Shortcuts, quick start", null],
 ];
 
@@ -54,8 +54,8 @@ const choices_get = (state, def) => {
     state.plugins
       .filter((p) => (p.manifest.tags || []).includes(tag))
       .map((p) => ({ value: p.id, label: p.manifest.name }));
-  if (def.key === "look.scale")
-    return [90, 100, 115, 130].map((v) => ({ value: v, label: `${v}%` }));
+  if (def.key === "appearance.scale")
+    return [70, 85, 100, 115, 130].map((v) => ({ value: v, label: `${v}%` }));
   if (def.choices) return def.choices;
   const from = def.choices_from;
   if (from === "profiles")
@@ -68,7 +68,7 @@ const choices_get = (state, def) => {
 
 // One setting as a form row, by its type: a toggle, a choice (by its label), a text or number.
 const field_get = (state, def, value, key) => {
-  const choice = def.type === "choice" || def.key === "look.scale";
+  const choice = def.type === "choice" || def.key === "appearance.scale";
   const choices = choice ? choices_get(state, def) : [];
   const picked = choices.find((c) => c.value === value);
   return {

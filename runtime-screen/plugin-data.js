@@ -106,9 +106,22 @@ const guide_text_get = (state) => {
 // Make a plugin with AI: start from a new plugin, or from any plugin (built-in ones too) to
 // export it or have an AI change it. `start` in the sheet's data is the picked one's id.
 const NEW_PLUGIN = "A new plugin";
+// What Copy for AI would paste, in tokens (about 4 characters each), read once per choice.
+const size_get = (state, o) => {
+  const key = `plugin_guide:size:${[o.plugin, o.core, o.libraries, o.media].join(":")}`;
+  const text = PP.load_get(state, key, () =>
+    PP.call_send("plugin_text_build", o).then((r) => r.text),
+  );
+  if (typeof text !== "string") return "Counting…";
+  return `About ${Math.max(1, Math.round(text.length / 4000))}k tokens to paste`;
+};
+
 const plugin_guide_get = (state, data, title) => {
   const picked = state.plugins.find((x) => x.id === data.start);
   const names = state.plugins.map((x) => x.manifest.name).sort((a, b) => a.localeCompare(b));
+  const o = { plugin: picked && picked.id, core: !!data.core };
+  const both = { ...o, libraries: o.core && !!data.libraries, media: o.core && !!data.media };
+  const exports = !!picked || o.core;
   return {
     TITLE: title,
     HINT: picked
@@ -117,6 +130,11 @@ const plugin_guide_get = (state, data, title) => {
     STARTS: [NEW_PLUGIN, ...names].map((NAME) => ({ NAME })),
     START: picked ? picked.manifest.name : NEW_PLUGIN,
     PICKED: !!picked,
+    CORE: o.core,
+    LIBRARIES: both.libraries,
+    MEDIA: both.media,
+    EXPORTS: exports,
+    SIZE: exports ? size_get(state, both) : "",
     GUIDE: guide_text_get(state),
     ANSWER: PP.typed_get(state, "install:answer", ""),
     LINK: PP.typed_get(state, "install:link", ""),

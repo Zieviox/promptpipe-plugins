@@ -25,11 +25,11 @@
       "choices_from": "profiles"
     },
     {
-      "key": "look.mode",
+      "key": "appearance.mode",
       "type": "choice",
       "label": "Light or dark",
       "default": "system",
-      "section": "Look",
+      "section": "Appearance",
       "choices": [
         {
           "value": "system",
@@ -46,11 +46,11 @@
       ]
     },
     {
-      "key": "look.accent",
+      "key": "appearance.accent",
       "type": "choice",
       "label": "Accent",
       "default": "orange",
-      "section": "Look",
+      "section": "Appearance",
       "choices": [
         {
           "value": "orange",
@@ -75,37 +75,37 @@
       ]
     },
     {
-      "key": "look.theme",
+      "key": "appearance.theme",
       "type": "choice",
       "label": "Theme",
       "default": "",
-      "section": "Look",
+      "section": "Appearance",
       "choices_from": "themes"
     },
     {
-      "key": "look.scale",
+      "key": "appearance.scale",
       "type": "number",
       "label": "UI scale",
-      "default": 100,
-      "section": "Look",
+      "default": 70,
+      "section": "Appearance",
       "min": 60,
       "max": 200
     },
     {
-      "key": "look.text",
+      "key": "appearance.text",
       "type": "number",
       "label": "Text size",
       "default": 14,
-      "section": "Look",
+      "section": "Appearance",
       "min": 12,
       "max": 24
     },
     {
-      "key": "look.quick_actions",
+      "key": "appearance.quick_actions",
       "type": "choice",
       "label": "Quick actions under replies",
       "default": "newest",
-      "section": "Look",
+      "section": "Appearance",
       "choices": [
         {
           "value": "newest",
@@ -122,27 +122,27 @@
       ]
     },
     {
-      "key": "look.stay_at_bottom",
+      "key": "appearance.stay_at_bottom",
       "type": "toggle",
       "label": "Stay at the bottom while a reply comes in",
       "default": true,
-      "section": "Look",
+      "section": "Appearance",
       "description": "Only if you were already there. Scrolled up, your place never moves."
     },
     {
-      "key": "look.enter_sends",
+      "key": "appearance.enter_sends",
       "type": "toggle",
       "label": "Enter sends",
       "default": false,
-      "section": "Look",
+      "section": "Appearance",
       "description": "Shift+Enter makes a new line"
     },
     {
-      "key": "look.selection_ordered",
+      "key": "appearance.selection_ordered",
       "type": "toggle",
       "label": "Selections reach the keyboard in order",
       "default": true,
-      "section": "Look",
+      "section": "Appearance",
       "description": "Text selected bottom to top is told to the keyboard start first, as other apps do. Without it, HeliBoard and other keyboards built on Android's own don't delete such a selection on Backspace. Turn off if your keyboard acts oddly with selections."
     },
     {
@@ -150,7 +150,7 @@
       "type": "number",
       "label": "Pages at once",
       "default": 5,
-      "section": "Sites",
+      "section": "Provider settings",
       "min": 1,
       "description": "How many chats can be answered at the same time. More than 5 uses a lot of memory and can look like a bot to the site."
     },
@@ -159,7 +159,7 @@
       "type": "number",
       "label": "Give up after this long with no activity on the page",
       "default": 0,
-      "section": "Sites",
+      "section": "Provider settings",
       "min": 0,
       "description": "In minutes. 0 = no limit."
     },
@@ -168,7 +168,7 @@
       "type": "number",
       "label": "Give up after this long in total",
       "default": 0,
-      "section": "Sites",
+      "section": "Provider settings",
       "min": 0,
       "description": "In minutes. 0 = no limit."
     },
@@ -308,7 +308,7 @@
       "type": "choice",
       "label": "App screen",
       "default": "runtime-screen",
-      "section": "Advanced",
+      "section": "Troubleshooting",
       "choices_from": "screens"
     }
   ],

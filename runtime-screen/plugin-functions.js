@@ -51,17 +51,28 @@ const plugin_remove = (s) => {
 };
 
 // The plugin on its page, or the one picked under Start from on Make a plugin with AI.
-const plugin_picked_get = (s) => sheet_of(s).id || sheet_of(s).start;
+// The plugin a page is on (its own, or Make a plugin with AI's pick) and what to include with it.
+const plugin_picked_get = (s) => {
+  const d = sheet_of(s);
+  const core = !!d.core;
+  return {
+    plugin: d.id || d.start,
+    core,
+    libraries: core && !!d.libraries,
+    media: core && !!d.media,
+  };
+};
 
 const plugin_export = async (s) => {
-  const r = await PP.call_try("plugin_export", { plugin: plugin_picked_get(s) });
+  const r = await PP.call_try("plugin_export", plugin_picked_get(s));
   if (r) PP.toast(`Saved in the app folder: ${r.path}`);
 };
 
 const plugin_text_copy = async (s) => {
-  const r = await PP.call_try("plugin_text_build", { plugin: plugin_picked_get(s) });
-  const done = "Copied: paste it to an AI and say what to change";
-  if (r) PP.call_try("clipboard_write", { text: r.text }, done);
+  const o = plugin_picked_get(s);
+  const r = await PP.call_try("plugin_text_build", o);
+  const ask = o.core ? "say what happens" : "say what to change";
+  if (r) PP.call_try("clipboard_write", { text: r.text }, `Copied: paste it to an AI and ${ask}`);
 };
 
 const plugin_guide_open = (s) => {

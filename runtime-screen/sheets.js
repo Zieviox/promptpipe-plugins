@@ -60,13 +60,12 @@ const GROUP_NAMES = {
   composer: "Message box",
 };
 const SECTIONS = [
-  "Look",
-  "Sites",
+  "Appearance",
   "Chats and Storage",
   "Git",
   "Import and Export",
   "Local API",
-  "Advanced",
+  "Troubleshooting",
   "Help",
 ];
 
@@ -120,7 +119,7 @@ const EXTRAS = {
     ["token", "API token", ""],
     ["token_new", "Make a new token", "Apps using the old one need the new one"],
   ],
-  Advanced: [
+  Troubleshooting: [
     [
       "first_launch",
       "Reset to first launch",
@@ -154,11 +153,13 @@ const extra_text_get = (state, id, name, sub) => {
 
 const section_extras_get = (state, name) => {
   if (name === "Import and Export")
-    return PP.COMMANDS.filter((c) => c.place === "Settings › Import and Export").map((c) => ({
-      NAME: c.label,
-      SUB: "",
-      ID: `command:${c.id}`,
-    }));
+    return PP.COMMANDS.filter((c) => c.place === "Settings › Advanced › Import and Export").map(
+      (c) => ({
+        NAME: c.label,
+        SUB: "",
+        ID: `command:${c.id}`,
+      }),
+    );
   return (EXTRAS[name] || []).map(([id, label, sub]) => {
     const [NAME, SUB] = extra_text_get(state, id, label, sub);
     return { NAME, SUB, ID: id };

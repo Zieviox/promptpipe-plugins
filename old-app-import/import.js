@@ -109,11 +109,11 @@ const SETTINGS = [
   ["git.remote", "git.remote"],
   ["git.autoPush", "git.auto_push"],
   ["api.folder", "api.folder"],
-  ["ui.theme", "look.theme"],
-  ["ui.mode", "look.mode"],
-  ["ui.accent", "look.accent"],
-  ["ui.text", "look.text"],
-  ["ui.enterSends", "look.enter_sends"],
+  ["ui.theme", "appearance.theme"],
+  ["ui.mode", "appearance.mode"],
+  ["ui.accent", "appearance.accent"],
+  ["ui.text", "appearance.text"],
+  ["ui.enterSends", "appearance.enter_sends"],
   ["wait.idleMin", "sites.idle_min"],
   ["wait.maxMin", "sites.total_min"],
   ["maxReplies", "sites.pages"],
@@ -215,7 +215,7 @@ const settings_move = (old) => {
   for (const [from, to] of SETTINGS)
     if (path_get(old, from) != null && path_get(old, from) !== "")
       settings[to] = path_get(old, from);
-  if (path_get(old, "ui.scale")) settings["look.scale"] = Math.round(old.ui.scale * 100);
+  if (path_get(old, "ui.scale")) settings["appearance.scale"] = Math.round(old.ui.scale * 100);
   return settings;
 };
 
@@ -512,7 +512,7 @@ const report_build = (count, profiles, prompts, old, chats, backups) => [
   ...backups.map((b) =>
     b.backup
       ? `**Backed up:** ${b.path} (${Math.ceil(b.size / MB)} MB) to \`${b.backup}\` in the app folder.`
-      : `**Not backed up:** ${b.path}, ${b.why}. It's unchanged apart from a .nomedia marker, so nothing is lost, and it isn't deleted while it has no backup. Once that's fixed (free some space, say), use Settings › Chats and Storage › Import the old app's content again for a backup.`,
+      : `**Not backed up:** ${b.path}, ${b.why}. It's unchanged apart from a .nomedia marker, so nothing is lost, and it isn't deleted while it has no backup. Once that's fixed (free some space, say), use Settings › Advanced › Chats and Storage › Import the old app's content again for a backup.`,
   ),
 ];
 
@@ -590,19 +590,19 @@ PP.plugin_set({
     {
       id: "old_app_delete",
       label: "Delete the old app's folders",
-      place: "Settings › Chats and Storage",
+      place: "Settings › Advanced › Chats and Storage",
       run: folders_delete,
     },
     {
       id: "old_app_duplicates_remove",
       label: "Remove chats imported twice",
-      place: "Settings › Chats and Storage",
+      place: "Settings › Advanced › Chats and Storage",
       run: duplicates_remove,
     },
     {
       id: "old_app_import",
       label: "Import the old app's content again",
-      place: "Settings › Chats and Storage",
+      place: "Settings › Advanced › Chats and Storage",
       run: () =>
         PP.apply_try((s) =>
           PP.record_set(s, { collection: "settings", fields: { [DONE]: null } }),

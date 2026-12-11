@@ -30,8 +30,7 @@ runs it for you); `--backup` signs with the backup key.
 
 ## Iske (the screen's layout language)
 
-The screen plugin can draw the chat and the Chats drawer with Iske (Settings › Look › "Iske
-screen", a preview, off by default). Iske lives in its own repo, github.com/Zieviox/iske; the
+The screen plugin draws the whole app with Iske. Iske lives in its own repo, github.com/Zieviox/iske; the
 screen carries one built file of it, `runtime-screen/vendor/iske.js`, at the commit written in
 `runtime-screen/vendor/iske.version`. Never edit or copy that file by hand. To update it:
 

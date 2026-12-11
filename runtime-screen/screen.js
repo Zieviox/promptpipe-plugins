@@ -194,7 +194,7 @@ const told_set = (change) => PP.ui_set((ui) => ({ told: { ...ui.told, ...change 
 const told_get = () => PP.ui_get().told || {};
 
 const selection_send = (state) => {
-  const ordered = PP.setting_get(state, "look.selection_ordered");
+  const ordered = PP.setting_get(state, "appearance.selection_ordered");
   if (ordered !== told_get().keyboard) {
     told_set({ keyboard: ordered });
     PP.call_send("keyboard_set", { ordered }).catch(PP.error_log("The selection order setting"));

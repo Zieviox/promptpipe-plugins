@@ -23,7 +23,7 @@ const deep_remove = async () => {
   if (!r) return;
   if (r.chats)
     return PP.toast(
-      `${r.chats} chats still live in there. Remove chats imported twice first (Settings › Chats and Storage), then try again.`,
+      `${r.chats} chats still live in there. Remove chats imported twice first (Settings › Advanced › Chats and Storage), then try again.`,
       true,
     );
   PP.toast(`Removed (${r.removed} folders)`);

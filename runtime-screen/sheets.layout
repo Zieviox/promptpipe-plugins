@@ -33,6 +33,12 @@
 ## This chat and the page @S.COMMANDS L
 ### @NAME @command_run
 
+// Every chat's pages and waiting (the Sites section's settings, Gtex 2026-12-09).
+## Every chat
+### Pages at once s 1,10 :: @SITES.PAGES -- st "How many chats can be answered at the same time. More than 5 uses a lot of memory and can look like a bot to the site."
+### Give up after this long with no activity on the page s 0,60 :: @SITES.IDLE_MIN "In minutes. 0 = no limit."
+### Give up after this long in total s 0,120 :: @SITES.TOTAL_MIN "In minutes. 0 = no limit."
+
 ## When a site breaks L
 ### Copy page report @page_report
 #### For whoever fixes the provider T
@@ -132,10 +138,19 @@
 # Make a plugin with AI
 ## @S.HINT T_hint
 ## Start from · tap to change @S.STARTS L :: @S.START -- cd
-## Copy the guide for an AI b_prim @guide_copy -- hd@S.PICKED
-## Copy for AI b_prim @plugin_text_copy -- hd@S.PICKED-
-## Export as zip @plugin_export -- hd@S.PICKED-
-### Its files and the plugin guide, saved in the app folder's export T
+// What else goes with it, for an AI to find what's wrong (Gtex 2026-12-09).
+## Include -- ec
+### Core plugins x :: @S.CORE
+#### Every core plugin's files T
+### Libraries x :: @S.LIBRARIES -- hd@S.CORE-
+#### Iske and the Markdown library T
+### Media x :: @S.MEDIA -- hd@S.CORE-
+#### The icon font and images T
+## Copy the guide for an AI b_prim @guide_copy -- hd@S.EXPORTS
+## Copy for AI b_prim @plugin_text_copy -- hd@S.EXPORTS-
+### @S.SIZE T -- hd@S.EXPORTS-
+## Export as zip @plugin_export -- hd@S.EXPORTS-
+### The files and the plugin guide, saved in the app folder's export T
 ## Paste the AI's whole answer here t :: @S.ANSWER -- ml8 fl
 ## Install the answer b_prim @install_answer
 ## Read the guide -- ec

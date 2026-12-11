@@ -146,15 +146,18 @@ const log_write = (state, data, [name], value) => {
   if (type) PP.ui_set(() => ({ log_type: type[0] }));
 };
 
-// Make a plugin with AI: the plugin to start from (by its name; the page reopens on it), and the
-// boxes, the AI's answer and the link, kept as typed.
+// Make a plugin with AI: the plugin to start from (by its name) and what to include, in the page's
+// own data (it reopens on them); the boxes, the AI's answer and the link, kept as typed.
+const INCLUDE = { CORE: "core", LIBRARIES: "libraries", MEDIA: "media" };
 const install_write = (state, data, [name], value) => {
-  if (name !== "START") return PP.typed_set(`install:${String(name).toLowerCase()}`, value);
   const picked = state.plugins.find((x) => x.manifest.name === value);
+  const change =
+    name === "START" ? { start: picked ? picked.id : null } : { [INCLUDE[name]]: !!value };
+  if (name !== "START" && !INCLUDE[name])
+    return PP.typed_set(`install:${String(name).toLowerCase()}`, value);
   PP.ui_set((ui) => {
     const top = ui.sheets[ui.sheets.length - 1];
-    const start = picked ? picked.id : null;
-    return { sheets: [...ui.sheets.slice(0, -1), { ...top, data: { ...data, start } }] };
+    return { sheets: [...ui.sheets.slice(0, -1), { ...top, data: { ...data, ...change } }] };
   });
 };
 

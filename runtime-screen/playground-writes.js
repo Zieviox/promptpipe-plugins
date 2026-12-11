@@ -1,7 +1,7 @@
 "use strict";
 // What the playground's layouts write outside S (playground-data.js's names): the chat sheet,
 // the drawer's search, Quick edit's toggles, Edit profile, a section's settings by their key
-// (LOOK.MODE is look.mode), Plugins' tab, filter, profile and sources. mount.js hands each write
+// (APPEARANCE.MODE is appearance.mode), Plugins' tab, filter, profile and sources. mount.js hands each write
 // here by its path.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 

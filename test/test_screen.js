@@ -42,8 +42,8 @@ const TITLED = "#iske-host :is(.topbar, .drawer, .scrim)";
 
 const SHEETS = [
   ["settings", {}, "Settings"],
-  ["section", { name: "Look" }, "Look"],
-  ["section", { name: "Advanced" }, "Advanced"],
+  ["section", { name: "Appearance" }, "Appearance"],
+  ["section", { name: "Troubleshooting" }, "Troubleshooting"],
   ["chat", {}, "Copy the whole chat"],
   ["move", {}, "Move to folder"],
   ["provider", {}, "Provider settings"],
@@ -159,9 +159,9 @@ test(
         },
       );
       await page.evaluate(() =>
-        PP.ui_set(() => ({ sheets: [{ name: "section", data: { name: "Look" } }] })),
+        PP.ui_set(() => ({ sheets: [{ name: "section", data: { name: "Appearance" } }] })),
       );
-      await page.locator(TITLED, { hasText: "Look" }).first().waitFor({ timeout: 5000 });
+      await page.locator(TITLED, { hasText: "Appearance" }).first().waitFor({ timeout: 5000 });
       assert.deepEqual(await problems_get(page, errors), []);
       server.close();
     } finally {

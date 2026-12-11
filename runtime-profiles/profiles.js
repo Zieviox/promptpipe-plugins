@@ -207,7 +207,7 @@ const model_list = async (state, chat) => {
       error: {
         code: "resource_exhausted",
         message:
-          "Every page is in use: close one in the AI Page, or allow more in Settings › Sites",
+          "Every page is in use: close one in the AI Page, or allow more in Settings › Provider",
       },
     };
   return PP.call_send("site_model_list", { page: opened.id });

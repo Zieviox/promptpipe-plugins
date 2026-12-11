@@ -108,10 +108,10 @@ const turn_notes_get = (state, chat, turns, index) => {
     .reduce((n, h) => ({ before: n.before || h.before, after: n.after || h.after }), {});
 };
 
-// Look › Quick actions under replies: open on the newest reply only, on every reply, or on none.
+// Appearance › Quick actions under replies: open on the newest reply only, on every reply, or on none.
 // The footer (⋯, version arrows, time) shows on every reply; ACTIONS only says if it starts open.
 const actions_on = (state, i, count) => {
-  const mode = PP.setting_get(state, "look.quick_actions");
+  const mode = PP.setting_get(state, "appearance.quick_actions");
   return mode === "every" || (mode !== "off" && i === count - 1);
 };
 

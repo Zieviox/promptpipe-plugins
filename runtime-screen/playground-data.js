@@ -1,16 +1,16 @@
 "use strict";
 // The names the playground's PP layouts read (screen.layout's Chat sheet, Move to, Provider menu,
 // Site view, Quick edit, Edit profile; settings.layout's Settings, sections and Plugins), from
-// the State. A section's names are its settings' keys: LOOK.STAY_AT_BOTTOM is
-// look.stay_at_bottom (a choice by its label, a toggle, a number, a text).
+// the State. A section's names are its settings' keys: APPEARANCE.STAY_AT_BOTTOM is
+// appearance.stay_at_bottom (a choice by its label, a toggle, a number, a text).
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 const folder_of = (file) => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "");
 const TOP = "Top level (no folder)";
 
-const SECTION_KEYS = ["look", "sites", "storage", "git", "import", "help"];
+const SECTION_KEYS = ["appearance", "sites", "storage", "git", "import", "help"];
 
-// Every shown setting under its section's name: { LOOK: { MODE: "As the system", … }, … }.
+// Every shown setting under its section's name: { APPEARANCE: { MODE: "As the system", … }, … }.
 const settings_data_get = (state) =>
   state.schemas.settings
     .filter((d) => !d.hidden && SECTION_KEYS.includes(d.key.split(".")[0]))

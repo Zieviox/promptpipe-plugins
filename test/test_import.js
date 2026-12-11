@@ -193,7 +193,7 @@ test("the old app's content is backed up and imported once (X5)", async () => {
   const s = pp.state;
   const writer = s.config.profiles.find((p) => p.name === "Writer");
   assert.equal(s.config.settings["chats.profile"], writer.id);
-  assert.equal(s.config.settings["look.scale"], 110);
+  assert.equal(s.config.settings["appearance.scale"], 110);
   const blocks = s.config.blocks.filter((b) => b.profile === writer.id);
   assert.deepEqual(
     blocks.map((b) => b.type),

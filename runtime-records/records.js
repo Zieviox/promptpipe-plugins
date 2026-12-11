@@ -322,7 +322,7 @@ const repo_commit = async (paths, message) => {
 
 // ---------- the log (effects) ----------
 
-// One place for all logs (Settings › Advanced › Logs, and Find): every notice shown, failed
+// One place for all logs (Settings › Advanced › Troubleshooting › Logs, and Find): every notice shown, failed
 // sends, site page problems, history errors, imports' reports, errors an action went on without; each
 // with its time, type and the details. Kept in the app's log.json (the newest 500), so a missed one
 // can be read later.

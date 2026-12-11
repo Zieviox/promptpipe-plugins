@@ -256,7 +256,7 @@ const view_page_add = async (state) => {
   const plugin = page && state.plugins.find((p) => p.id === page.provider);
   if (!plugin) return PP.toast("Open a provider's site first", true);
   const added = await PP.page_add(PP.provider_build(state, plugin), plugin.manifest.provider.url);
-  if (!added) return PP.toast("That's the most pages at once (Settings › Sites)", true);
+  if (!added) return PP.toast("That's the most pages at once (Settings › Provider)", true);
   PP.ui_set(() => ({ site_view: { open: true, page: added.id } }));
 };
 

@@ -1,7 +1,7 @@
 "use strict";
 // The screen's regressions (Prism's list, 2026-11-30), on the real app (flow.js): dragging chats
 // into, out of and within lists, the New folder dialog, Quick edit's Edit, typed text through a
-// redraw, the chat's place when a reply comes, and Look. Run: npm run flow. NOT TESTED against the
+// redraw, the chat's place when a reply comes, and Appearance. Run: npm run flow. NOT TESTED against the
 // phone, up for refinement.
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -210,7 +210,7 @@ const site_menu = async (run) => {
   await problems_none(run);
 };
 
-// Regression 13: Look's accent and UI scale reach Iske's style (its primary colour and --u).
+// Regression 13: Appearance's accent and UI scale reach Iske's style (its primary colour and --u).
 const look_follows = async (run) => {
   const { page } = run;
   const style_get = () =>
@@ -224,7 +224,7 @@ const look_follows = async (run) => {
     PP.apply_try((s) =>
       PP.record_set(s, {
         collection: "settings",
-        fields: { "look.scale": 120, "look.accent": "rose" },
+        fields: { "appearance.scale": 120, "appearance.accent": "rose" },
       }),
     ),
   );
@@ -301,7 +301,7 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   test("Quick edit's Edit opens the whole profile (9)", () => quick_edit(run));
   test("typed text and caret survive a redraw (10)", () => typed_kept(run));
   test("scrolled up, a reply doesn't move you (12)", slow, () => scroll_kept(run));
-  test("Look's accent and scale reach the style (13)", () => look_follows(run));
+  test("Appearance's accent and scale reach the style (13)", () => look_follows(run));
   test("Quick edit: the profile's blocks as the wireframe has them", () => quick_blocks(run));
   test("Quick edit: rename in place, change the profile", () => quick_rename_change(run));
   test("the provider menu: providers with their models, the rest in the sheet", () =>

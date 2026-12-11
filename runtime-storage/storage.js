@@ -185,6 +185,17 @@ const outbox_load = (outbox) => ({
   held: outbox.held || {},
 });
 
+// Settings saved before Look became Appearance (legacy `look.` keys) under their new keys; a
+// setting saved under both keeps its new one. Saved that way with the next change to the config.
+const settings_migrate = (settings) => {
+  const legacy = (k) => k.startsWith("look.");
+  const entries = Object.entries(settings || {});
+  return Object.fromEntries([
+    ...entries.filter(([k]) => legacy(k)).map(([k, v]) => [`appearance.${k.slice(5)}`, v]),
+    ...entries.filter(([k]) => !legacy(k)),
+  ]);
+};
+
 // The record schemas, with the chats folder's default the core's (it reads the setting itself).
 const schema_load = async () => {
   const schemas = JSON.parse(PP.content_read("runtime-records", "schemas.json"));
@@ -223,7 +234,8 @@ const profile_first_create = async (state) => {
 const state_load = async (state) => {
   const revisions = {};
   const read = (root, path, fallback) => load_read(revisions, root, path, fallback);
-  const config = { ...CONFIG_NEW, ...(await read("app", "config.json", {})) };
+  const saved = { ...CONFIG_NEW, ...(await read("app", "config.json", {})) };
+  const config = { ...saved, settings: settings_migrate(saved.settings) };
   const metas = await PP.call_send("file_read", {
     root: "chats",
     pattern: ".promptpipe/chats/*/meta.json",
