@@ -1108,8 +1108,16 @@
       id: it.id,
       check: L.selecting ? { on: L.sel.includes(it.id), change: { t: "sel", k: L.k, id: it.id } } : null,
       move: L.movable ? { pos, buttons: L.selecting || L.arrows, handle: !L.selecting } : null,
-      kids: lines.map((c) => treeOf(render2(c, cx2))).filter(Boolean)
+      ...liftOf(L, pos, lines.map((c) => treeOf(render2(c, cx2))).filter(Boolean))
     };
+  }
+  function liftOf(L, pos, kids2) {
+    if (!L.lift) return { kids: kids2 };
+    const first = kids2[0];
+    const hold = first && first.on && first.on.hold;
+    if (!hold) return { kids: kids2, lift: { pos } };
+    const { hold: _, ...on } = first.on;
+    return { kids: [{ ...first, on }, ...kids2.slice(1)], lift: { pos, hold, from: first.k } };
   }
   function listBody(n, cx, k) {
     const { items, path } = listItems(n, cx);
@@ -1124,6 +1132,7 @@
       selectable,
       selecting: selectable && !!cx.state.selMode[k],
       movable,
+      lift: hasMod(n, "m"),
       pick: hasMod(n, "c") ? { k, ref: pr, dir: n.dir } : null
     };
     L.arrows = L.movable && !selectable && !n.mods.some((x) => x.id === "m" && (x.num || x.src));
@@ -2192,12 +2201,9 @@
     }
     return { t: "move", k: listK, pos, to: mids.filter((m, i) => i !== pos && m < ev.clientY).length };
   }
-  function dragGesture(e, listK, pos, send2) {
-    e.preventDefault();
-    const row = e.currentTarget.closest(".row");
+  function startDrag(row, y0, listK, pos, send2) {
     const rows = [...row.parentElement.children].filter((x) => x.classList.contains("row"));
     const mids = rows.map((r) => r.getBoundingClientRect()).map((b) => b.top + b.height / 2);
-    const y0 = e.clientY;
     row.classList.add("dragging");
     row.style.pointerEvents = "none";
     const onMove = (ev) => {
@@ -2212,6 +2218,62 @@
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+  }
+  function dragGesture(e, listK, pos, send2) {
+    e.preventDefault();
+    e.stopPropagation();
+    startDrag(e.currentTarget.closest(".row"), e.clientY, listK, pos, send2);
+  }
+  var SLOP = 8;
+  var SKIP = ".iconbtn, input, textarea, .handle, .mv";
+  function liftGesture(e, ms, listK, lift, send2) {
+    if (e.button > 0 || e.target.closest(SKIP)) return;
+    const row = e.currentTarget, x0 = e.clientX, y0 = e.clientY;
+    let armed = false;
+    const off = () => ["pointermove", "pointerup", "pointercancel"].forEach((t2) => window.removeEventListener(t2, on[t2]));
+    const quit = () => {
+      clearTimeout(timer);
+      off();
+      row.classList.remove("lifted");
+      window.removeEventListener("touchmove", hush);
+    };
+    const hush = (ev) => {
+      if (armed) ev.preventDefault();
+    };
+    const on = {
+      pointermove: (ev) => {
+        const far = Math.hypot(ev.clientX - x0, ev.clientY - y0) > SLOP;
+        if (!far) return;
+        if (!armed) return quit();
+        quit();
+        startDrag(row, y0, listK, lift.pos, send2);
+        row.style.transform = `translateY(${ev.clientY - y0}px)`;
+      },
+      pointerup: () => {
+        const was = armed;
+        quit();
+        if (!was) return;
+        swallowClick(row);
+        if (lift.hold) send2({ ...lift.hold, from: lift.from });
+      },
+      pointercancel: quit
+    };
+    const timer = setTimeout(() => {
+      armed = true;
+      row.classList.add("lifted");
+      if (navigator.vibrate) navigator.vibrate(10);
+    }, ms);
+    off();
+    ["pointermove", "pointerup", "pointercancel"].forEach((t2) => window.addEventListener(t2, on[t2]));
+    window.addEventListener("touchmove", hush, { passive: false });
+  }
+  function swallowClick(el) {
+    const eat = (ev) => {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+    };
+    el.addEventListener("click", eat, { capture: true, once: true });
+    setTimeout(() => el.removeEventListener("click", eat, { capture: true }), 400);
   }
   function keyCombo(e) {
     const k = e.key.toLowerCase();
@@ -2374,13 +2436,16 @@
       props: { checked: row.check.on },
       on: { change: send(D, row.check.change, row.k) }
     } : null;
-    return v("div", row.card ? "row card" : "row", [
+    const lift = row.lift ? { pointerdown: (e) => D.lift(e, list.k, row.lift, row.k), contextmenu: (e) => e.preventDefault() } : void 0;
+    const cls = (row.card ? "row card" : "row") + (row.lift ? " lift" : "");
+    return v("div", cls, [
       check,
       v("div", "grp cell", row.kids.map((k) => draw(k, D))),
       row.move ? moveControls(row, list, D) : null
     ], {
       key: row.k,
       attrs: { "data-k": row.k },
+      on: lift,
       motion: row.motion && { enter: D.spec(row.motion.enter, false), exit: D.spec(row.motion.exit, true) }
     });
   }
@@ -2494,6 +2559,9 @@
       },
       drag: (e, k, pos, from) => {
         if (!m.last.root.tipMode) dragGesture(e, k, pos, (a) => m.dispatch({ ...a, from }));
+      },
+      lift: (e, k, lift, from) => {
+        if (!m.last.root.tipMode) liftGesture(e, m.app.gestures.hold, k, lift, (a) => m.dispatch({ from, ...a }));
       }
     };
   }
@@ -2654,7 +2722,7 @@
 .screen:has(>.grp:first-child>.tabbar:first-child){padding-top:0}
 .screen .cap,.screen .txt,.screen .fld,.screen .chips,.screen .divider,.screen .item.btn,.screen .selbar,.screen .panel,.screen .split,.screen .selhead{margin-inline:calc(16px*var(--u));width:auto}
 .screen .split .item{padding-inline:0}
-.screen .item.btn{margin-block:calc(8px*var(--u))}
+.screen .item.btn{margin-block:max(calc(8px*var(--u)),calc((var(--tgt,48px) - 40px*var(--u))/2))}
 .screen .chips{margin-block:calc(8px*var(--u))}
 .grp{display:flex;flex-direction:column;gap:0;min-width:0}
 .cap{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500;color:var(--m-primary);padding:calc(16px*var(--u)) 0 calc(4px*var(--u))}
@@ -2672,16 +2740,16 @@
 .mdt pre code{padding:0;background:none}
 .mdt a{color:var(--m-primary)}
 .sub2{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));color:var(--m-on-surface-variant)}
-.item{display:flex;align-items:center;gap:calc(16px*var(--u));padding:calc(max(2px, 10px - var(--dn,0px) / 2)*var(--u)) calc(16px*var(--u));border-radius:0;background:transparent;color:var(--m-on-surface);border:0;font:inherit;text-align:left;width:100%;min-height:calc((56px - var(--dn,0px))*var(--u));position:relative;flex-shrink:0}
+.item{display:flex;align-items:center;gap:calc(16px*var(--u));padding:calc(max(2px, 10px - var(--dn,0px) / 2)*var(--u)) calc(16px*var(--u));border-radius:0;background:transparent;color:var(--m-on-surface);border:0;font:inherit;text-align:left;width:100%;min-height:max(var(--tgt,48px),calc((56px - var(--dn,0px))*var(--u)));position:relative;flex-shrink:0}
 button.item{cursor:pointer}
-/* Every control's touch target is at least 48x48 (Android accessibility, Compose
-   minimumInteractiveComponentSize), centred on it, whatever its drawn size (40 buttons,
-   32 chips and pills, short title rows). */
-.item::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,calc(48px*var(--u)));height:max(100%,calc(48px*var(--u)));transform:translate(-50%,-50%)}
+/* Every control's touch target is at least 48x48 px at any UI scale (--tgt; M3 minimum target
+   48 dp, Compose minimumInteractiveComponentSize), centred on it, whatever its drawn size; rows,
+   icon buttons, chip rows and button margins reserve that space so targets don't overlap. */
+.item::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--tgt,48px));height:max(100%,var(--tgt,48px));transform:translate(-50%,-50%)}
 .item .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .item .lbl{letter-spacing:calc(.5px*var(--t))}
 .sub2{letter-spacing:calc(.25px*var(--t))}
-.item:has(.sub2){min-height:calc((72px - var(--dn,0px))*var(--u))}
+.item:has(.sub2){min-height:max(var(--tgt,48px),calc((72px - var(--dn,0px))*var(--u)))}
 .item.btn{min-height:calc((40px - var(--dn,0px))*var(--u));border-radius:calc(20px*var(--u));padding:calc(8px*var(--u)) calc(24px*var(--u));background:var(--m-secondary-container);color:var(--m-on-secondary-container);justify-content:center;text-align:center;font-size:calc(14px*var(--t));font-weight:500;gap:calc(8px*var(--u))}
 .item.btn .main{flex:0 1 auto}
 .badge{background:var(--m-primary);color:var(--m-on-primary);border-radius:calc(8px*var(--u));font-size:calc(11px*var(--t));line-height:calc(16px*var(--t));font-weight:500;min-width:calc(16px*var(--u));height:calc(16px*var(--u));padding:0 calc(4px*var(--u));display:inline-flex;align-items:center;justify-content:center;flex:none}
@@ -2763,7 +2831,7 @@ button.item{cursor:pointer}
 .tuckwrap:has(>.bubble){align-self:stretch;align-items:flex-end}
 .plain .grp:has(>.tuckwrap>.bubble)>.cap{display:none}
 .plain .grp:has(>.tuckwrap>.bubble)>.split{align-self:flex-end}
-.tucktog{display:flex;align-items:center;gap:calc(4px*var(--u));border:0;background:none;color:var(--m-on-surface-variant);font:inherit;font-size:calc(13px*var(--t));min-height:calc(32px*var(--u));padding:0 calc(4px*var(--u));cursor:pointer}
+.tucktog{display:flex;align-items:center;gap:calc(4px*var(--u));border:0;background:none;color:var(--m-on-surface-variant);font:inherit;font-size:calc(13px*var(--t));min-height:max(var(--tgt,48px),calc(32px*var(--u)));padding:0 calc(4px*var(--u));cursor:pointer}
 .tucktog .chev{font-size:calc(18px*var(--t))}
 .jump{position:absolute;left:50%;transform:translateX(-50%);z-index:1;border:0;border-radius:999px;min-height:calc(40px*var(--u));padding:0 calc(16px*var(--u));background:var(--m-surface-container-high);color:var(--m-on-surface);font:inherit;font-size:calc(14px*var(--t));font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);cursor:pointer}
 .jump[hidden]{display:none}
@@ -2771,8 +2839,8 @@ button.item{cursor:pointer}
 .drawer .botbar{border-top:calc(1px*var(--u)) solid var(--m-outline-variant)}
 span.txt:not(.mdt){white-space:pre-line}
 .ring{position:relative}.ring::after{content:"";position:absolute;left:50%;top:50%;width:calc(34px*var(--u));height:calc(34px*var(--u));transform:translate(-50%,-50%);border-radius:50%;border:calc(1.5px*var(--u)) solid var(--ring);pointer-events:none;box-sizing:border-box}
-.item.iconbtn{width:calc(48px*var(--u));height:calc(48px*var(--u));min-height:calc((48px - var(--dn,0px))*var(--u));padding:0;justify-content:center;border-radius:50%;background:transparent;font-size:calc(24px*var(--u));line-height:1}
-.item.iconbtn::before{content:"";position:absolute;inset:calc(4px*var(--u));border-radius:50%}
+.item.iconbtn{width:max(var(--tgt,48px),calc(48px*var(--u)));height:max(var(--tgt,48px),calc(48px*var(--u)));min-height:max(var(--tgt,48px),calc((48px - var(--dn,0px))*var(--u)));padding:0;justify-content:center;border-radius:50%;background:transparent;font-size:calc(24px*var(--u));line-height:1}
+.item.iconbtn::before{content:"";position:absolute;left:50%;top:50%;width:var(--iv,calc(40px*var(--u)));height:var(--iv,calc(40px*var(--u)));transform:translate(-50%,-50%);border-radius:50%}
 .item.iconbtn:active::before{background:var(--m-on-surface);opacity:.1}
 .item.iconbtn .main{flex:none;text-align:center}
 .topbar .split{gap:0}
@@ -2806,7 +2874,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .inkset .sub2{color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:calc(8px*var(--u));margin:0 0 calc(4px*var(--u))}
 .chip{background:none;border:calc(1px*var(--u)) solid var(--m-outline-variant);border-radius:calc(8px*var(--u));color:var(--m-on-surface-variant);letter-spacing:.calc(1px*var(--t));font:inherit;font-size:calc(14px*var(--t));font-weight:500;height:calc(32px*var(--u));padding:0 calc(16px*var(--u));position:relative}
-.chip::before{content:"";position:absolute;inset:calc(-9px*var(--u)) calc(-1px*var(--u))}
+.chip::before{content:"";position:absolute;left:50%;top:50%;width:max(calc(100% + 2px*var(--u)),var(--tgt,48px));height:max(calc(100% + 18px*var(--u)),calc(var(--tgt,48px) + 2px));transform:translate(-50%,-50%)}
 .chip.on{background:var(--m-secondary-container);border-color:transparent;color:var(--m-on-secondary-container);padding-left:calc(8px*var(--u))}
 .chip.on::after{content:"\u2713"}
 .chip.on{display:inline-flex;align-items:center;gap:calc(8px*var(--u));flex-direction:row-reverse}
@@ -2815,11 +2883,14 @@ span.txt:not(.mdt){white-space:pre-line}
 .divider{border:0;border-top:calc(1px*var(--u)) solid var(--m-outline-variant);margin:calc(8px*var(--u)) 0;width:100%}
 .row.card{background:transparent;border-radius:0;padding:0 calc(4px*var(--u)) 0 0}
 .screen .row .split,.screen .panel .split{margin-inline:0}
-.screen .split .item.btn{margin:0;width:100%;padding-inline:calc(24px*var(--u))}
+.screen .split .item.btn{margin:max(0px,calc((var(--tgt,48px) - 40px*var(--u))/2)) 0;width:100%;padding-inline:calc(24px*var(--u))}
 .screen .row .split .item{padding-inline:calc(16px*var(--u)) 0}
 .screen .split{padding-block:calc(4px*var(--u))}
 .handle{touch-action:none;cursor:grab;color:var(--m-on-surface-variant);font-size:calc(18px*var(--t));letter-spacing:calc(-3px*var(--t));padding:calc(12px*var(--u)) calc(8px*var(--u));flex:none;user-select:none;-webkit-user-select:none}
-.row.dragging{position:relative;z-index:2;box-shadow:0 calc(8px*var(--u)) calc(20px*var(--u)) rgba(0,0,0,.3);transition:none}
+/* Hold to drag: a lifted row looks dragged at once (M3 dragged state, elevation); no text
+   selection or long-press menu on rows that drag. */
+.row.lift{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.row.lifted,.row.dragging{position:relative;z-index:2;box-shadow:0 calc(8px*var(--u)) calc(20px*var(--u)) rgba(0,0,0,.3);transition:none}
 .selhead{display:flex;justify-content:flex-end;margin-bottom:calc(-6px*var(--u))}
 .selhead button,.selbar button{border:0;background:none;color:inherit;font:inherit;font-size:calc(13px*var(--t));min-height:calc(36px*var(--u));padding:0 calc(4px*var(--u))}
 .selhead button{color:var(--m-primary)}
@@ -2840,10 +2911,10 @@ span.txt:not(.mdt){white-space:pre-line}
 .seg>.screen .item.hl,.seg>.screen .row.dragging{border-radius:calc(16px*var(--u))}
 .seg>.screen .divider{border-color:transparent}
 /* Icon buttons keep their 48 square on the main screen too (the segmented-list rule above widths items to auto). */
-.seg>.screen .item.iconbtn{width:calc(48px*var(--u));background:transparent;flex:none}
+.seg>.screen .item.iconbtn{width:max(var(--tgt,48px),calc(48px*var(--u)));background:transparent;flex:none}
 /* Drawer content, M3 NavigationDrawerTokens: items 56 high, full round, 12 from the sides,
    inside 16 start / 24 end, 12 gaps, LabelLarge; active = secondary-container; headline TitleSmall. */
-.drawer .screen .item:not(.btn):not(.iconbtn){margin-inline:calc(12px*var(--u));width:auto;border-radius:calc(28px*var(--u));min-height:calc((56px - var(--dn,0px))*var(--u));padding:calc(8px*var(--u)) calc(24px*var(--u)) calc(8px*var(--u)) calc(16px*var(--u));gap:calc(12px*var(--u));font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500}
+.drawer .screen .item:not(.btn):not(.iconbtn){margin-inline:calc(12px*var(--u));width:auto;border-radius:calc(28px*var(--u));min-height:max(var(--tgt,48px),calc((56px - var(--dn,0px))*var(--u)));padding:calc(8px*var(--u)) calc(24px*var(--u)) calc(8px*var(--u)) calc(16px*var(--u));gap:calc(12px*var(--u));font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500}
 .drawer .screen .row{margin-inline:calc(12px*var(--u));border-radius:calc(28px*var(--u));align-items:flex-start}
 .drawer .screen .row>.handle{align-self:flex-start;min-height:calc((56px - var(--dn,0px))*var(--u));display:flex;align-items:center}
 .drawer .screen .row .item:not(.btn){margin-inline:0}
@@ -2885,10 +2956,10 @@ span.txt:not(.mdt){white-space:pre-line}
 .plain .cap{padding:0 0 calc(4px*var(--u));font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
 .plain .grp:has(>.bubble)>.cap{display:none}
 .plain .txt:not(.bubble){padding:0}
-.plain .item:not(.iconbtn){width:auto;min-height:calc(48px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;font-size:calc(14px*var(--t));font-weight:500;color:var(--m-primary)}
-.plain .item.iconbtn{width:calc(40px*var(--u));height:calc(40px*var(--u));font-size:calc(20px*var(--u));color:var(--m-on-surface-variant)}
+.plain .item:not(.iconbtn){width:auto;min-height:max(var(--tgt,48px),calc(48px*var(--u)));padding:0 calc(12px*var(--u));border-radius:999px;font-size:calc(14px*var(--t));font-weight:500;color:var(--m-primary)}
+.plain .item.iconbtn{--iv:calc(32px*var(--u));width:max(var(--tgt,48px),calc(40px*var(--u)));height:max(var(--tgt,48px),calc(40px*var(--u)));font-size:calc(20px*var(--u));color:var(--m-on-surface-variant)}
 .plain .split{gap:0}
-.plain .item.exh{padding-inline:0;font-size:calc(14px*var(--t));min-height:calc((32px - var(--dn,0px))*var(--u));color:var(--m-on-surface-variant);font-weight:400}
+.plain .item.exh{padding-inline:0;font-size:calc(14px*var(--t));min-height:max(var(--tgt,48px),calc((32px - var(--dn,0px))*var(--u)));color:var(--m-on-surface-variant);font-weight:400}
 .plain .exh .chev{font-size:calc(20px*var(--u))}
 /* A bubble: one corner all round, no tail (as ChatGPT, Claude, Gemini and Le Chat);
    CornerLargeIncreased 20. */
@@ -2953,7 +3024,7 @@ span.txt:not(.mdt){white-space:pre-line}
    content; 40dp high in a 48dp touch target. A row of only buttons wraps instead of overflowing. */
 .floatp .screen .split:not(:has(.fld,.txt,.sw)){flex-wrap:wrap;justify-content:flex-end;gap:calc(8px*var(--u));margin-top:calc(24px*var(--u))}
 .floatp .screen .split:not(:has(.fld,.txt,.sw))>.splitcell{flex:0 0 auto;margin:0}
-.floatp .screen .split:not(:has(.fld,.txt,.sw)) .item:not(.prim){color:var(--m-primary);background:transparent;min-height:calc(48px*var(--u));padding-inline:calc(12px*var(--u));font-weight:500}
+.floatp .screen .split:not(:has(.fld,.txt,.sw)) .item:not(.prim){color:var(--m-primary);background:transparent;min-height:max(var(--tgt,48px),calc(48px*var(--u)));padding-inline:calc(12px*var(--u));font-weight:500}
 
 .floatp .screen .item:not(.btn){padding-inline:calc(24px*var(--u))}
 .floatp .screen .cap,.floatp .screen .txt,.floatp .screen .item.btn,.floatp .screen .fld{margin-inline:calc(24px*var(--u))}
@@ -2962,7 +3033,7 @@ span.txt:not(.mdt){white-space:pre-line}
    wide, 8 above and below, items 48 high with 12 at the sides, LabelLarge. No dimming. */
 .scrim.menu{background:transparent;display:block}
 .floatp.menu{position:absolute;background:var(--m-surface-container);border-radius:calc(4px*var(--u));width:auto;min-width:calc(112px*var(--u));max-width:min(calc(100% - 16px*var(--u)),calc(280px*var(--u)));padding:calc(8px*var(--u)) 0;overflow-y:auto;box-shadow:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15)}
-.floatp.menu .screen .item:not(.btn){padding-inline:calc(12px*var(--u));min-height:calc(48px*var(--u));font-size:calc(14px*var(--t));font-weight:500;border-radius:0}
+.floatp.menu .screen .item:not(.btn){padding-inline:calc(12px*var(--u));min-height:max(var(--tgt,48px),calc(48px*var(--u)));font-size:calc(14px*var(--t));font-weight:500;border-radius:0}
 /* M3 chip trailing icon (dropdown arrow): 18. */
 .chip>.chev{font-size:calc(18px*var(--u));margin-inline-start:calc(4px*var(--u))}
 
@@ -2974,12 +3045,12 @@ span.txt:not(.mdt){white-space:pre-line}
 /* Section headers and captions: TitleSmall in on-surface-variant (NavigationDrawerTokens HeadlineColor;
    primary is kept for high emphasis). */
 .cap,.screen .item.exh,.drawer .screen .item.exh{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));font-weight:500;letter-spacing:calc(.1px*var(--t));color:var(--m-on-surface-variant)}
-.screen .item.exh,.drawer .screen .item.exh{min-height:calc(48px*var(--u));margin-top:calc(8px*var(--u))}
+.screen .item.exh,.drawer .screen .item.exh{min-height:max(var(--tgt,48px),calc(48px*var(--u)));margin-top:calc(8px*var(--u))}
 .drawer .screen .row:has(>.cell .exp)>.handle{top:calc(8px*var(--u));min-height:calc(48px*var(--u))}
-.drawer .screen .item.exh:not(.btn):not(.iconbtn){min-height:calc(48px*var(--u));padding-block:0;box-sizing:border-box}
+.drawer .screen .item.exh:not(.btn):not(.iconbtn){min-height:max(var(--tgt,48px),calc(48px*var(--u)));padding-block:0;box-sizing:border-box}
 .screen .item.exh .chev{color:var(--m-on-surface-variant)}
 /* The chat's reply foot (plain) keeps its own quiet fold row. */
-.screen .plain .item.exh{color:var(--m-on-surface-variant);font-weight:400;margin-top:0;padding-top:0;min-height:calc((32px - var(--dn,0px))*var(--u))}
+.screen .plain .item.exh{color:var(--m-on-surface-variant);font-weight:400;margin-top:0;padding-top:0;min-height:max(var(--tgt,48px),calc((32px - var(--dn,0px))*var(--u)))}
 .screen .plain .item.exh .chev{color:var(--m-on-surface-variant)}
 
 /* "t -- ml fl": a multi-line form field, filled like the one-line "fl" field (corner 16,
@@ -2996,7 +3067,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .exp.tree>:not(.item.exh){margin-left:calc(24px*var(--u))}
 /* Filled icon button (FilledIconButtonTokens): a 40 round container in primary's place, the 48
    target around it, the icon in the style's colour. */
-.phone .item.iconbtn.filled{flex:none;margin:0;width:calc(48px*var(--u));height:calc(48px*var(--u));background:transparent}
+.phone .item.iconbtn.filled{flex:none;margin:0;width:max(var(--tgt,48px),calc(48px*var(--u)));height:max(var(--tgt,48px),calc(48px*var(--u)));background:transparent}
 .item.iconbtn.filled::before{background:var(--fill);opacity:1}
 .item.iconbtn.filled:active::before{background:var(--fill);filter:brightness(.9)}
 .item.iconbtn.filled .main{position:relative}
@@ -3019,11 +3090,11 @@ span.txt:not(.mdt){white-space:pre-line}
 /* 48 targets for the rest (Android accessibility): a tappable text (a title that opens a sheet),
    the switch (52x32 drawn), chips (32 drawn: their rows sit 16 apart and the row keeps 8 above
    and below, so neighbours don't cover the target), the compact header's line. */
-.phone .txt.tap,.phone .topbar .splitcell>.txt.tap{padding-block:max(0px,calc((48px*var(--u) - 1lh)/2))}
-.sw input{top:calc(-8px*var(--u));bottom:calc(-8px*var(--u));height:auto}
-.chips{row-gap:calc(16px*var(--u));padding-block:calc(8px*var(--u))}
+.phone .txt.tap,.phone .topbar .splitcell>.txt.tap{padding-block:max(0px,calc((var(--tgt,48px) - 1lh)/2))}
+.sw input{top:min(calc(-8px*var(--u)),calc((32px*var(--u) - var(--tgt,48px))/2));bottom:min(calc(-8px*var(--u)),calc((32px*var(--u) - var(--tgt,48px))/2));left:min(0px,calc((52px*var(--u) - var(--tgt,48px))/2));right:min(0px,calc((52px*var(--u) - var(--tgt,48px))/2));width:auto;height:auto}
+.chips{row-gap:max(calc(16px*var(--u)),calc(var(--tgt,48px) - 32px*var(--u)));padding-block:max(calc(8px*var(--u)),calc((var(--tgt,48px) - 32px*var(--u))/2))}
 .topbar .chips{padding-block:0}
-.exhc{min-height:calc(48px*var(--u))}
+.exhc{min-height:max(var(--tgt,48px),calc(48px*var(--u)))}
 /* A box that fills ("ml" with no number): the screen's free height, scrolling inside; the whole
    area takes the tap (M3 full-screen dialog body). The groups around it pass the height down. */
 .screen:has(.fillh),.scroll:has(.fillh){min-height:0}
