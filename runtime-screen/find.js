@@ -48,7 +48,7 @@ const recent_add = (entry) => {
 
 // Where a setting's section is on the Settings page: four on show, the rest under Advanced.
 const SHOWN = ["Profiles", "Plugins", "Prompt Library", "Provider settings"];
-const place_get = (section) =>
+const section_path_get = (section) =>
   SHOWN.includes(section) ? `Settings › ${section}` : `Settings › Advanced › ${section}`;
 
 // Everything Find knows: chats, functions (the commands) and settings, each with where it lives.
@@ -60,7 +60,7 @@ const find_entries = (state) => [
     .map((d) => ({
       id: `setting:${d.key}`,
       label: d.label,
-      place: place_get(d.section),
+      place: section_path_get(d.section),
       setting: d,
     })),
 ];

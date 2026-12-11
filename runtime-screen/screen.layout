@@ -10,6 +10,8 @@
 ## Say hello: type a message and send. T_hint -- hd@MESSAGES
 
 // Your message is a bubble on the right; the reply is plain Markdown under the site's name.
+// A reply being written is the finished one with loading (Gtex 2026-12-11): the busy dot where
+// its text goes until the text comes; Send again, More and Add tag wait for it to be saved.
 ## @MESSAGES L -- pl ab
 ### @BEFORE @turn_before -- hd@BEFORE-
 ### You -- hd@ROLE-reply
@@ -18,15 +20,14 @@
 ### @SITE -- hd@ROLE-user
 #### @THINK_LABEL _hint -- ec hd@THINKING-
 ##### @THINKING T
-#### @STATUS T_hint -- hd@STATUS-
-#### @TEXT T
+#### @TEXT T -- bd@BUSY
 #### @PROBLEM T -- hd@PROBLEM-
 #### Retry @retry -- hd@FAILED- | Edit @fail_edit -- hd@FAILED- | Dismiss @dismiss -- hd@FAILED-
 #### Send now @send_now -- hd@QUEUED- | Remove @dismiss -- hd@QUEUED-
-#### ⋯ _hint -- e@ACTIONS hd@SAVED- | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint -- hd@SAVED-
-##### ⧉ @copy "Copy" | ❝ @quote "Quote" | ↻ @send_again "Send again" | ↗ @site_view "Open the site" | ⋮ @turn_more "More"
+#### ⋯ _hint -- e@ACTIONS | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint
+##### ⧉ @copy "Copy" | ❝ @quote "Quote" | ↻ @send_again "Send again" -- hd@SAVED- | ↗ @site_view "Open the site" | ⋮ @turn_more "More" -- hd@SAVED-
 ##### @TAGS C -- hd@TAGS-
-##### Add tag @tag_add
+##### Add tag @tag_add -- hd@SAVED-
 #### @AFTER @turn_after -- hd@AFTER-
 
 // The message bar, stuck to the bottom.
@@ -42,11 +43,14 @@
 ## Send U ctrl+enter @send_big
 
 # Chat sheet -- d hd
-// Wireframe "Chat" sheet: the name row opens Rename, then tags, Actions,
-// Versions and branches, History.
+// Wireframe "Chat" sheet: the name row opens Rename, then tags, Actions, History. Versions and
+// branches are told in Help › Quick Start (Gtex 2026-12-09). A chat with no tags still has Add tag.
 ## @TITLE >> Rename
 ### Rename T
-## Tags @CHAT.TAGS C
+## Tags
+### @CHAT.TAGS C -- hd@CHAT.TAGS-
+#### @NAME @chat_tag_remove "Remove this tag from the chat"
+### Add tag @chat_tag_add "A tag every new message in this chat gets"
 ## Actions
 ### Copy the whole chat @copy_chat
 ### Share or export… @share
@@ -57,9 +61,6 @@
 #### Copies of the same message and reply, keeping the first T
 ## @CHAT.COMMANDS L -- hd@CHAT.COMMANDS-
 ### @NAME @command_run
-## Versions and branches
-### Go between versions with the arrows @versions_help
-#### Send again keeps the old reply. Edit and resend branches the chat from that message. T
 ## History
 ### @CHAT.SAVED_TEXT > History
 ### Delete this chat _error @chat_delete
@@ -85,12 +86,13 @@
 ## Copy @copy_full | Close <
 
 // The provider menu under the header's provider button (wireframe sitemenu): each provider with its model
-// and state dot, picked for this chat; the rest is in "Provider settings…".
+// and state dot, picked for this chat; the rest is in "Provider settings…". Open the site page
+// comes first, to get to the site quickly (Gtex 2026-12-09).
 # Provider menu
+## Open the site page @site_view
 ## @SITE_LIST L x :: @CHAT.SITE -- c
 ### @NAME x -- bd@STATE
 #### @MODEL T
-## Open the site page @site_view
 ## Provider settings… @provider_sheet
 
 // Site view (PP SPEC "Site view" + app siteview.js): one tab per site page with its
@@ -119,13 +121,13 @@
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 #### @WHEN T_hint -- ae
-#### Pick U hold @chat_pick
+#### Pick U hold @selection_add
 
 ## Pinned @PINNED L -- e m1 m@UI.SELECTING hd@UI.QUERY
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 #### @WHEN T_hint -- ae
-#### Pick U hold @chat_pick
+#### Pick U hold @selection_add
 #### 📌 U hover @unpin
 
 ## Folders @FOLDERS L -- e m2 m@UI.SELECTING hd@UI.QUERY hd@FOLDERS-
@@ -135,7 +137,7 @@
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 #### @WHEN T_hint -- ae
-#### Pick U hold @chat_pick
+#### Pick U hold @selection_add
 
 ## Chats on the site… >> On the site
 
@@ -148,7 +150,7 @@
 #### @NAME @chat_open -- n@STATUS ht@MARK
 ##### @TAGS_TEXT T
 ##### @WHEN T_hint -- ae
-##### Pick U hold @chat_pick
+##### Pick U hold @selection_add
 ### $folders L -- m2 m@UI.SELECTING
 #### Folder @NAME @CHATS @FOLDERS @COUNT
 

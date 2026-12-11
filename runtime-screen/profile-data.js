@@ -84,6 +84,7 @@ const profile_get = (state, { id }) => {
     HERE: true,
     NAME: profile.name,
     BLOCKS: blocks_get(state, profile, null),
+    PANELS: plugin_section_get(state, profile),
     LAST: state.config.profiles.length < 2,
   };
 };
@@ -103,6 +104,22 @@ const block_prompt_get = (state, b) => {
   };
 };
 
+// Plugins' commands for a place ("Block", "Profile"), with what they run with.
+const command_find = (plugin, place, data) =>
+  (PP.plugin_commands || [])
+    .filter((c) => c.plugin === plugin && c.place === place)
+    .map((c) => ({ NAME: c.label, ID: c.id, DATA: data }));
+
+// One panel per plugin in the profile that puts commands on its page; closed until opened.
+const plugin_section_get = (state, profile) =>
+  [...new Set(state.config.blocks.filter((b) => b.profile === profile.id).map((b) => b.plugin))]
+    .filter(Boolean)
+    .map((id) => ({
+      NAME: (state.plugins.find((p) => p.id === id) || { manifest: { name: id } }).manifest.name,
+      COMMANDS: command_find(id, "Profile", { profile: profile.id }),
+    }))
+    .filter((panel) => panel.COMMANDS.length);
+
 const block_get = (state, { id }) => {
   const b = state.config.blocks.find((x) => x.id === id);
   if (!b) return { TITLE: "Block", HERE: false };
@@ -115,6 +132,7 @@ const block_get = (state, { id }) => {
     ON: b.on !== false,
     ...block_prompt_get(state, b),
     IS_PLUGIN: b.type === "plugin",
+    COMMANDS: command_find(b.plugin, "Block", { block: b.id, profile: b.profile }),
     SCOPES: SCOPES.map(([, l]) => ({ NAME: l })),
     SCOPE: label_of(SCOPES, b.scope || "above"),
   };

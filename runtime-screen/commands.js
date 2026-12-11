@@ -508,12 +508,21 @@ const RUNS = {
   },
 };
 
+// Where a plugin's command runs: the open chat, and on the profile's places ("Block", "Profile")
+// a profile: the chat's (or new chats') when it runs from Find or the plugin's page.
+const command_data_build = (state, command, data) => {
+  const own = ["Block", "Profile"].includes(command.place);
+  const profile = own && PP.profile_get(state, PP.chat_get(state));
+  return { chat: state.ui.chat, ...(profile && { profile: profile.id }), ...data };
+};
+
 const command_run = (id, data) => {
   const state = PP.state_get();
   const command =
     COMMANDS.find((c) => c.id === id) || (PP.plugin_commands || []).find((c) => c.id === id);
+  const given = command && command.plugin ? command_data_build(state, command, data) : data;
   if (command)
-    return Promise.resolve(command.run(state, data)).catch((e) => PP.toast(e.message, true));
+    return Promise.resolve(command.run(state, given)).catch((e) => PP.toast(e.message, true));
   if (RUNS[id])
     return Promise.resolve(RUNS[id](state, data || {})).catch((e) => PP.toast(e.message, true));
 };

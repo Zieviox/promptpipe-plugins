@@ -109,18 +109,23 @@ const CHAT_SHEET_FNS = {
       ok: "Rename",
       command: "chat_rename",
     }),
-  chat_tag_remove: (s, item) =>
-    item &&
-    PP.confirm_open(`Remove the tag #${item.TAG} from this chat?`, "Remove", "chat_tag_remove", {
-      tag: item.TAG,
-    }),
+  // A chip's tap gives its label ("#story").
+  chat_tag_remove: (s, label) => {
+    const tag = String(label || "").replace(/^#/, "");
+    return (
+      tag &&
+      PP.confirm_open(`Remove the tag #${tag} from this chat?`, "Remove", "chat_tag_remove", {
+        tag,
+      })
+    );
+  },
   chat_tag_add: cmd("chat_tag"),
   chat_copy: cmd("chat_copy"),
   chat_repeats_remove: repeats_remove,
   chat_share: cmd("chat_share"),
   chat_move: (s) => PP.sheet_open("move", { ids: [s.ui.chat] }),
   // A plugin's "Chat" command runs for this chat (PLUGINS.md: `data.chat`).
-  command_run: (s, item) => item && PP.command_run(item.ID, { chat: s.ui.chat }),
+  command_run: (s, item) => item && PP.command_run(item.ID, { chat: s.ui.chat, ...item.DATA }),
   chat_history: (s) => PP.sheet_open("history", { path: (PP.chat_get(s) || {}).file }),
   chat_delete: (s) => s.ui.chat && PP.chats_delete_ask([s.ui.chat]),
 };
@@ -233,8 +238,6 @@ const PG_FNS = {
   run: extra_run,
   copy_chat: cmd("chat_copy"),
   share: cmd("chat_share"),
-  versions_help: () =>
-    PP.toast("Tap ‹ or › under a reply to go between its versions and branches."),
   rename_save,
   save_profile,
   folder_rename: folder_menu_rename,

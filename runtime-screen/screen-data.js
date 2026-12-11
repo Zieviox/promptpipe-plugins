@@ -50,52 +50,54 @@ const thinking_label_build = (text, ms, live) => {
   return live ? `Thinking · ${secs} s` : ms ? `Thought for ${secs} s` : "Thought";
 };
 
-// Your message, then the reply, for a saved turn.
+// A send on its way, queued or failed, as the turn it will be: a reply being written is the
+// finished reply with loading, not a look of its own (Gtex 2026-12-11). `send` keeps what only a
+// send has.
+const send_turn_get = (send, model) => ({
+  id: send.id,
+  chat: send.chat,
+  at: send.at,
+  message: send.message || "",
+  reply: send.reply || "",
+  thinking: send.thinking || "",
+  thought_ms: PP.thought_ms_get(send),
+  model,
+  send,
+});
+
+// What a send adds to the reply: loading (the busy dot where the text goes until it comes;
+// waiting to send, the idle one), and the failed or queued buttons.
+const send_state_get = (send, site) =>
+  send
+    ? {
+        SOURCE: "send",
+        BUSY: send.reply ? "" : { sending: "busy", queued: "idle" }[send.status] || "",
+        FAILED: send.status === "failed",
+        QUEUED: send.status === "queued" && !send.force,
+        PROBLEM: send.status === "failed" ? PP.error_words(send.error, site) : "",
+      }
+    : { SOURCE: "turn", SAVED: true };
+
+// Your message, then the reply, for a saved turn or a send shown as one.
 const turn_item_build = (state, turn, site) => {
-  const versions = PP.versions_get(state, turn);
+  const versions = turn.send ? { list: [] } : PP.versions_get(state, turn);
   const many = versions.list.length > 1;
+  const live = !!(turn.send && turn.send.status === "sending" && !turn.reply);
   const reply = {
     ROLE: "reply",
     ID: turn.id,
-    SOURCE: "turn",
     SITE: turn.model ? `${site} · ${turn.model}` : site,
     TEXT: turn.reply || "",
     THINKING: turn.thinking || "",
-    SAVED: true,
     TIME: clock(turn.at),
-    THINK_LABEL: thinking_label_build(turn.thinking, turn.thought_ms, false),
+    THINK_LABEL: thinking_label_build(turn.thinking, turn.thought_ms, live),
     VERSION_TEXT: many ? `${versions.index + 1}/${versions.list.length}` : "",
     TAGS: (turn.tags || []).map((t) => ({ NAME: `#${t}` })),
     PROBLEM: turn.error ? "This reply was cut short. The site may have the rest." : "",
+    ...send_state_get(turn.send, site),
   };
-  return [{ ROLE: "user", ID: turn.id, SOURCE: "turn", TEXT: turn.message || "" }, reply];
-};
-
-const send_status_format = (send, site) => {
-  if (send.status === "failed") return "";
-  if (send.status === "queued") return send.force ? "Sending next" : "Waiting to send";
-  if (send.reply) return "Writing…";
-  if (/chars$/.test(send.progress || "")) return "Thinking…";
-  return send.progress || `Waiting for ${site || "the site"}…`;
-};
-
-// Your message, then what is happening to it, for a send on its way, queued or failed.
-const send_item_build = (state, send, site) => {
-  const live = !!send.thinking && !send.reply;
-  const reply = {
-    ROLE: "reply",
-    ID: send.id,
-    SOURCE: "send",
-    SITE: site,
-    TEXT: send.reply || "",
-    THINKING: send.thinking || "",
-    THINK_LABEL: thinking_label_build(send.thinking, PP.thought_ms_get(send), live),
-    STATUS: send_status_format(send, site),
-    FAILED: send.status === "failed",
-    QUEUED: send.status === "queued" && !send.force,
-    PROBLEM: send.status === "failed" ? PP.error_words(send.error, site) : "",
-  };
-  return [{ ROLE: "user", ID: send.id, SOURCE: "send", TEXT: send.message || "" }, reply];
+  const source = turn.send ? "send" : "turn";
+  return [{ ROLE: "user", ID: turn.id, SOURCE: source, TEXT: turn.message || "" }, reply];
 };
 
 // What plugins add before and after a turn (a sub-chat's divider, a note): their `turn_render`
@@ -115,10 +117,12 @@ const actions_on = (state, i, count) => {
   return mode === "every" || (mode !== "off" && i === count - 1);
 };
 
-const turn_items_build = (state, chat, turns, site) =>
-  turns.flatMap((t, i) => {
+// Plugins' notes go on saved turns only; the sends come after them.
+const turn_items_build = (state, chat, turns, site) => {
+  const saved = turns.filter((t) => !t.send);
+  return turns.flatMap((t, i) => {
     const [mine, reply] = turn_item_build(state, t, site);
-    const notes = chat ? turn_notes_get(state, chat, turns, i) : {};
+    const notes = chat && !t.send ? turn_notes_get(state, chat, saved, i) : {};
     return [
       { ...mine, BEFORE: (notes.before && notes.before.text) || "", INDEX: i },
       {
@@ -129,17 +133,17 @@ const turn_items_build = (state, chat, turns, site) =>
       },
     ];
   });
+};
 
 const messages_get = (state) => {
   const id = state.ui.chat;
   const chat = PP.chat_get(state);
   const plugin = plugin_get(state, chat);
   const site = plugin ? plugin.manifest.name : "AI";
+  const model = chat ? PP.model_get(state, chat) : "";
   const sends = state.sends.filter((s) => s.chat === id && s.chat);
-  return [
-    ...turn_items_build(state, chat, PP.turns_shown(state, id), site),
-    ...sends.flatMap((s) => send_item_build(state, s, site)),
-  ];
+  const turns = [...PP.turns_shown(state, id), ...sends.map((s) => send_turn_get(s, model))];
+  return turn_items_build(state, chat, turns, site);
 };
 
 // ---------- the Chats drawer ----------
@@ -206,6 +210,14 @@ const folder_item_build = (state, path) => {
   };
 };
 
+// The chats whose name or tags hold what's typed in the drawer's search.
+const found_get = (state, query) =>
+  state.chats
+    .filter((c) =>
+      `${c.name} ${(c.tags || []).map((t) => `#${t}`).join(" ")}`.toLowerCase().includes(query),
+    )
+    .map((c) => chat_item_build(state, c));
+
 const drawer_get = (state) => {
   const pinned = pinned_get(state);
   const query = (state.ui.query || "").toLowerCase();
@@ -224,15 +236,7 @@ const drawer_get = (state) => {
       .sort()
       .slice(0, 12)
       .map((t) => `#${t}`),
-    FOUND: query
-      ? state.chats
-          .filter((c) =>
-            `${c.name} ${(c.tags || []).map((t) => `#${t}`).join(" ")}`
-              .toLowerCase()
-              .includes(query),
-          )
-          .map((c) => chat_item_build(state, c))
-      : [],
+    FOUND: query ? found_get(state, query) : [],
     PINNED: pinned
       .map((id) => state.chats.find((c) => c.id === id))
       .filter(Boolean)

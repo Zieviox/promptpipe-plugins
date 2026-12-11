@@ -63,6 +63,12 @@
 #### @SUB T
 ## Add a block @block_add -- hd@S.HERE-
 ### System prompts and plugins T
+// Plugins' own commands for this profile (place "Profile"), one panel each, closed (Gtex
+// 2026-12-09: plugins focus on the profile).
+## @S.PANELS L -- hd@S.PANELS-
+### @NAME -- ec
+#### @COMMANDS L
+##### @NAME @command_run
 ## This profile -- hd@S.HERE-
 ### Use this profile @profile_use
 #### For the open chat, and new chats start with it T
@@ -94,6 +100,9 @@
 ### @NAME
 ## Settings @block_settings -- hd@S.HAS_SETTINGS-
 ### The plugin's settings for this profile T
+// The block's plugin's commands (place "Block").
+## @S.COMMANDS L -- hd@S.COMMANDS-
+### @NAME @command_run
 ## Take it out of this profile _error @block_delete -- hd@S.OTHER_BLOCK-
 
 # Add a block

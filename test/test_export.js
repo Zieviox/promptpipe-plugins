@@ -110,6 +110,31 @@ const make_start = async (run) => {
   await problems_none(run);
 };
 
+// Make a plugin with AI's Include (Gtex 2026-12-09): the core plugins under their ids, without
+// libraries (vendor/) and media (images, fonts, a stylesheet carrying one) unless asked; the size.
+const core_export = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.sheet_open("plugin_guide", {}));
+  await host(page).getByText("Include", { exact: true }).click();
+  await host(page).locator("label.item", { hasText: "Core plugins" }).first().click();
+  await host(page)
+    .getByText(/About \d+k tokens to paste/)
+    .waitFor({ timeout: 3000 });
+  const lean = (await page.evaluate(() => PP.plugin_export(PP.state_get(), { core: true }))).path;
+  const names = Object.keys(zip_files(run, lean));
+  assert.ok(names.includes("runtime-screen/screen.layout"), "a core plugin's file");
+  assert.ok(!names.some((n) => n.includes("vendor/")), "no libraries");
+  assert.ok(!names.includes("runtime-screen/icons.css"), "no media");
+  const o = { core: true, libraries: true, media: true };
+  await page.evaluate((x) => PP.plugin_export(PP.state_get(), x), o);
+  const full = Object.keys(zip_files(run, lean));
+  assert.ok(
+    full.includes("runtime-screen/vendor/iske.js") && full.includes("runtime-screen/icons.css"),
+  );
+  await page.evaluate(() => PP.sheets_close());
+  await problems_none(run);
+};
+
 describe("Gtex's batch: the full-screen message box and plugin export", () => {
   const run = {};
   before(() => run_start(run));
@@ -121,4 +146,6 @@ describe("Gtex's batch: the full-screen message box and plugin export", () => {
   test("the exported zip installs back without the guide", () => export_install(run));
   test("Make a plugin with AI: Start from lists every plugin and shows both exports", () =>
     make_start(run));
+  test("Make a plugin with AI: Include exports the core plugins, libraries and media if asked", () =>
+    core_export(run));
 });

@@ -66,8 +66,8 @@
     {
       "id": "old-app-import",
       "name": "Old app import",
-      "version": "1.0.3",
-      "description": "Once, on the first start: marks the old app's folders with .nomedia, backs each up whole (git history included) into a zip, then brings in its chats, Memory's summaries, profiles, prompt library and settings. The old folders are never changed otherwise; Settings › Chats and Storage deletes them when you ask. Remove this plugin once you're done.",
+      "version": "1.0.4",
+      "description": "Once, on the first start: marks the old app's folders with .nomedia, backs each up whole (git history included) into a zip, then brings in its chats, Memory's summaries, profiles, prompt library and settings. The old folders are never changed otherwise; Settings › Advanced › Chats and Storage deletes them when you ask. Remove this plugin once you're done.",
       "tags": [
         "passive"
       ],
@@ -75,8 +75,8 @@
       "path": "old-app-import",
       "built_in": true,
       "hashes": {
-        "plugin.json": "61767a6ee7388ff6609e4892b16247110a9b91d82ef012bb0236f1761256d64e",
-        "import.js": "7706c5bd954066825979075a51a2e3380d27a6df25c4a180e4c631bf7ccf2a7a"
+        "plugin.json": "f6fe2401ce63ec88bf4cd3b3f76cf6d7b03a79f49eabf3c8978316aad33f2c47",
+        "import.js": "e31b325dfa4a839f30bb79583c55dfa75a9dc0f60fb0e9dc53150de3edc57379"
       }
     },
     {
@@ -149,7 +149,7 @@
     {
       "id": "runtime-plugins",
       "name": "Plugins",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, copying a built-in plugin to change it, and exporting any plugin as a zip or as text for an AI.",
       "tags": [
         "runtime"
@@ -158,16 +158,16 @@
       "path": "runtime-plugins",
       "built_in": true,
       "hashes": {
-        "plugin.json": "da57cbdc059205e169dc39375ad5d911c84c582bf333965c5575e13671698565",
+        "plugin.json": "a283a657fe03e37d02c00011cce2e4ded338d85978247e24ebb8cc4fb75c550c",
         "vendor/fflate.js": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83",
         "plugins.js": "4a0c30a72cecc51ffe6fa1011a076ad15db512ade1d4dd29f6318caf48f39f9f",
-        "export.js": "7d989a075e55e54b6eb85ddacc0a1f45f773fff4056e4756269be49be645319f"
+        "export.js": "98c4213683dd1416ec582911003f689e095bd35ff94782b12b70fcb35248e5df"
       }
     },
     {
       "id": "runtime-profiles",
       "name": "Profiles",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Profiles: building the message from a profile's blocks, the preview, profiles made from templates (the shipped ones and yours), and the model list.",
       "tags": [
         "runtime"
@@ -176,8 +176,8 @@
       "path": "runtime-profiles",
       "built_in": true,
       "hashes": {
-        "plugin.json": "8482edaa165535d7672d1c2b9b9eb9497a5de86d5a1862bba564079bb380c09c",
-        "profiles.js": "b29c64257b95289ec9666969713704169cc6e50474a23bcf2fd0ae1dd46e44cb",
+        "plugin.json": "ea520b78512b0a0b8b0477b5f720fd93455fadac6459a795669c619f9e8eea31",
+        "profiles.js": "3142d2bac8c52c0990b77ec61a736ae8448f388f2f74c147803aa6674a654997",
         "templates.json": "859a8257bf552b8a723ec65e239551363acbc3f7fb02d77a94d23e0f875fa0a8",
         "templates/editor.md": "fc44296694be8d43a7db844deb8c299b22bdc9ab8649b9cf4e59ad40e66290c7",
         "templates/development.md": "eeb8433318d9c753d42280b8cc53321ebfbd397110d1493c34981fc2734c73b3",
@@ -192,7 +192,7 @@
     {
       "id": "runtime-records",
       "name": "Records and settings",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "description": "The app's records: the generic record operations over every collection, the value that applies (linked or own), and saving each collection where its schema says.",
       "tags": [
         "runtime"
@@ -201,16 +201,16 @@
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
-        "plugin.json": "8c143e8f3153207e11ec27528a72789482fd5da2c41cabd3f80dfbb227400564",
-        "records.js": "e14215777873290aea5a4771f29adee3797c41c48019ea4787ae2fe94f5ed104",
+        "plugin.json": "e5100c92fa9376edaea2dfdcbf57e8e87a2e7cbdf02d67248f482f4cad274629",
+        "records.js": "c2e50927f5f1550bd921f0592f11dc99cacb08433cd337f1b5615c7db4e9905e",
         "export.js": "b8020b12f7239ab745c48ddb34a26d2381644d4741188bb186195b39286e12ff",
-        "schemas.json": "5dfbafdf77b51bd1c3d73d2f58a090a6b9deb2154a0423413e073e54c0556a88"
+        "schemas.json": "4254c37ed97574e41881c92cc9999d757f8b717926aafa0d6f7240abc87e83d4"
       }
     },
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -220,37 +220,37 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "4a444b3c2719c0ce76250d6712441b54443d34164507123a3be7e708d5eedc90",
+        "plugin.json": "a0213bba8a4fd8ee98f07d8aec25cad2ebd6cbb3bab8b6fb536e299e4b3137ce",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "c612b9f1af3ee3d366c235aebb47ab86eb494af8824d76afb57aecb7b6625bde",
+        "vendor/iske.js": "6aee5a98f7aaacb29f8d96339f5c0a7ecb16a0f8b99e9dcfd233a095778f4649",
         "screen.css": "c598fba27b830446bb228d89813200ca3ef3a8d646b0359dd0e0e68c4085c455",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
-        "commands.js": "8a41ac8e95bec38642119902a3ea29529903cbf3945a87fc42c5036264adc896",
-        "actions.js": "05a32cb1d1275851c05ca9eb426c1052b5f41403992ae13903ca84917a0d500b",
+        "commands.js": "9458cf46a0d175409355d98e2f21f75792995e0275e312c5dc10dc12efaa7a5b",
+        "actions.js": "87157c827f2c93f8baacf603588a3382da51fa4fe06f45bf16c3e561500b2f3f",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "7c870c5e7bf7f601d7af489ab4f9603b301ac1ed985e915be3853a784ea66a41",
-        "find.js": "5a005c68d0a02077b4eb5bf40d67b97e9f4ff55f415e1640cefaa6181f484f74",
+        "screen-data.js": "d0619f0a2c4ba7af6cc48c75581c32fc749801a68c3494c2884a315591fb0023",
+        "find.js": "183963648eb3abfb803ea2128a04b27b7762dbd5f1fbae748f98f6616e83a7ce",
         "app-data.js": "7e0be337cd8ae28e1e1a63f4f561e9f5c69a75bb529d3a0d320d7e4fc7f8a254",
-        "sheet-data.js": "6ee41360865c9472a023ee401ba1bbef3f1bd2fa5e367698638f9c9a53db3152",
-        "profile-data.js": "d16ba52796f21b2c7c967804aead4fbf79e614cd8f6f3a5790da34f88cd131a1",
-        "plugin-data.js": "a38da7c3c9ba8498f8af78558c4f7dbc2e857a8f0ec79fdb6f2160bc4149a2d1",
+        "sheet-data.js": "f3646b44294f590395b5f4e59794bbeb3a321aa8c51ae6637fd637a4bac925a8",
+        "profile-data.js": "7632f4b6cfa799e70014e65006e252ab9cb5a6939e1bc2b5726e4652e8d82300",
+        "plugin-data.js": "af38698897ad01e5a6fc50bebfac00a4bbc900788ba3d84e02518801fe40d569",
         "info-data.js": "7cee42e8cc2b466e438f749bb6074fac9126599924087aafb903e77acf3604c1",
-        "sheets.js": "36bc151d83478b8069edd7edd02f59156b805096cb2d9eb7ab0c65ba7fd4c6ed",
-        "screen-functions.js": "7bb9ade66cbeb57d19d4d8c25345f8208f60ba79979e24a7e8235117e2cdfa6c",
-        "sheet-functions.js": "bdf30af8e6a94bfad6126e6068817cd24a64adc4b3268e4443cdf58177fbd6e1",
+        "sheets.js": "0027626a0d41c176ab1674f7d7e76d563b53290ffef30341883620f13041ac00",
+        "screen-functions.js": "bcddb8a611da2c76ed99fc3ad9a81c8cd5ff884916465230eb276418dc2d13bc",
+        "sheet-functions.js": "4ae0773e2c9d8c3e9930138278f528234c717721f8dcab51d5ce7ad5d1edc3c6",
         "profile-functions.js": "76a729637bc2302d441878a6d0d860fa333c453a2dd372226f789ab8a6d28382",
-        "plugin-functions.js": "119b021fc88655ddafd5eaddcfe15cafbe0b4228a94c36fe75f2313b36cdd930",
-        "sheet-writes.js": "34d444bf3d37bddb361c69dbf6aa1c9fe778f8a503b5e127e2b9870ef01746bb",
-        "playground-data.js": "c96cfcaaffbc0d8cae88d852347036b348aec04cb61c090b7aeacb2f46e7e606",
-        "playground-writes.js": "5e33aa8bc15f3ad663bbcc9362e5f29c74f0a84429df5a60a1c52d2b677447ed",
-        "screen.layout": "5c2fe3687025fd0cce246b19bade05ab09c75fadad78f3a7cf9e4c3c94f6d288",
-        "settings.layout": "8d7daa24d9310908371c53c51df6f4c3c0d160bb699c31dcd12479fb6bbe89a6",
-        "sheets.layout": "36116cc99e9077d9557d39430294c112d5ead227ff93d652a4cea5e751420c55",
+        "plugin-functions.js": "d4f27c94bb4bd7958e8e42819ec29c7f97a2c9c1307b295019a7dd3d46852080",
+        "sheet-writes.js": "5d99115fc73057fcfcc273665b4cb3b62fae84b80f411385f732a7b704d4e9b7",
+        "playground-data.js": "9b73c4f9eb17e5f9b3fefe65271826dd8ddc1c5b129b393f66e31f07c6672b0a",
+        "playground-writes.js": "f109d51099c2147e8e9beed4e18c59a463c6b0cf8db34f6891ada06cb637c6f7",
+        "screen.layout": "ef092fd9756fd1f9186e907282aa0fd2a47fc136dfc9f41c4f8d14ddf1019085",
+        "settings.layout": "e9d6f7119a66efe2d5b4433a8945c43c906067978f35c01b41d63cd663a61d6a",
+        "sheets.layout": "3bdaed2cf0a2be581ab1f1243ed7d3161bb38775687a2aad720279bfe93110de",
         "screen.style": "881ae2647246a54466682f8d2d6647a3e73f5e89fe556c69d3b31d3b9d245b7f",
-        "mount.js": "9efa321e7e48b9fad17743eba65cf3c426ad4699935eddad7685b7e1a61c22a9",
-        "screen.js": "467eb21dc043148116d85f204e9af908cb265ece5498f76f106170ce8d2a6d73"
+        "mount.js": "6ddd58cae8630724daafc95f33619f69135005f81e123aa6517d0c4e28ac95c4",
+        "screen.js": "0c33f8d242f418954c9fa90df14deaafe3367921569bbcc31b42afbc117110e4"
       }
     },
     {
@@ -290,7 +290,7 @@
     {
       "id": "runtime-storage",
       "name": "Storage",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "description": "Storage: outside changes answered in one dialog, the local API's token, connections, the storage check, and the first things after the app starts.",
       "tags": [
         "runtime"
@@ -299,8 +299,8 @@
       "path": "runtime-storage",
       "built_in": true,
       "hashes": {
-        "plugin.json": "da0667d769e38ff70ec995e04277b105b3b3984521c5573b6d3e472094965acd",
-        "storage.js": "6d7dc1d55279b63b6d2a41c2e6a543395940a36a55e09feb6f9ecc44e10ea568"
+        "plugin.json": "55941938984a026faf5f0f4579598d0ac9c2dc8a2cbe5463dd158b3ec79bbf23",
+        "storage.js": "e64271ed4934e26ccb9f75dd7abf4215846c0aa392bdff6c03778fd187b161cb"
       }
     },
     {

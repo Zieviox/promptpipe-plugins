@@ -284,6 +284,62 @@ const profile_page = async (run) => {
   await problems_none(run);
 };
 
+// Plugins focus on the profile (Gtex 2026-12-09): a "Profile" command in its plugin's panel on the
+// profile page, closed until opened; a "Block" one on the block's page; each runs with its profile.
+// Two commands of the Memory plugin, one per profile place; what they run with goes in window.ran.
+const places_add = (page) =>
+  page.evaluate(() => {
+    window.ran = [];
+    const run = (s, d) => window.ran.push(d);
+    PP.plugin_commands.push(
+      { id: "t_card", label: "Import a card", place: "Profile", plugin: "memory", run },
+      { id: "t_lore", label: "Edit the lorebook", place: "Block", plugin: "memory", run },
+    );
+  });
+
+const profile_places = async (run) => {
+  const { page } = run;
+  await places_add(page);
+  await page.evaluate(() => PP.sheet_open("profile", { id: "p1" }));
+  const card = page.locator("#iske-host .item", { hasText: "Import a card" });
+  const panel = page.locator("#iske-host .exh", { hasText: "Memory" }).first();
+  await panel.waitFor();
+  assert.equal(await card.count(), 0, "the panel starts closed");
+  await panel.click();
+  await card.first().click();
+  await page.evaluate(() => PP.sheet_open("block", { id: "b2" }));
+  await page.locator("#iske-host .item", { hasText: "Edit the lorebook" }).first().click();
+  const ran = await page.evaluate(() => window.ran);
+  assert.deepEqual(
+    ran.map((d) => [d.profile, d.block]),
+    [
+      ["p1", undefined],
+      ["p1", "b2"],
+    ],
+  );
+  await page.evaluate(() => PP.plugin_commands.splice(-2) && PP.sheets_close());
+  await problems_none(run);
+};
+
+// A reply on its way is the finished reply with loading (Gtex 2026-12-11): "Site · model", the
+// busy dot where its text goes, no status lines of its own.
+const reply_loading = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.chat_open("c1"));
+  await page.evaluate(() => {
+    const send = { id: "s9", chat: "c1", status: "sending", message: "Hi", at: PP.time_get() };
+    PP.state_set((s) => ({ ...s, sends: [...s.sends, send] }));
+  });
+  await page.locator("#iske-host .sdot.busy").first().waitFor({ timeout: 3000 });
+  const text = await screen_text(page);
+  assert.match(text, /OpenAI-style API · test-model\n/, "the label has the model");
+  assert.ok(!/Waiting for|Writing…|Thinking…/.test(text), "no status lines");
+  await page.evaluate(() =>
+    PP.state_set((s) => ({ ...s, sends: s.sends.filter((x) => x.id !== "s9") })),
+  );
+  await problems_none(run);
+};
+
 // A block dragged by its handle lands where it's dropped, every time (Gtex 2026-11-30: drags
 // moved the first block; Iske's move kept its start in `from`, which the drag's source key took).
 const block_drag = async (page, from, to) => {
@@ -341,4 +397,7 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
     site_menu(run));
   test("the Profile page changes profile; Plugins is plugins only", () => profile_page(run));
   test("a dragged block lands where it's dropped, every drag", () => drag_blocks(run));
+  test("a plugin's commands on its block and in its closed panel on the profile", () =>
+    profile_places(run));
+  test("a reply on its way is the finished reply with loading", () => reply_loading(run));
 });
