@@ -1,0 +1,78 @@
+// The cards' screens (Gtex 2026-12-11): the cards in the Prompt Library, a card's page, an
+// entry's page, the preview of a card being added, the pick list, and a chat's card in Quick edit.
+// NOT TESTED on a phone, up for refinement.
+
+# Prompt Library -- ad
+## Cards you keep. A chat uses one, and a profile's Character card block sends it. T_hint
+## @CARDS.LIST L
+### @NAME @card_open -- i@PIC
+#### @SUB T
+## Cards
+### New card @card_add
+### Import cards… @card_import
+#### .png or .json files, V1, V2 or V3 T
+
+# Card
+## This card isn't in the library any more T -- hd@CARDS.CARD.GONE-
+## @CARDS.CARD.NAME T_hint -- hd@CARDS.CARD.GONE
+## @CARDS.CARD.SUMMARY T_hint -- hd@CARDS.CARD.GONE
+## Tap a field to edit it. A chat sends the ones it has on. T_hint -- hd@CARDS.CARD.GONE
+## @CARDS.CARD.FIELDS L -- hd@CARDS.CARD.GONE
+### @NAME @card_field_open
+#### @SUB T
+## Lorebook entries -- hd@CARDS.CARD.GONE
+### @CARDS.CARD.ENTRIES L
+#### @NAME @card_entry_open
+##### @SUB T
+### Add an entry @card_entry_add
+## @CARDS.CARD.UNUSED T_hint -- hd@CARDS.CARD.UNUSED-
+## This card -- hd@CARDS.CARD.GONE
+### Use in this chat @card_chat_add
+#### Replaces the chat's card T
+### Duplicate @card_copy
+### Copy as V3 JSON @card_export_v3
+### Copy as V2 JSON @card_export_v2
+### Delete from the library _error @card_delete_open
+
+# Card entry
+## This entry isn't here any more T -- hd@CARDS.ENTRY.GONE-
+## @CARDS.ENTRY.NAME T_hint -- hd@CARDS.ENTRY.GONE
+## Name @card_entry_name -- hd@CARDS.ENTRY.GONE
+## Keys @card_entry_keys -- hd@CARDS.ENTRY.GONE
+### @CARDS.ENTRY.KEYS T
+## Text it adds @card_entry_content -- hd@CARDS.ENTRY.GONE
+### @CARDS.ENTRY.CONTENT T
+## Always on x @CARDS.ENTRY.ALWAYS @card_entry_always -- hd@CARDS.ENTRY.GONE
+### Sent with every message, whatever the keys T
+## On x @CARDS.ENTRY.ON @card_entry_on -- hd@CARDS.ENTRY.GONE
+## Delete this entry _error @card_entry_delete -- hd@CARDS.ENTRY.GONE
+
+# Card preview
+## Add this card? T_hint
+## @CARDS.PREVIEW.NAME T -- i@CARDS.PREVIEW.PIC
+### @CARDS.PREVIEW.SUMMARY T
+## @CARDS.PREVIEW.UNUSED T_hint -- hd@CARDS.PREVIEW.UNUSED-
+## @CARDS.PREVIEW.WARN T_hint -- hd@CARDS.PREVIEW.WARN-
+## Add to the library @card_save
+## Don't add it @card_import_close
+### @CARDS.PREVIEW.LEFT T -- hd@CARDS.PREVIEW.LEFT-
+
+# Pick a card
+## Which card does this chat use? T_hint
+## @CARDS.LIST L
+### @NAME @chat_card_add -- i@PIC
+#### @SUB T
+## None @chat_card_remove
+## No cards yet. Add one in the Prompt Library. T_hint -- hd@CARDS.LIST
+
+# Quick edit -- ad
+## Card for this chat
+### @CARDS.CHAT.LIST L
+#### @NAME T -- i@PIC
+##### @SUB T
+#### Edit @card_open
+#### Replace @chat_card_list_open
+#### @FIELDS L
+##### @NAME x @ON @card_field_set
+###### @SUB T
+### Pick a card @chat_card_list_open -- hd@CARDS.CHAT.NONE-
