@@ -453,6 +453,30 @@
         }
       ]
     },
+    "library": {
+      "collection": "library",
+      "file": "library",
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Name",
+          "required": true
+        },
+        {
+          "key": "type",
+          "type": "text",
+          "label": "Type",
+          "required": true
+        },
+        {
+          "key": "plugin",
+          "type": "text",
+          "label": "Plugin",
+          "required": true
+        }
+      ]
+    },
     "connections": {
       "collection": "connections",
       "file": "config",

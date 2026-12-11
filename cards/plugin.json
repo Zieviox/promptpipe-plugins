@@ -1,0 +1,44 @@
+{
+  "id": "cards",
+  "name": "Character card",
+  "version": "1.0.0",
+  "description": "Character cards (V1, V2, V3; PNG or JSON) with their lorebooks. Cards live in the Prompt Library; a chat picks one in Quick edit, and the Character card block of the profile sends its text.",
+  "tags": [],
+  "pp": 1,
+  "min_app": "0.9.0",
+  "files": [
+    "card-read.js",
+    "card-text.js",
+    "cards-store.js",
+    "cards.js",
+    "cards-screen.js",
+    "cards-actions.js",
+    "cards.layout",
+    "GUIDE.md"
+  ],
+  "guide": "GUIDE.md",
+  "settings": [
+    {
+      "key": "lookback",
+      "type": "number",
+      "label": "Look for lorebook keys in the last N messages",
+      "default": 4,
+      "min": 0,
+      "description": "A key is found in your new message and in this many earlier messages and replies."
+    },
+    {
+      "key": "limit",
+      "type": "number",
+      "label": "Lorebook limit, words per message",
+      "default": 1000,
+      "min": 0,
+      "description": "Always-on entries come first, then the others in the card's order. An entry that doesn't fit is left out whole."
+    },
+    {
+      "key": "user_name",
+      "type": "text",
+      "label": "Your name ({{user}} in a card)",
+      "default": "User"
+    }
+  ]
+}

@@ -53,6 +53,8 @@ const platform_build = (core) => ({
     return core.fail_next ? failure_take(core) : { status: 200, body: answer_build(d.body) };
   },
   credential_list: () => [],
+  // The file picker: the files a test puts in core.picked (each { name, data: base64 }).
+  picker_open: () => core.picked || [],
   repo_commit: () => ({ commit: "c1" }),
   commit_list: () => [],
   bars_set: () => ({}),

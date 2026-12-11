@@ -246,6 +246,7 @@ const state_load = async (state) => {
     config,
     revisions,
     prompts: await read("chats", ".promptpipe/prompts.json", []),
+    library: await read("chats", ".promptpipe/library.json", []),
     folders: await read("chats", ".promptpipe/folders.json", []),
     counters: await read("chats", ".promptpipe/counters.json", {}),
     drafts: await read("app", "drafts.json", []),
