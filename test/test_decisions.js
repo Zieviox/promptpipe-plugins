@@ -77,27 +77,37 @@ const saved_wait = (page, count) =>
     { timeout: 10000 },
   );
 
+// One item per turn (D33): the chat's turns, and in each your message's group and the reply's
+// (THEIRS: the group with the provider's caption).
+const TURNS = ".scroll .grp.follow > .row";
+const MINE = ".cell > .grp:has(.bubble)";
+const THEIRS = ".cell > .grp:has(> .cap):not(:has(.bubble))";
+
 // The newest reply's parts: every leaf's words, its place from the top of the chat's content and
-// its height (px), and whether it's off; and how many messages and replies are shown.
+// its height (px), and whether it's off; your message; and how many turns are shown.
 const reply_parts_get = (page) =>
-  page.evaluate(() => {
-    const root = document.querySelector("#iske-host").shadowRoot;
-    const scroll = root.querySelector(".screen > .scroll");
-    const items = [...root.querySelectorAll(".scroll .grp.follow > .row")];
-    const top = (e) =>
-      e.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
-    const leaves = [...items[items.length - 1].querySelectorAll("*")].filter(
-      (e) => !e.children.length && e.getBoundingClientRect().height,
-    );
-    const part = (e) => ({
-      words: e.textContent.trim(),
-      top: Math.round(top(e)),
-      height: Math.round(e.getBoundingClientRect().height),
-      off: !!e.closest("[aria-disabled=true]"),
-    });
-    const mine = items[items.length - 2].innerText;
-    return { shown: items.length, mine, parts: leaves.map(part) };
-  });
+  page.evaluate(
+    ([turns, mine, reply]) => {
+      const root = document.querySelector("#iske-host").shadowRoot;
+      const scroll = root.querySelector(".screen > .scroll");
+      const items = [...root.querySelectorAll(turns)];
+      const newest = items[items.length - 1];
+      const top = (e) =>
+        e.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+      const leaves = [...newest.querySelector(reply).querySelectorAll("*")].filter(
+        (e) => !e.children.length && e.getBoundingClientRect().height,
+      );
+      const part = (e) => ({
+        words: e.textContent.trim(),
+        top: Math.round(top(e)),
+        height: Math.round(e.getBoundingClientRect().height),
+        off: !!e.closest("[aria-disabled=true]"),
+      });
+      const words = newest.querySelector(mine).innerText;
+      return { shown: items.length, mine: words, parts: leaves.map(part) };
+    },
+    [TURNS, MINE, THEIRS],
+  );
 const words_of = (parts) => parts.map((p) => p.words);
 const off_of = (parts) => parts.filter((p) => p.off).map((p) => p.words);
 
@@ -127,7 +137,7 @@ const one_reply = async (page) => {
     assert.ok(words.includes(w), `"${w}" there from the first moment: ${words}`);
   for (const w of ["more_vert", "#story", "Add tag"]) assert.ok(words.includes(w), `"${w}" there`);
   assert.deepEqual(off_of(first.parts), ["refresh", "more_vert", "Add tag"], "off until saved");
-  assert.ok(await box_get(page, ".scroll .row:last-child .sdot.busy"), "the busy dot loads");
+  assert.ok(await box_get(page, `${TURNS}:last-child .sdot.busy`), "the busy dot loads");
   assert.ok((await words_get(page, ".botbar .msym")).includes("stop"), "D10: Send is Stop");
   await reply_stream(page);
   await wait(page);
@@ -190,6 +200,119 @@ const failed_reply = async (page) => {
   await wait(page);
 };
 
+// The newest send given thinking (and reply text) as if it had come in from the site.
+const send_fill = (page, fill) =>
+  page.evaluate((f) => {
+    const now = Date.parse(PP.time_get());
+    const add = {
+      thinking: f.thinking,
+      thinking_at: now - 2000,
+      ...(f.reply && { reply: f.reply, writing_at: now }),
+    };
+    PP.state_set((s) => ({ ...s, sends: s.sends.map((x) => ({ ...x, ...add })) }));
+  }, fill);
+const turns_count = (page) => page.evaluate(() => PP.state_get().turns.length);
+
+// D31: the thinking is open while it thinks and folds once the reply is being written; opened by
+// a tap, it stays open, also once saved.
+const thinking_open = async (page) => {
+  await chat_open(page, "c5");
+  const count = await turns_count(page);
+  const release = answer_hold();
+  await text_send(page, "Think first.");
+  await send_fill(page, { thinking: "Let me think." });
+  await wait(page);
+  const thinks = words_of((await reply_parts_get(page)).parts);
+  assert.ok(thinks.includes("Let me think."), `open while it thinks: ${thinks}`);
+  assert.ok(
+    thinks.some((w) => /^Thinking · \d+ s/.test(w)),
+    `"Thinking · N s": ${thinks}`,
+  );
+  await send_fill(page, { thinking: "Let me think.", reply: REPLY });
+  await wait(page);
+  const writes = words_of((await reply_parts_get(page)).parts);
+  assert.ok(!writes.includes("Let me think."), `folded once the reply comes: ${writes}`);
+  await page.locator(`${TURNS}:last-child ${THEIRS} > .exp .exh`).first().click();
+  release();
+  await saved_wait(page, count + 1);
+  await wait(page);
+  const saved = words_of((await reply_parts_get(page)).parts);
+  assert.ok(saved.includes("Let me think."), `a tap's choice stays: ${saved}`);
+};
+
+// D32: over the first waiting message, how many wait and Pause; paused, why and Resume.
+const queue_pause = async (page) => {
+  const count = await turns_count(page);
+  const release = answer_hold();
+  await text_send(page, "One.");
+  await text_send(page, "Two.", "queued");
+  const line = async () => (await words_get(page, `${TURNS}:last-child .cell > .grp`))[0];
+  const tap = (name) => page.locator(`${TURNS}:last-child .cell button.item`, { hasText: name });
+  assert.equal(await line(), "1 message waiting Pause", "over the waiting message, Pause");
+  await tap("Pause").click();
+  await wait(page);
+  assert.equal(await line(), "1 message waiting · paused Resume", "paused, Resume");
+  await tap("Resume").click();
+  await wait(page);
+  assert.equal(await line(), "1 message waiting Pause", "resumed");
+  release();
+  await saved_wait(page, count + 2);
+};
+
+// D33: one item per turn; your message and its reply 16 dp apart, as turns are.
+const one_item = async (page) => {
+  await chat_open(page, "c1");
+  const shown = await page.evaluate(() => PP.turns_shown(PP.state_get(), "c1").length);
+  assert.equal((await words_get(page, TURNS)).length, shown, "one item per turn");
+  const mine = await box_get(page, `${TURNS}:first-child ${MINE}`);
+  const theirs = await box_get(page, `${TURNS}:first-child ${THEIRS}`);
+  const next = await box_get(page, `${TURNS}:nth-child(2)`);
+  const first = await box_get(page, `${TURNS}:first-child`);
+  const gap = (a, b) => Math.round(b.y - (a.y + a.height));
+  assert.equal(gap(mine, theirs), gap(first, next), "the same space as between turns");
+  assert.equal(gap(first, next), Math.round(16 * 0.7), "16 dp at UI scale 70");
+};
+
+// D33: scrolled up, a new turn counts once in "N new".
+const new_count = async (page) => {
+  const shown = (await words_get(page, TURNS)).length;
+  await turns_add(page, 2);
+  await page.waitForFunction(
+    ([sel, n]) =>
+      document.querySelector("#iske-host").shadowRoot.querySelectorAll(sel).length === n,
+    [TURNS, shown + 2],
+  );
+  await wait(page);
+  await page.evaluate(() => {
+    const root = document.querySelector("#iske-host").shadowRoot;
+    const scroll = root.querySelector(".screen > .scroll");
+    scroll.scrollTop = 0;
+    scroll.dispatchEvent(new Event("scroll"));
+  });
+  await wait(page);
+  await turns_add(page, 1);
+  await wait(page, 800);
+  assert.deepEqual(await words_get(page, ".jump"), ["1 new ↓"], "one new turn counts once");
+  await page.evaluate(() =>
+    PP.state_set((s) => ({ ...s, turns: s.turns.filter((t) => !t.id.startsWith("more")) })),
+  );
+};
+
+// `n` long turns added to c1 after the one shown last.
+const turns_add = (page, n) =>
+  page.evaluate((n) => {
+    const path = PP.turns_shown(PP.state_get(), "c1");
+    const reply = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}.`).join("\n\n");
+    const at = PP.time_get();
+    const turns = Array.from({ length: n }, (_, i) => `more${path.length + i}`).map(
+      (id, i, ids) => {
+        const parent = i ? ids[i - 1] : path[path.length - 1].id;
+        return { id, chat: "c1", parent, at, message: `More ${id}`, reply, tags: [] };
+      },
+    );
+    PP.state_set((s) => ({ ...s, turns: [...s.turns, ...turns] }));
+  }, n);
+
 // ---------- the chat at rest (D1 to D9) ----------
 
 // D1, D2: the header's parts in order; the provider's name shows the model only, with its dot.
@@ -208,8 +331,8 @@ const header = async (page) => {
 
 // D3: your message is a bubble on the right with even corners (no tail), Copy and Edit under it.
 const my_message = async (page) => {
-  const bubble = await box_get(page, ".scroll .row .bubble");
-  const content = await box_get(page, ".scroll .grp.follow > .row");
+  const bubble = await box_get(page, `${TURNS} .bubble`);
+  const content = await box_get(page, TURNS);
   assert.ok(Math.abs(bubble.right - content.right) < 1, "on the right");
   const corners = await page.evaluate(() => {
     const e = document.querySelector("#iske-host").shadowRoot.querySelector(".scroll .bubble");
@@ -222,15 +345,15 @@ const my_message = async (page) => {
     ];
   });
   assert.equal(new Set(corners).size, 1, `no tail: ${corners}`);
-  const under = await words_get(page, ".scroll .grp.follow > .row:first-child .iconbtn");
+  const under = await words_get(page, `${TURNS}:first-child ${MINE} .iconbtn`);
   assert.deepEqual(under, ["content_copy", "edit"], "Copy and Edit always under it");
 };
 
 // D4, D5: a reply has "Provider · model" above it, a closed "Thought for" block, plain text.
 const reply_at_rest = async (page) => {
-  const reply = ".scroll .grp.follow > .row:nth-child(2)";
-  const label = await box_get(page, `${reply} .cap`);
-  const think = await box_get(page, `${reply} > .grp > .grp > .exp .exh`);
+  const reply = `${TURNS}:first-child ${THEIRS}`;
+  const label = await box_get(page, `${reply} > .cap`);
+  const think = await box_get(page, `${reply} > .exp .exh`);
   const text = await box_get(page, `${reply} .mdt:not(.inkset)`);
   assert.ok(label.y < think.y && think.y < text.y, "label, then thinking, then the text");
   assert.deepEqual(await words_get(page, `${reply} .cap`), ["OpenAI-style API · Qwen3-Max"]);
@@ -242,13 +365,13 @@ const reply_at_rest = async (page) => {
 // D6, D7: under every reply ⋯ and the time; the newest has the five quick actions open, its tags
 // and Add tag; an older one starts closed.
 const reply_footer = async (page) => {
-  const rows = ".scroll .grp.follow > .row";
-  const older = await words_get(page, `${rows}:nth-child(2) .iconbtn`);
+  const older = await words_get(page, `${TURNS}:first-child ${THEIRS} .iconbtn`);
   assert.deepEqual(older, [], "an older reply's quick actions start closed");
-  const newest = await words_get(page, `${rows}:last-child .iconbtn`);
+  const reply = `${TURNS}:last-child ${THEIRS}`;
+  const newest = await words_get(page, `${reply} .iconbtn`);
   const actions = ["content_copy", "format_quote", "refresh", "open_in_new", "more_vert"];
   assert.deepEqual(newest, actions, "the newest reply's quick actions");
-  const words = await words_get(page, `${rows}:last-child .chip, ${rows}:last-child .item.exh`);
+  const words = await words_get(page, `${reply} .chip, ${reply} .item.exh`);
   assert.ok(
     words.some((w) => /^more_horiz/.test(w)),
     "⋯ under it",
@@ -332,11 +455,78 @@ const drawer_chats = async (page) => {
   );
 };
 
-// D20: a folder: › first, then its folder icon and plain name, its count, ✎.
+// D20: a folder: › first, then its folder icon and plain name, its count; ✎ only while it's
+// picked (D30).
 const drawer_folder = async (page) => {
   const folder = await words_get(page, ".drawer .exp.tree > .exh");
-  assert.match(folder[0], /^expand_more folder Drafts \d+ edit$/, `folder: ${folder[0]}`);
+  assert.match(folder[0], /^expand_more folder Drafts \d+$/, `folder: ${folder[0]}`);
   await all_close(page);
+};
+
+// A finger held on an element for 700 ms (the hold is 500), then lifted without moving.
+const hold = async (page, locator) => {
+  const a = await locator.boundingBox();
+  await page.mouse.move(a.x + 40, a.y + a.height / 2);
+  await page.mouse.down();
+  await wait(page, 700);
+  await page.mouse.up();
+  await wait(page, 300);
+};
+const picked_get = (page) => page.evaluate(() => PP.state_get().ui.selection);
+const chat_row = (page, name) =>
+  page.locator(".drawer .row:not(:has(.row))", { hasText: name }).first();
+const folder_head = (page, name) => page.locator(".drawer .exh", { hasText: name }).first();
+
+// ✎ tapped on a chat's row or a folder's header in the drawer.
+const edit_tap = async (page, place, name) => {
+  await page.locator(place, { hasText: name }).locator(".iconbtn", { hasText: "edit" }).click();
+  await wait(page, 900);
+};
+const CHAT_ROW = ".drawer .row:not(:has(.row))";
+const sheets_get = (page) => page.evaluate(() => PP.state_get().ui.sheets.map((x) => x.name));
+
+// D30: a hold picks a folder as it does a chat; picked, it shows ✎; Pin, Move and Delete act on
+// chats, so they're off with no chat picked.
+const folder_hold = async (page) => {
+  await drawer_open(page);
+  await hold(page, folder_head(page, "Drafts"));
+  assert.deepEqual((await picked_get(page)).folders, ["Drafts"], "a hold picks the folder");
+  assert.match((await words_get(page, ".drawer .exp.tree > .exh"))[0], /Drafts \d+ edit$/);
+  const off = await words_get(page, ".drawer .item.off");
+  assert.deepEqual(off, ["Pin", "Move", "Delete"], "off: no chat picked");
+};
+
+// D30: a picked chat shows ✎ for its time; its ✎ opens it with its sheet, and with two picked,
+// picking goes on.
+const chat_edit = async (page) => {
+  await hold(page, chat_row(page, "Plain test"));
+  const row = await words_get(page, `${CHAT_ROW} .item.hl`);
+  assert.ok(
+    row.some((w) => /^Plain test.*edit$/.test(w)),
+    `✎ for its time: ${row}`,
+  );
+  await edit_tap(page, CHAT_ROW, "Plain test");
+  assert.equal(await page.evaluate(() => PP.state_get().ui.chat), "c5", "the chat opens");
+  assert.deepEqual(await sheets_get(page), ["chat"], "with its sheet");
+  assert.equal((await picked_get(page)).on, true, "two picked: picking goes on");
+  await all_close(page);
+};
+
+// D30: a folder's ✎ opens its menu; picking goes on with two picked, and ends with one.
+const folder_edit = async (page) => {
+  await drawer_open(page);
+  await edit_tap(page, ".drawer .exh", "Drafts");
+  assert.deepEqual(await sheets_get(page), ["folder"], "the folder's menu");
+  assert.equal((await picked_get(page)).on, true, "still two picked");
+  await page.evaluate(() =>
+    PP.ui_set(() => ({ selection: { on: true, ids: [], folders: ["Drafts"] } })),
+  );
+  await all_close(page);
+  await drawer_open(page);
+  await edit_tap(page, ".drawer .exh", "Drafts");
+  assert.equal((await picked_get(page)).on, false, "one picked: editing ends picking");
+  await all_close(page);
+  await chat_open(page, "c1");
 };
 
 // ---------- pages and sheets (D23 to D29) ----------
@@ -404,8 +594,8 @@ const targets_small = (page) =>
       .map((e) => e.innerText.replace(/\s+/g, " ").trim());
   });
 
-// D26: every target in the chat and the drawer takes a 48 dp finger, at UI scale 70. A folder's
-// ✎ is parked with D30 (Gtex 2026-12-11), so the drawer's check names it and runs as a todo.
+// D26: every target in the chat and the drawer takes a 48 dp finger, at UI scale 70; in the
+// drawer while picking too, with a folder's ✎ and a chat's (D30).
 const targets = async (page) => {
   await chat_open(page, "c1");
   assert.deepEqual(await targets_small(page), [], "the chat");
@@ -413,7 +603,12 @@ const targets = async (page) => {
 };
 const targets_drawer = async (page) => {
   await drawer_open(page);
+  await page.evaluate(() =>
+    PP.ui_set(() => ({ selection: { on: true, ids: ["c5"], folders: ["Drafts"] } })),
+  );
+  await wait(page);
   const small = await targets_small(page);
+  await page.evaluate(() => PP.ui_set(() => ({ selection: { on: false, ids: [], folders: [] } })));
   await all_close(page);
   assert.deepEqual(small, [], "the drawer");
 };
@@ -447,17 +642,22 @@ describe("the decisions (design/DECISIONS.md)", () => {
   test("D13: a new version in place, numbered", () => version_in_place(run.page));
   test("D14: a queued message", () => queued_reply(run.page));
   test("D15: a failed send", () => failed_reply(run.page));
+  test("D31: thinking open while it thinks", () => thinking_open(run.page));
+  test("D32: Pause and Resume over the waiting messages", () => queue_pause(run.page));
+  test("D33: one item per turn", () => one_item(run.page));
+  test("D33: N new counts a turn once", () => new_count(run.page));
   test("D8: your long message folds", () => long_tuck(run.page));
   test("D16, D17: the drawer full screen, its header", () => drawer_frame(run.page));
   test("D18, D19: chats in the drawer", () => drawer_chats(run.page));
   test("D20: a folder", () => drawer_folder(run.page));
+  test("D30: a hold picks a folder too", () => folder_hold(run.page));
+  test("D30: a picked chat's ✎", () => chat_edit(run.page));
+  test("D30: a picked folder's ✎", () => folder_edit(run.page));
   test("D23, D24: Settings and Appearance's defaults", () => settings(run.page));
   test("D25: filled text fields", () => fields_filled(run.page));
   test("D28: block lists reorder as a mode", () => reorder_mode(run.page));
   test("D26: 48 dp targets in the chat", () => targets(run.page));
-  test("D26: 48 dp targets in the drawer", { todo: "a folder's ✎, parked with D30" }, () =>
-    targets_drawer(run.page),
-  );
+  test("D26: 48 dp targets in the drawer", () => targets_drawer(run.page));
   test("D27: the provider menu", () => provider_menu(run.page));
   test("D29: Plugins", () => plugins_top(run.page));
 });

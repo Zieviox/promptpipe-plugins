@@ -70,15 +70,15 @@ const list_write = (state, [name, i], value, data) => {
 // A write by its data path (not under S): true when it was one of these.
 const root_write = (state, a, data) => {
   const [name, sub] = a.path;
-  if (name === "CHAT") return (chat_write(state, sub, a.value, data), true);
+  if (name === "CHAT") return chat_write(state, sub, a.value, data), true;
   if (name === "UI" && sub === "QUERY") {
     const text = Array.isArray(a.value) ? PP.chip_pick(a.value, data.UI.QUERY) : a.value;
-    return (PP.ui_set(() => ({ query: String(text ?? "") })), true);
+    return PP.ui_set(() => ({ query: String(text ?? "") })), true;
   }
-  if (name === "PROFILE") return (profile_write(state, a, data), true);
-  if (name === "PLUGINS") return (plugins_write(state, sub, a.value, data), true);
+  if (name === "PROFILE") return profile_write(state, a, data), true;
+  if (name === "PLUGINS") return plugins_write(state, sub, a.value, data), true;
   if (name === "BLOCKS" || name === "SOURCES")
-    return (list_write(state, a.path, a.value, data), true);
+    return list_write(state, a.path, a.value, data), true;
   if (name === "API" && sub === "FOLDER") {
     PP.typed_save("setting:api.folder", a.value, setting_save("api.folder"));
     return true;
@@ -103,7 +103,7 @@ const chat_drop = (item, to_path, data, before) => {
   const group = sel.on && sel.ids.includes(item.ID);
   const ids = group ? sel.ids : [item.ID];
   const what = ids.length > 1 ? `${ids.length} chats` : item.NAME;
-  const done = () => group && PP.ui_set(() => ({ selection: { on: false, ids: [] } }));
+  const done = () => group && PP.ui_set(() => ({ selection: { on: false, ids: [], folders: [] } }));
   if (last === "PINNED") {
     const pinned = (walk(data, to_path) || []).map((c) => c.ID);
     const at = index_of(pinned, ids, before);

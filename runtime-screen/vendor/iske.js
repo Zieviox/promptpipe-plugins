@@ -178,13 +178,13 @@
       n.helpRef = x.t;
       return;
     }
-    const m = (x.t || "").match(/^([a-z]+?)(?:@([\w./]+)(-[^\s]*)?|(\d+(?:\.\d+)?))?$/);
+    const m = (x.t || "").match(/^([a-z]+?)(?:([@$])([\w./]+)(-[^\s]*)?|(\d+(?:\.\d+)?))?$/);
     if (!m || !(MODS.includes(m[1]) || DRAWER.test(m[1]))) {
       warn2(`line ${n.line}: unknown modifier "${text(x)}"`);
       return;
     }
-    const val = m[3] === void 0 ? void 0 : m[3].slice(1);
-    n.mods.push({ id: m[1], src: m[2] ? "@" + m[2] : null, val, num: m[4] ? +m[4] : null });
+    const val = m[4] === void 0 ? void 0 : m[4].slice(1);
+    n.mods.push({ id: m[1], src: m[3] ? m[2] + m[3] : null, val, num: m[5] ? +m[5] : null });
   }
   var isMod = (x) => x.q !== void 0 || isRef(x) || /^([a-z]+?)(?:@[\w./]+(-\S*)?|\d+(\.\d+)?)?$/.test(x.t || "");
   var dashAt = (tk) => tk.findIndex((x, i) => isTok(x, ["\u2014", "\u2013"]) && i < tk.length - 1 && tk.slice(i + 1).every(isMod));
@@ -900,19 +900,24 @@
     return typeof v2 === "string" && v2 ? { text: v2 } : null;
   }
   function subLines(n, cx) {
-    return n.children.map((c) => isPlainText(c) ? { t: "text", k: kOf(c, cx), text: labelOf(c, cx), format: "bold", sub: true, ...hasMod(c, "ae") ? { align: "end" } : {} } : render(c, cx)).filter(Boolean);
+    return n.children.map((c) => !isPlainText(c) ? render(c, cx) : allHold(c, "hd", cx.scope, ctxOf(cx)) ? null : { t: "text", k: kOf(c, cx), text: labelOf(c, cx), format: "bold", sub: true, ...hasMod(c, "ae") ? { align: "end" } : {} }).filter(Boolean);
+  }
+  function attachInputs(node, us) {
+    us.forEach((u) => {
+      if (u.triggers.includes("hold")) node.on.hold = u.act;
+      if (u.triggers.includes("rclick")) node.on.menu = u.act;
+      if (u.triggers.includes("hover")) node.hover = [...node.hover || [], { k: u.k, label: u.label, act: u.act }];
+    });
+    return node;
   }
   function liftInputs(row) {
     const trail = row.subs.find((s) => s.t === "text" && s.align === "end");
     if (trail) row.trail = trail.text;
+    const tool = row.subs.find((s) => s.t === "row" && s.variant === "icon" && s.align === "end");
+    if (tool) row.tool = tool;
     const us = row.subs.filter((s) => s.t === "u");
-    row.subs = row.subs.filter((s) => s.t !== "u" && s !== trail);
-    us.forEach((u) => {
-      if (u.triggers.includes("hold")) row.on.hold = u.act;
-      if (u.triggers.includes("rclick")) row.on.menu = u.act;
-      if (u.triggers.includes("hover")) row.hover = [...row.hover || [], { k: u.k, label: u.label, act: u.act }];
-    });
-    return row;
+    row.subs = row.subs.filter((s) => s.t !== "u" && s !== trail && s !== tool && s.t !== "gone");
+    return attachInputs(row, us);
   }
   function itemShell(n, cx, role) {
     const row = {
@@ -1058,8 +1063,10 @@
     const start = cond ? allHold(n, "e", cx.scope, ctxOf(cx)) : !hasMod(n, "ec");
     const open = k in cx.state.open ? cx.state.open[k] : start;
     const tools = (cx.headParts || []).map((p, i) => render(p, { ...cx, headParts: null, part: i + 1 })).filter(Boolean);
-    const shown = open ? makeKids().filter(Boolean).map((c) => ({ ...c, motion: { enter: "expand", exit: "expand", ...c.motion } })) : [];
-    return {
+    const kids2 = open ? makeKids().filter(Boolean) : [];
+    const us = open ? kids2.filter((c) => c.t === "u") : n.children.filter((c) => c.kind === "U").map((c) => render(c, cx)).filter(Boolean);
+    const shown = kids2.filter((c) => c.t !== "u").map((c) => ({ ...c, motion: { enter: "expand", exit: "expand", ...c.motion } }));
+    return attachInputs({
       t: "expand",
       k,
       label,
@@ -1068,9 +1075,10 @@
       open,
       tools,
       kids: shown,
+      on: {},
       toggle: { t: "open", k, was: open },
       ...n.iS ? { compact: true, look: lookOf(cx, n.iS, n.line) } : {}
-    };
+    }, us);
   }
 
   // impl/js/src/lists.js
@@ -1794,6 +1802,11 @@
   }
   var STICK = { bottom: " stick-b", top: " stick-t" };
   var JUSTIFY = { center: "center", start: "flex-start", end: "flex-end" };
+  function litOf(vn, node) {
+    if (node.t !== "expand") return vn;
+    const head = vn.kids[0];
+    return head.cls === "exhc" ? head.kids[0] : head;
+  }
   function turnOff2(vn) {
     vn.cls += " off";
     vn.attrs["aria-disabled"] = "true";
@@ -1802,7 +1815,7 @@
   function deco(vn, node, D) {
     vn.key = node.k;
     vn.attrs = { ...vn.attrs || {}, "data-k": node.k };
-    if (node.lit) vn.cls += " hl";
+    if (node.lit) litOf(vn, node).cls += " hl";
     if (node.off) turnOff2(vn);
     if (node.badges) addBadges(vn, node.badges);
     if (node.shape) (node.tuck ? vn.kids[0] : vn).cls += " " + node.shape;
@@ -1882,6 +1895,7 @@
     if (node.chev) end.push(glyph(D, "\u203A", "chev"));
     if (node.radio) end.push(t("span", "rad" + (node.radio.on ? " on" : ""), ""));
     if (node.toggle) end.push(toggle(node, D));
+    if (node.tool) end.push(v("span", "rtool", [draw(node.tool, D)], { on: { click: (e) => e.stopPropagation() } }));
     (node.hover || []).forEach((h) => end.push(v(
       "button",
       "iconbtn onhover",
@@ -2402,14 +2416,18 @@
         v("span", "exhtools", node.tools.map((k) => draw(k, D)), { on: { click: (e) => e.stopPropagation() } }),
         node.tree ? null : chev
       ],
-      { key: node.k + "|head", attrs: { role: "button", tabindex: 0, "aria-expanded": String(node.open) }, on: { click: send(D, node.toggle, node.k) } }
+      {
+        key: node.k + "|head",
+        attrs: { role: "button", tabindex: 0, "aria-expanded": String(node.open) },
+        on: { ...hooks(node, D), click: send(D, node.toggle, node.k) }
+      }
     );
   }
   function compactHead(node, D, lbl, chev) {
     const head = v("div", "item exh compact", [lbl, chev], {
       key: node.k + "|head",
       attrs: { role: "button", tabindex: 0, "aria-expanded": String(node.open) },
-      on: { click: send(D, node.toggle, node.k) }
+      on: { ...hooks(node, D), click: send(D, node.toggle, node.k) }
     });
     const tools = node.tools.map((k) => draw(k, D));
     return v("div", "exhc", [dress(head, node.look), ...tools], { key: node.k + "|line" });
@@ -2813,9 +2831,10 @@ button.item{cursor:pointer}
 /* Move arrows: M3 standard icon buttons, 48 touch target, on-surface-variant; dim (38%) at the ends. */
 .mv{display:flex;align-items:center;flex:none}
 .mv .item.iconbtn{color:var(--m-on-surface-variant);font-size:calc(24px*var(--u))}
-/* Off (M3 disabled, "-- of"; also the move arrows at the ends): content 38%, no state layer,
-   same size. */
-.off,.item:disabled{opacity:.38;cursor:default}
+/* Off (M3 disabled, "-- of"; also the move arrows at the ends): content 38% (the container stays, as M3 list items),
+   no state layer, same size. */
+.off,.item:disabled{cursor:default}
+.off>*,.item:disabled>*{opacity:.38}
 :is(.off,.item:disabled):active::before{opacity:0}
 .drag{cursor:grab;color:var(--m-on-surface-variant);padding:0 calc(2px*var(--u));font-size:calc(16px*var(--t));flex:none}
 .over{outline:calc(2px*var(--u)) solid var(--m-primary)}
@@ -2941,8 +2960,13 @@ span.txt:not(.mdt){white-space:pre-line}
 .drawer .screen .row .row{margin-inline:0}
 .drawer .screen .item:not(.exh) .chev{display:none}
 
-.drawer .screen .row:has(>.cell>.item.hl,>.cell>.grp>.item.hl){background:var(--m-secondary-container);color:var(--m-on-secondary-container)}
+.drawer .screen .row:has(>.cell>.item.hl:not(.exh),>.cell>.grp>.item.hl:not(.exh)){background:var(--m-secondary-container);color:var(--m-on-secondary-container)}
 .drawer .screen .row .item.hl{background:transparent}
+/* A picked folder: its header alone is marked (ht on an e header), not its open rows. */
+.drawer .screen .row .exp>.item.exh.hl{background:var(--m-secondary-container);color:var(--m-on-secondary-container);border-radius:calc(28px*var(--u))}
+/* A row's trailing control (an "ae" icon button under it): above the row's own target. */
+.item .rtool{position:relative;z-index:1;flex:none;margin-inline-end:calc(-12px*var(--u))}
+.item .rtool .iconbtn{color:var(--m-on-surface-variant)}
 .drawer .screen .item .sub2{font-weight:400}
 .drawer .screen .row:has(>.cell .exp){position:relative}
 .drawer .screen .row:has(>.cell .exp)>.handle{position:absolute;top:0;right:0}
@@ -2971,6 +2995,8 @@ span.txt:not(.mdt){white-space:pre-line}
 /* chat looks (TRY) */
 :is(.seg,.phone)>.screen .plain :is(.item:not(.btn),.row){margin-inline:0;background:transparent;border-radius:0}
 :is(.seg,.phone)>.screen .plain :is(.item:not(.btn),.row)+:is(.item:not(.btn),.row){margin-top:calc(16px*var(--u))}
+/* ...and so do the top-level groups inside one item (a turn drawn as one item: your message, then the reply). */
+:is(.seg,.phone)>.screen .plain .row>.cell>.grp+.grp{margin-top:calc(16px*var(--u))}
 .plain{padding-inline:calc(16px*var(--u))}
 .screen .plain :is(.cap,.txt,.split,.fld,.chips,.item.btn){margin-inline:0}
 .plain .cap{padding:0 0 calc(4px*var(--u));font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
@@ -3009,7 +3035,7 @@ span.txt:not(.mdt){white-space:pre-line}
 .fld.grow textarea{display:block;width:100%;resize:none;border:0;outline:none;background:transparent;color:var(--m-on-surface);font:inherit;font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));padding:calc(8px*var(--u)) 0;overflow:hidden;field-sizing:content}
 .fld.grow textarea::placeholder{color:var(--m-on-surface-variant)}
 .exp>.exh~*{margin-left:calc(16px*var(--u))}
-.exhtools{display:flex;align-items:center;flex:none}
+.exhtools{display:flex;align-items:center;flex:none;position:relative;z-index:1}
 .exhtools:empty{display:none}
 .exh{cursor:pointer}
 .stick-t{position:sticky;z-index:1;background:var(--m-surface)}

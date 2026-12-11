@@ -287,7 +287,7 @@ const COMMANDS = [
     PP.ui_set(() => ({ drawer: !s.ui.drawer })),
   ),
   C("selection", "Select chats", "Chats", "", () =>
-    PP.ui_set(() => ({ drawer: true, selection: { on: true, ids: [] } })),
+    PP.ui_set(() => ({ drawer: true, selection: { on: true, ids: [], folders: [] } })),
   ),
   C("folder_new", "New folder", "Chats", "", () =>
     PP.dialog_open({

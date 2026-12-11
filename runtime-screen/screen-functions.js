@@ -37,32 +37,55 @@ const site_set = (state, item) => {
   );
 };
 
+// Picking (D21, D30): the picked chats (ids) and folders (their paths).
+const PICK_NONE = { on: false, ids: [], folders: [] };
+// One more picked, or one fewer (a list with `id` in it or taken out).
+const picked_set = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 const selection_set = (id) =>
   PP.ui_set((ui) => ({
-    selection: {
-      on: true,
-      ids: ui.selection.ids.includes(id)
-        ? ui.selection.ids.filter((x) => x !== id)
-        : [...ui.selection.ids, id],
-    },
+    selection: { ...ui.selection, on: true, ids: picked_set(ui.selection.ids, id) },
   }));
 
 // Opening a chat closes the drawer (chat_open does); while selecting, a tap picks it instead.
 const chat_open = (state, item) =>
   state.ui.selection.on ? selection_set(item.ID) : PP.chat_open(item.ID);
-const selection_close = () => PP.ui_set(() => ({ selection: { on: false, ids: [] } }));
+const selection_close = () => PP.ui_set(() => ({ selection: PICK_NONE }));
 // A hold on a chat: picking starts with it, or it joins the picked ones.
 const selection_add = (state, item) =>
   PP.ui_set((ui) => ({
-    selection: { on: true, ids: [...ui.selection.ids.filter((x) => x !== item.ID), item.ID] },
+    selection: {
+      ...ui.selection,
+      on: true,
+      ids: [...ui.selection.ids.filter((x) => x !== item.ID), item.ID],
+    },
   }));
+// A hold on a folder picks it, or unpicks it (a tap opens and closes a folder, also while picking).
+const selection_folder_set = (state, item) =>
+  PP.ui_set((ui) => ({
+    selection: {
+      ...ui.selection,
+      on: true,
+      folders: picked_set(ui.selection.folders || [], item.PATH),
+    },
+  }));
+// ✎ on a picked chat or folder (D30): editing it ends picking, unless several are picked. A chat
+// opens with its sheet (the sheet edits the open chat); a folder's menu opens over the drawer.
+const picked_get = (state) => [...state.ui.selection.ids, ...(state.ui.selection.folders || [])];
+const chat_sheet_open = (state, item) => {
+  if (picked_get(state).length < 2) selection_close();
+  return PP.chat_open(item.ID).then(() => PP.sheet_open("chat"));
+};
+const folder_menu_open = (state, item) => {
+  if (picked_get(state).length < 2) selection_close();
+  PP.sheet_open("folder", { path: item.PATH });
+};
 
 const CHAT_FNS = {
   chat_sheet: cmd("chat_sheet"),
   find: cmd("find"),
   help: cmd("help_mode"),
-  copy_mine: (s, item) => copy(item.TEXT),
-  edit_mine: (s, item) => PP.draft_set(item.TEXT, item.SAVED ? { replaces: item.ID } : {}),
+  copy_mine: (s, item) => copy(item.MESSAGE),
+  edit_mine: (s, item) => PP.draft_set(item.MESSAGE, item.SAVED ? { replaces: item.ID } : {}),
   copy: (s, item) => copy(item.TEXT),
   quote: (s, item) =>
     PP.draft_set(
@@ -95,6 +118,8 @@ const CHAT_FNS = {
   retry: (s, item) => PP.call_try("failure_resolve", { send: item.SEND, choice: "retry" }),
   fail_edit: (s, item) => PP.call_try("failure_resolve", { send: item.SEND, choice: "edit" }),
   send_now: (s, item) => PP.send_now(item.SEND),
+  queue_pause: (s) => PP.queue_pause(s.ui.chat, true),
+  queue_resume: (s) => PP.queue_pause(s.ui.chat, false),
   dismiss: (s, item) =>
     send_get(s, item.SEND) &&
     PP.dialog_open({
@@ -128,7 +153,9 @@ const DRAWER_FNS = {
   // trailing control; WCAG 2.5.7's arrows stay, inside the mode).
   move_toggle: (s) => PP.ui_set(() => ({ moving: !s.ui.moving })),
   select: (s) =>
-    s.ui.selection.on ? selection_close() : PP.ui_set(() => ({ selection: { on: true, ids: [] } })),
+    s.ui.selection.on
+      ? selection_close()
+      : PP.ui_set(() => ({ selection: { ...PICK_NONE, on: true } })),
   chat_new: cmd("chat_new"),
   folder_new: cmd("folder_new"),
   tag_pick: (s, item) => PP.ui_set(() => ({ query: item.NAME })),
@@ -138,9 +165,11 @@ const DRAWER_FNS = {
   delete_picked: (s) => PP.chats_delete_ask(s.ui.selection.ids),
   chat_open,
   selection_add,
+  selection_folder_set,
+  chat_sheet_open,
+  folder_menu_open,
   pin: (s, item) => PP.chats_move([item.ID], { pinned: 0 }, "chats: pinned"),
   unpin: (s, item) => PP.chats_move([item.ID], { folder: "" }, "chats: unpinned"),
-  folder_edit: (s, item) => item && PP.sheet_open("folder", { path: item.PATH }),
   settings: cmd("settings"),
   quick_start: cmd("quick_start"),
 };

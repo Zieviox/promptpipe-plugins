@@ -64,17 +64,19 @@ const send_state_get = (send, site) =>
       }
     : { SAVED: true };
 
-// Your message, then the reply, for a saved turn or a send shown as one.
+// A turn as one item, your message and its reply, saved or a send shown as the turn it fills.
+// The thinking starts open while it thinks (THINK_OPEN), as it did on 2026-11-24 (df2c754).
 const turn_item_build = (state, turn, site) => {
   const versions = PP.versions_get(state, turn);
   const many = versions.list.length > 1;
   const live = !!(turn.send && turn.send.status === "sending" && !turn.reply);
-  const reply = {
-    ROLE: "reply",
+  return {
     ID: turn.id,
+    MESSAGE: turn.message || "",
     SITE: turn.model ? `${site} · ${turn.model}` : site,
     TEXT: turn.reply || "",
     THINKING: turn.thinking || "",
+    THINK_OPEN: live,
     TIME: clock(turn.at),
     THINK_LABEL: thinking_label_build(turn.thinking, turn.thought_ms, live),
     VERSION_TEXT: many ? `${versions.index + 1}/${versions.list.length}` : "",
@@ -82,7 +84,23 @@ const turn_item_build = (state, turn, site) => {
     PROBLEM: turn.error ? "This reply was cut short. The site may have the rest." : "",
     ...send_state_get(turn.send, site),
   };
-  return [{ ROLE: "user", ID: turn.id, SAVED: !turn.send, TEXT: turn.message || "" }, reply];
+};
+
+// Over a chat's first waiting message: how many wait, why they hold, and Pause or Resume (a
+// failed message holds them until it's dealt with) (UC2, D32).
+const HOLDS = {
+  failed: "a message above didn't go",
+  "cut short": "the reply above was cut short",
+  removed: "the message before was removed",
+  paused: "paused",
+};
+const sends_build = (state, chat) => {
+  const waiting = state.sends.filter((s) => s.chat === chat && s.status === "queued");
+  if (!waiting.length) return { first: null };
+  const why = PP.hold_get(state, chat);
+  const count = `${waiting.length} message${waiting.length === 1 ? "" : "s"} waiting`;
+  const QUEUE = why ? `${count} · ${HOLDS[why] || "held"}` : count;
+  return { first: waiting[0].turn, QUEUE, PAUSE: !why, RESUME: !!why && why !== "failed" };
 };
 
 // What plugins add before and after a turn (a sub-chat's divider, a note): their `turn_render`
@@ -105,18 +123,17 @@ const actions_on = (state, i, count) => {
 // Plugins' notes go on saved turns only; the sends come after them.
 const turn_items_build = (state, chat, turns, site) => {
   const saved = turns.filter((t) => !t.send);
-  return turns.flatMap((t, i) => {
-    const [mine, reply] = turn_item_build(state, t, site);
+  const { first, ...queue } = chat ? sends_build(state, chat.id) : { first: null };
+  return turns.map((t, i) => {
     const notes = chat && !t.send ? turn_notes_get(state, chat, saved, i) : {};
-    return [
-      { ...mine, BEFORE: (notes.before && notes.before.text) || "", INDEX: i },
-      {
-        ...reply,
-        AFTER: (notes.after && notes.after.text) || "",
-        INDEX: i,
-        ACTIONS: actions_on(state, i, turns.length),
-      },
-    ];
+    return {
+      ...turn_item_build(state, t, site),
+      ...(t.id === first && queue),
+      BEFORE: (notes.before && notes.before.text) || "",
+      AFTER: (notes.after && notes.after.text) || "",
+      INDEX: i,
+      ACTIONS: actions_on(state, i, turns.length),
+    };
   });
 };
 
@@ -150,10 +167,12 @@ const chat_item_build = (state, chat) => ({
   STATUS: chat_status_format(state, chat).startsWith("#") ? "" : chat_status_format(state, chat),
   TAGS_TEXT: (chat.tags || []).map((t) => `#${t}`).join(" "),
   WHEN: day_time(chat.updated),
-  // Marked (M3 active indicator): the open chat, or while picking, the picked ones.
+  // Marked (M3 active indicator): the open chat, or while picking, the picked ones; a picked one
+  // shows ✎ where its time was (D30).
   MARK: state.ui.selection.on
     ? state.ui.selection.ids.includes(chat.id)
     : chat.id === state.ui.chat,
+  PICKED: state.ui.selection.on && state.ui.selection.ids.includes(chat.id),
 });
 
 // A folder's chats in its own order (the Folder record's, set by dragging), then the rest newest
@@ -185,9 +204,11 @@ const folder_item_build = (state, path) => {
   ];
   const chats = chats_in(state, path, pinned_get(state));
   const folders = kids.sort().map((f) => folder_item_build(state, f));
+  const sel = state.ui.selection;
   return {
     PATH: path,
     NAME: path.split("/").pop(),
+    PICKED: sel.on && (sel.folders || []).includes(path),
     CHATS: chats,
     FOLDERS: folders,
     COUNT: folders.reduce((n, f) => n + f.COUNT, chats.length),
@@ -214,8 +235,9 @@ const drawer_get = (state) => {
     .filter((f) => f && !f.includes("/"))
     .sort();
   const sel = state.ui.selection;
+  const ui = { QUERY: state.ui.query || "", SELECTING: sel.on, MOVING: !!state.ui.moving };
   return {
-    UI: { QUERY: state.ui.query || "", SELECTING: sel.on, MOVING: !!state.ui.moving },
+    UI: { ...ui, CHATS_PICKED: sel.ids.length > 0 },
     TAGS: [...new Set(state.chats.flatMap((c) => c.tags || []))]
       .sort()
       .slice(0, 12)
@@ -227,7 +249,7 @@ const drawer_get = (state) => {
       .map((c) => chat_item_build(state, c)),
     FOLDERS: top.map((f) => folder_item_build(state, f)),
     LOOSE: chats_in(state, "", pinned),
-    SEL_TEXT: `${sel.ids.length} picked`,
+    SEL_TEXT: `${sel.ids.length + (sel.folders || []).length} picked`,
   };
 };
 

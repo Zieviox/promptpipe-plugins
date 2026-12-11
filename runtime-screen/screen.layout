@@ -13,13 +13,18 @@
 // A reply is one reply from the tap of Send (Gtex 2026-12-11, D11 in design/DECISIONS.md): every
 // part is there from the first moment, the busy dot where its text goes until the text comes, and
 // Send again, More, the version arrows and Add tag off until it's saved. Nothing moves at save.
+// One item per turn, your message and its reply, so "N new" counts each exchange once (D33). Over
+// the first waiting message: how many wait, why they hold, Pause or Resume (D32). The thinking is
+// open while it thinks, folded once the reply is being written; a tap's choice stays (D31).
 ## @MESSAGES L -- pl ab
 ### @BEFORE @turn_before -- hd@BEFORE-
-### You -- hd@ROLE-reply
-#### @TEXT T -- bu ec
+### -- hd@QUEUE-
+#### @QUEUE T_hint | Pause @queue_pause "Hold the waiting messages" -- hd@PAUSE- | Resume @queue_resume "Let the waiting messages go" -- hd@RESUME-
+### You
+#### @MESSAGE T -- bu ec
 #### ⧉ @copy_mine "Copy your message" | ✎ @edit_mine "Edit and send again: it starts a branch"
-### @SITE -- hd@ROLE-user
-#### @THINK_LABEL _hint -- ec hd@THINKING-
+### @SITE
+#### @THINK_LABEL _hint -- e@THINK_OPEN hd@THINKING-
 ##### @THINKING T
 #### @TEXT T -- bd@BUSY
 #### @PROBLEM T -- hd@PROBLEM-
@@ -110,7 +115,9 @@
 
 // Picking (Gtex 2026-12-09): a hold on a chat starts it with that chat picked (a hold and a move
 // drags it instead); the bar's ✕ or Back stops. M3 contextual action bar, in place of New chat.
-## ✕ @select "Stop picking" -- hd@UI.SELECTING- | @SEL_TEXT T -- hd@UI.SELECTING- | Pin @pin_picked -- hd@UI.SELECTING- | Move >> Move to -- hd@UI.SELECTING- | Delete b_danger @delete_picked -- hd@UI.SELECTING-
+// A hold on a folder picks it too; a picked chat or folder shows ✎ (D30: its sheet, or the
+// folder's menu; picking ends unless several are picked). Pin, Move and Delete act on chats.
+## ✕ @select "Stop picking" -- hd@UI.SELECTING- | @SEL_TEXT T -- hd@UI.SELECTING- | Pin @pin_picked -- hd@UI.SELECTING- of@UI.CHATS_PICKED- | Move >> Move to -- hd@UI.SELECTING- of@UI.CHATS_PICKED- | Delete b_danger @delete_picked -- hd@UI.SELECTING- of@UI.CHATS_PICKED-
 
 ## New chat b_prim @chat_new -- hd@UI.SELECTING | Folder b @folder_new -- hd@UI.SELECTING
 
@@ -121,39 +128,44 @@
 ## Found @FOUND L -- hd@UI.QUERY-
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
-#### @WHEN T_hint -- ae
+#### @WHEN T_hint -- ae hd@PICKED
+#### ✎ @chat_sheet_open "Edit this chat" -- ae hd@PICKED-
 #### Pick U hold @selection_add
 
 ## Pinned @PINNED L -- e m1 m@UI.SELECTING hd@UI.QUERY
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
-#### @WHEN T_hint -- ae
+#### @WHEN T_hint -- ae hd@PICKED
+#### ✎ @chat_sheet_open "Edit this chat" -- ae hd@PICKED-
 #### Pick U hold @selection_add
 #### 📌 U hover @unpin
 
 ## Folders @FOLDERS L -- e m2 m@UI.SELECTING hd@UI.QUERY hd@FOLDERS-
-### Folder @NAME @CHATS @FOLDERS @COUNT
+### Folder @NAME @CHATS @FOLDERS @COUNT @PICKED
 
 ## Chats @LOOSE L -- e m1 m@UI.SELECTING hd@UI.QUERY
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
-#### @WHEN T_hint -- ae
+#### @WHEN T_hint -- ae hd@PICKED
+#### ✎ @chat_sheet_open "Edit this chat" -- ae hd@PICKED-
 #### Pick U hold @selection_add
 
 ## Chats on the site… >> On the site
 
 ## Settings > -- i@./settings ab
 
-# Folder $name $chats $folders $count
+# Folder $name $chats $folders $count $picked
 // A folder uses itself for its subfolders; it stops where FOLDERS is empty.
-## $name -- e i@./folder | $count T_hint | ✎ @folder_edit
+## $name -- e i@./folder ht$picked | $count T_hint | ✎ @folder_menu_open "Edit this folder" -- hd$picked-
+### Pick U hold @selection_folder_set
 ### $chats L -- m1 m@UI.SELECTING
 #### @NAME @chat_open -- n@STATUS ht@MARK
 ##### @TAGS_TEXT T
-##### @WHEN T_hint -- ae
+##### @WHEN T_hint -- ae hd@PICKED
+##### ✎ @chat_sheet_open "Edit this chat" -- ae hd@PICKED-
 ##### Pick U hold @selection_add
 ### $folders L -- m2 m@UI.SELECTING
-#### Folder @NAME @CHATS @FOLDERS @COUNT
+#### Folder @NAME @CHATS @FOLDERS @COUNT @PICKED
 
 
 # Folder menu

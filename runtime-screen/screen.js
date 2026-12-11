@@ -10,7 +10,7 @@ const UI_NEW = {
   drawer: false,
   menu: false,
   site_view: { open: false, page: null },
-  selection: { on: false, ids: [] },
+  selection: { on: false, ids: [], folders: [] },
   moving: false,
   query: "",
   find_results: [],
@@ -74,7 +74,7 @@ const back_run = () => {
     return true;
   }
   if (ui.menu) return close({ menu: false });
-  if (ui.selection.on) return close({ selection: { on: false, ids: [] } });
+  if (ui.selection.on) return close({ selection: { on: false, ids: [], folders: [] } });
   if (ui.drawer) return close({ drawer: false });
   // The site view: a panel the site has open over the chat closes first (the provider knows it),
   // then the site view (the site's own history stays on its Back inside the site button: the app
