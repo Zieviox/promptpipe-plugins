@@ -10,8 +10,9 @@
 ## Say hello: type a message and send. T_hint -- hd@MESSAGES
 
 // Your message is a bubble on the right; the reply is plain Markdown under the site's name.
-// A reply being written is the finished one with loading (Gtex 2026-12-11): the busy dot where
-// its text goes until the text comes; Send again, More and Add tag wait for it to be saved.
+// A reply is one reply from the tap of Send (Gtex 2026-12-11, D11 in design/DECISIONS.md): every
+// part is there from the first moment, the busy dot where its text goes until the text comes, and
+// Send again, More, the version arrows and Add tag off until it's saved. Nothing moves at save.
 ## @MESSAGES L -- pl ab
 ### @BEFORE @turn_before -- hd@BEFORE-
 ### You -- hd@ROLE-reply
@@ -24,10 +25,10 @@
 #### @PROBLEM T -- hd@PROBLEM-
 #### Retry @retry -- hd@FAILED- | Edit @fail_edit -- hd@FAILED- | Dismiss @dismiss -- hd@FAILED-
 #### Send now @send_now -- hd@QUEUED- | Remove @dismiss -- hd@QUEUED-
-#### ⋯ _hint -- e@ACTIONS | ◂ @version_prev -- hd@VERSION_TEXT- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- | @TIME T_hint
-##### ⧉ @copy "Copy" | ❝ @quote "Quote" | ↻ @send_again "Send again" -- hd@SAVED- | ↗ @site_view "Open the site" | ⋮ @turn_more "More" -- hd@SAVED-
+#### ⋯ _hint -- e@ACTIONS | ◂ @version_prev -- hd@VERSION_TEXT- of@SAVED- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- of@SAVED- | @TIME T_hint
+##### ⧉ @copy "Copy" | ❝ @quote "Quote" | ↻ @send_again "Send again" -- of@SAVED- | ↗ @site_view "Open the site" | ⋮ @turn_more "More" -- of@SAVED-
 ##### @TAGS C -- hd@TAGS-
-##### Add tag @tag_add -- hd@SAVED-
+##### Add tag @tag_add -- of@SAVED-
 #### @AFTER @turn_after -- hd@AFTER-
 
 // The message bar, stuck to the bottom.

@@ -9,7 +9,11 @@ and sign the catalogue as usual.
   iske_update.py main       Iske's newest main
   iske_update.py v0.2.0     a tag (or any commit id)
 
-Needs git and network. NOT TESTED on the phone, up for refinement (2026-11-29)."""
+The new Iske stays only if promptpipe's decision checks pass (test/test_decisions.js, rule 5 of
+design/DECISIONS.md); otherwise the old one comes back and the failing checks are shown: ask Gtex.
+PP_LOADER names the app's loader folder when promptpipe isn't beside this repo.
+
+Needs git, network and node. NOT TESTED on the phone, up for refinement (2026-11-29)."""
 import os, subprocess, sys, urllib.request
 
 REPO = "https://github.com/Zieviox/iske"
@@ -31,13 +35,31 @@ def commit_of(ref):
     return (peeled or [lines[0][0]])[0]
 
 
+def vendor_write(body, pin):
+    """Iske's build and its pin into runtime-screen/vendor."""
+    open(os.path.join(VENDOR, "iske.js"), "wb").write(body)
+    open(PIN, "w").write(pin)
+
+
+def decisions_check():
+    """True when every decision check passes on the vendored Iske (red: the output is shown)."""
+    test = os.path.join(ROOT, "test", "test_decisions.js")
+    run = subprocess.run(["node", "--test", test], cwd=ROOT, capture_output=True, text=True)
+    if run.returncode:
+        print(run.stdout[-4000:])
+    return run.returncode == 0
+
+
 def main():
     ref = sys.argv[1] if len(sys.argv) > 1 else open(PIN).read().split()[0]
     sha = commit_of(ref)
     url = f"https://raw.githubusercontent.com/Zieviox/iske/{sha}/{FILE}"
     body = urllib.request.urlopen(url).read()
-    open(os.path.join(VENDOR, "iske.js"), "wb").write(body)
-    open(PIN, "w").write(f"{sha} {ref}\n")
+    old = (open(os.path.join(VENDOR, "iske.js"), "rb").read(), open(PIN).read())
+    vendor_write(body, f"{sha} {ref}\n")
+    if not decisions_check():
+        vendor_write(*old)
+        sys.exit(f"Iske {ref} turns decision checks red: the old Iske is back. Ask Gtex first.")
     print(f"runtime-screen/vendor/iske.js <- Iske {ref} ({sha[:7]}), {len(body) // 1024} KB")
     subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "catalogue_build.py")], check=True)
 

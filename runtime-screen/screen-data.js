@@ -50,37 +50,23 @@ const thinking_label_build = (text, ms, live) => {
   return live ? `Thinking · ${secs} s` : ms ? `Thought for ${secs} s` : "Thought";
 };
 
-// A send on its way, queued or failed, as the turn it will be: a reply being written is the
-// finished reply with loading, not a look of its own (Gtex 2026-12-11). `send` keeps what only a
-// send has.
-const send_turn_get = (send, model) => ({
-  id: send.id,
-  chat: send.chat,
-  at: send.at,
-  message: send.message || "",
-  reply: send.reply || "",
-  thinking: send.thinking || "",
-  thought_ms: PP.thought_ms_get(send),
-  model,
-  send,
-});
-
-// What a send adds to the reply: loading (the busy dot where the text goes until it comes;
-// waiting to send, the idle one), and the failed or queued buttons.
+// What a send adds to the reply it fills: loading (the busy dot where the text goes until it
+// comes; waiting to send, the idle one), and the failed or queued buttons. A saved reply is SAVED:
+// until then the actions that need it are shown off (D11 in DECISIONS.md).
 const send_state_get = (send, site) =>
   send
     ? {
-        SOURCE: "send",
+        SEND: send.id,
         BUSY: send.reply ? "" : { sending: "busy", queued: "idle" }[send.status] || "",
         FAILED: send.status === "failed",
         QUEUED: send.status === "queued" && !send.force,
         PROBLEM: send.status === "failed" ? PP.error_words(send.error, site) : "",
       }
-    : { SOURCE: "turn", SAVED: true };
+    : { SAVED: true };
 
 // Your message, then the reply, for a saved turn or a send shown as one.
 const turn_item_build = (state, turn, site) => {
-  const versions = turn.send ? { list: [] } : PP.versions_get(state, turn);
+  const versions = PP.versions_get(state, turn);
   const many = versions.list.length > 1;
   const live = !!(turn.send && turn.send.status === "sending" && !turn.reply);
   const reply = {
@@ -96,8 +82,7 @@ const turn_item_build = (state, turn, site) => {
     PROBLEM: turn.error ? "This reply was cut short. The site may have the rest." : "",
     ...send_state_get(turn.send, site),
   };
-  const source = turn.send ? "send" : "turn";
-  return [{ ROLE: "user", ID: turn.id, SOURCE: source, TEXT: turn.message || "" }, reply];
+  return [{ ROLE: "user", ID: turn.id, SAVED: !turn.send, TEXT: turn.message || "" }, reply];
 };
 
 // What plugins add before and after a turn (a sub-chat's divider, a note): their `turn_render`
@@ -140,10 +125,9 @@ const messages_get = (state) => {
   const chat = PP.chat_get(state);
   const plugin = plugin_get(state, chat);
   const site = plugin ? plugin.manifest.name : "AI";
-  const model = chat ? PP.model_get(state, chat) : "";
-  const sends = state.sends.filter((s) => s.chat === id && s.chat);
-  const turns = [...PP.turns_shown(state, id), ...sends.map((s) => send_turn_get(s, model))];
-  return turn_items_build(state, chat, turns, site);
+  // The chat as it will be: each send already the turn it fills, in its place (D11, D13).
+  const view = PP.send_turns_add(state, id);
+  return turn_items_build(view, chat, PP.turns_shown(view, id), site);
 };
 
 // ---------- the Chats drawer ----------

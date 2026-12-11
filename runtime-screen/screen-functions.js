@@ -62,8 +62,7 @@ const CHAT_FNS = {
   find: cmd("find"),
   help: cmd("help_mode"),
   copy_mine: (s, item) => copy(item.TEXT),
-  edit_mine: (s, item) =>
-    PP.draft_set(item.TEXT, item.SOURCE === "turn" ? { replaces: item.ID } : {}),
+  edit_mine: (s, item) => PP.draft_set(item.TEXT, item.SAVED ? { replaces: item.ID } : {}),
   copy: (s, item) => copy(item.TEXT),
   quote: (s, item) =>
     PP.draft_set(
@@ -81,8 +80,9 @@ const CHAT_FNS = {
         regenerate: true,
       });
   },
-  turn_more: (s, item) => PP.sheet_open("turn", { id: item.ID }),
+  turn_more: (s, item) => item.SAVED && PP.sheet_open("turn", { id: item.ID }),
   tag_add: (s, item) =>
+    item.SAVED &&
     PP.dialog_open({
       title: "Tag this message (name# numbers it)",
       label: "Tag",
@@ -92,11 +92,11 @@ const CHAT_FNS = {
     }),
   version_prev: (s, item) => version_set(s, item, -1),
   version_next: (s, item) => version_set(s, item, 1),
-  retry: (s, item) => PP.call_try("failure_resolve", { send: item.ID, choice: "retry" }),
-  fail_edit: (s, item) => PP.call_try("failure_resolve", { send: item.ID, choice: "edit" }),
-  send_now: (s, item) => PP.send_now(item.ID),
+  retry: (s, item) => PP.call_try("failure_resolve", { send: item.SEND, choice: "retry" }),
+  fail_edit: (s, item) => PP.call_try("failure_resolve", { send: item.SEND, choice: "edit" }),
+  send_now: (s, item) => PP.send_now(item.SEND),
   dismiss: (s, item) =>
-    send_get(s, item.ID) &&
+    send_get(s, item.SEND) &&
     PP.dialog_open({
       title: "Remove this message? Its text can go back in the message box.",
       choices: [
@@ -104,7 +104,7 @@ const CHAT_FNS = {
         ["discard", "Discard it"],
       ],
       command: "send_dismiss",
-      data: { send: item.ID },
+      data: { send: item.SEND },
     }),
   edit_cancel: (s) => PP.draft_set(PP.draft_get(s).text, { replaces: null }),
   quick_edit: cmd("quick_edit"),

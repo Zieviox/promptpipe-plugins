@@ -492,7 +492,7 @@ const turn_build = (send, chat, answer, tags) => ({
   sent: answer.text || "",
   received: answer.received,
   reply: answer.reply,
-  thinking: answer.thinking || "",
+  thinking: answer.thinking || send.thinking || "",
   thought_ms: answer.thought_ms || thought_ms_get(send),
   tags,
   profile: answer.profile || "",
@@ -505,6 +505,36 @@ const turn_build = (send, chat, answer, tags) => ({
   diagnostics: { ...(answer.diagnostics || {}), got: send.updates_got || 0 },
   ...(answer.error && { error: answer.error }),
 });
+
+// A send as the turn it fills, from what has come so far: the record turn_save keeps, after the
+// message it will follow. The screen shows it from the tap of Send, so a reply on its way and the
+// saved one are one reply (Gtex 2026-12-11: "one system that can load", D11 in DECISIONS.md).
+const send_turn_get = (state, send) => {
+  const chat = state.chats.find((c) => c.id === send.chat);
+  const path = parent_find(state, send, PP.turns_shown(state, chat.id));
+  const scope = PP.setting_get(state, "tags.counter_scope") === "all" ? "all" : chat.id;
+  const { tags } = PP.turn_tags_build(chat.tags || [], state.counters || {}, scope);
+  const parent = send.parent === undefined ? path.parent : send.parent;
+  const so_far = { reply: send.reply || "", received: send.reply || "" };
+  const model = PP.model_get(state, chat);
+  return { ...turn_build({ ...send, parent }, chat, so_far, tags), model, send };
+};
+
+// The state with a chat's sends added as the turns they fill, each after the one before, and a
+// new version (an edit, Send again) shown in place of the one it replaces, as turn_add will (D13).
+const send_turns_add = (state, chat) =>
+  state.sends
+    .filter((s) => s.chat === chat && state.chats.some((c) => c.id === chat))
+    .reduce((view, send) => {
+      const turn = send_turn_get(view, send);
+      const key = turn.parent || "root";
+      const chats = view.chats.map((c) =>
+        c.id === chat && send.replaces
+          ? { ...c, shown: { ...(c.shown || {}), [key]: turn.id } }
+          : c,
+      );
+      return { ...view, turns: [...view.turns, turn], chats };
+    }, state);
 
 // The message's place on the path you see (for the commit message): after its parent.
 const count_get = (state, chat, parent) => {
@@ -824,6 +854,7 @@ const reply_changed = (event) => {
 PP.plugin_set({
   functions: {
     thought_ms_get,
+    send_turns_add,
     page_add,
     message_send,
     attachments_check,

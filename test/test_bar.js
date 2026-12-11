@@ -25,12 +25,18 @@ const chat_open = async (page, name) => {
   await page.waitForTimeout(600);
 };
 
-test("a short chat's message bar is at the bottom of the screen", async () => {
+test("D9: a short chat's message bar is at the bottom of the screen", async () => {
   await chat_open(run.page, "Plain test");
-  assert.ok(Math.abs((await gap_get(run.page)) - 16) < 1.5, `16 dp from the bottom: ${await gap_get(run.page)}`);
+  assert.ok(
+    Math.abs((await gap_get(run.page)) - 16) < 1.5,
+    `16 dp from the bottom: ${await gap_get(run.page)}`,
+  );
 });
 
-test("a long chat's message bar is at the bottom too", async () => {
+test("D9: a long chat's message bar is at the bottom too", async () => {
   await chat_open(run.page, "Harbour story draft");
-  assert.ok(Math.abs((await gap_get(run.page)) - 16) < 1.5, `16 dp from the bottom: ${await gap_get(run.page)}`);
+  assert.ok(
+    Math.abs((await gap_get(run.page)) - 16) < 1.5,
+    `16 dp from the bottom: ${await gap_get(run.page)}`,
+  );
 });

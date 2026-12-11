@@ -321,25 +321,6 @@ const profile_places = async (run) => {
   await problems_none(run);
 };
 
-// A reply on its way is the finished reply with loading (Gtex 2026-12-11): "Site · model", the
-// busy dot where its text goes, no status lines of its own.
-const reply_loading = async (run) => {
-  const { page } = run;
-  await page.evaluate(() => PP.chat_open("c1"));
-  await page.evaluate(() => {
-    const send = { id: "s9", chat: "c1", status: "sending", message: "Hi", at: PP.time_get() };
-    PP.state_set((s) => ({ ...s, sends: [...s.sends, send] }));
-  });
-  await page.locator("#iske-host .sdot.busy").first().waitFor({ timeout: 3000 });
-  const text = await screen_text(page);
-  assert.match(text, /OpenAI-style API · test-model\n/, "the label has the model");
-  assert.ok(!/Waiting for|Writing…|Thinking…/.test(text), "no status lines");
-  await page.evaluate(() =>
-    PP.state_set((s) => ({ ...s, sends: s.sends.filter((x) => x.id !== "s9") })),
-  );
-  await problems_none(run);
-};
-
 // A block dragged by its handle lands where it's dropped, every time (Gtex 2026-11-30: drags
 // moved the first block; Iske's move kept its start in `from`, which the drag's source key took).
 const block_drag = async (page, from, to) => {
@@ -385,7 +366,7 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   const slow = { timeout: 60000 };
   test("drag a chat into a folder and back out (3, 4)", () => drag_folders(run));
   test("reordered chats keep their order through a redraw (5)", () => drag_order(run));
-  test("a hold picks chats; dragging a picked one moves them all", () => hold_pick(run));
+  test("D21, D22: a hold picks chats; dragging a picked one moves them all", () => hold_pick(run));
   test("New folder's dialog: focus, label, Create inside, width (8)", () => folder_dialog(run));
   test("Quick edit's Edit opens the whole profile (9)", () => quick_edit(run));
   test("typed text and caret survive a redraw (10)", () => typed_kept(run));
@@ -399,5 +380,4 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   test("a dragged block lands where it's dropped, every drag", () => drag_blocks(run));
   test("a plugin's commands on its block and in its closed panel on the profile", () =>
     profile_places(run));
-  test("a reply on its way is the finished reply with loading", () => reply_loading(run));
 });
