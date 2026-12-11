@@ -86,34 +86,35 @@ const root_write = (state, a, data) => {
   return setting_write(state, a.path, a.value, data);
 };
 
-// A chat dragged by its handle in the Chats drawer (Iske's "+ m1" lists): into a folder's
-// chats, into Pinned or out to the loose chats (the top level), placed before `before` (the
-// chat it was dropped above; none = the end), or moved within its own list.
+// A chat dragged in the Chats drawer (Iske's "-- m1" lists: by its handle, or held and moved):
+// into a folder's chats, into Pinned or out to the loose chats (the top level), placed before
+// `before` (the chat it was dropped above; none = the end), or moved within its own list. A picked
+// chat brings every picked chat along, in the order they were picked (the wireframe).
 const walk = (data, path) => path.reduce((o, k) => (o == null ? o : o[k]), data);
-const index_of = (state, folder, id, before) => {
-  const ids = PP.entries_get(state, folder)
-    .map((e) => e.id)
-    .filter((x) => x !== id);
-  return before && ids.includes(before) ? ids.indexOf(before) : ids.length;
+const index_of = (ids_in, ids, before) => {
+  const rest = ids_in.filter((x) => !ids.includes(x));
+  return before && rest.includes(before) ? rest.indexOf(before) : rest.length;
 };
 const chat_drop = (item, to_path, data, before) => {
   const last = to_path[to_path.length - 1];
   if (!item || !item.ID) return;
   const state = PP.state_get();
+  const sel = state.ui.selection;
+  const group = sel.on && sel.ids.includes(item.ID);
+  const ids = group ? sel.ids : [item.ID];
+  const what = ids.length > 1 ? `${ids.length} chats` : item.NAME;
+  const done = () => group && PP.ui_set(() => ({ selection: { on: false, ids: [] } }));
   if (last === "PINNED") {
-    const pinned = (walk(data, to_path) || []).map((c) => c.ID).filter((x) => x !== item.ID);
-    const at = before && pinned.includes(before) ? pinned.indexOf(before) : pinned.length;
-    return PP.chats_move([item.ID], { pinned: at }, `pinned: ${item.NAME}`);
+    const pinned = (walk(data, to_path) || []).map((c) => c.ID);
+    const at = index_of(pinned, ids, before);
+    return PP.chats_move(ids, { pinned: at }, `pinned: ${what}`).then(done);
   }
   const folder =
     last === "LOOSE" ? { PATH: "" } : last === "CHATS" && walk(data, to_path.slice(0, -1));
   if (!folder) return;
-  const index = index_of(state, folder.PATH, item.ID, before);
-  return PP.chats_move(
-    [item.ID],
-    { folder: folder.PATH, index },
-    `moved to ${folder.PATH || "the top level"}`,
-  );
+  const listed = PP.entries_get(state, folder.PATH).map((e) => e.id);
+  const place = { folder: folder.PATH, index: index_of(listed, ids, before) };
+  return PP.chats_move(ids, place, `moved to ${folder.PATH || "the top level"}`).then(done);
 };
 
 PP.plugin_set({ functions: { root_write, chat_drop } });

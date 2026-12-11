@@ -103,27 +103,29 @@
 ## Open in PromptPipe b_prim @site_chat_here -- hd@SV.LINKED
 ## The site page shows here. T_hint
 
-# Chats -- dfs | ✓ @select | ? @help | ✕ <
+# Chats -- dfs | ? @help | ✕ <
 
-## New chat b_prim @chat_new | Folder b @folder_new
+// Picking (Gtex 2026-12-09): a hold on a chat starts it with that chat picked (a hold and a move
+// drags it instead); the bar's ✕ or Back stops. M3 contextual action bar, in place of New chat.
+## ✕ @select "Stop picking" -- hd@UI.SELECTING- | @SEL_TEXT T -- hd@UI.SELECTING- | Pin @pin_picked -- hd@UI.SELECTING- | Move >> Move to -- hd@UI.SELECTING- | Delete b_danger @delete_picked -- hd@UI.SELECTING-
+
+## New chat b_prim @chat_new -- hd@UI.SELECTING | Folder b @folder_new -- hd@UI.SELECTING
 
 ## Search chats, #tag t :: @UI.QUERY -- sr
 
 ## @TAGS C :: @UI.QUERY -- c
 
-## Picked -- hd@UI.SELECTING-
-### @SEL_TEXT T | Pin @pin_picked | Move >> Move to | Delete b_danger @delete_picked
-
 ## Found @FOUND L -- hd@UI.QUERY-
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 #### @WHEN T_hint -- ae
+#### Pick U hold @chat_pick
 
 ## Pinned @PINNED L -- e m1 m@UI.SELECTING hd@UI.QUERY
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 #### @WHEN T_hint -- ae
-#### Unpin U hold @unpin
+#### Pick U hold @chat_pick
 #### 📌 U hover @unpin
 
 ## Folders @FOLDERS L -- e m2 m@UI.SELECTING hd@UI.QUERY hd@FOLDERS-
@@ -133,6 +135,7 @@
 ### @NAME @chat_open -- n@STATUS ht@MARK
 #### @TAGS_TEXT T
 #### @WHEN T_hint -- ae
+#### Pick U hold @chat_pick
 
 ## Chats on the site… >> On the site
 
@@ -145,6 +148,7 @@
 #### @NAME @chat_open -- n@STATUS ht@MARK
 ##### @TAGS_TEXT T
 ##### @WHEN T_hint -- ae
+##### Pick U hold @chat_pick
 ### $folders L -- m2 m@UI.SELECTING
 #### Folder @NAME @CHATS @FOLDERS @COUNT
 

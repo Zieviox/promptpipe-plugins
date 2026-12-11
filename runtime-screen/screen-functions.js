@@ -51,6 +51,11 @@ const selection_set = (id) =>
 const chat_open = (state, item) =>
   state.ui.selection.on ? selection_set(item.ID) : PP.chat_open(item.ID);
 const selection_close = () => PP.ui_set(() => ({ selection: { on: false, ids: [] } }));
+// A hold on a chat: picking starts with it, or it joins the picked ones.
+const chat_pick = (state, item) =>
+  PP.ui_set((ui) => ({
+    selection: { on: true, ids: [...ui.selection.ids.filter((x) => x !== item.ID), item.ID] },
+  }));
 
 const CHAT_FNS = {
   chat_sheet: cmd("chat_sheet"),
@@ -132,6 +137,7 @@ const DRAWER_FNS = {
   move_picked: (s) => PP.sheet_open("move", { ids: s.ui.selection.ids }),
   delete_picked: (s) => PP.chats_delete_ask(s.ui.selection.ids),
   chat_open,
+  chat_pick,
   pin: (s, item) => PP.chats_move([item.ID], { pinned: 0 }, "chats: pinned"),
   unpin: (s, item) => PP.chats_move([item.ID], { folder: "" }, "chats: unpinned"),
   folder_edit: (s, item) => item && PP.sheet_open("folder", { path: item.PATH }),

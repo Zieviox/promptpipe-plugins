@@ -61,6 +61,37 @@ const drag_folders = async (run) => {
   await problems_none(run);
 };
 
+// A hold on a chat, let go without moving (Gtex 2026-12-09): picking starts with it.
+const hold = async (page, row) => {
+  const a = await row.boundingBox();
+  await page.mouse.move(a.x + 40, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+};
+
+// Holding picks chats (no ✓ in the header); dragging one picked chat moves them all, and picking
+// ends; the bar's ✕ ends it too.
+const hold_pick = async (run) => {
+  const { page } = run;
+  await drawer_open(page);
+  await hold(page, row_get(page, "Plain test"));
+  await hold(page, row_get(page, "Feedback on chapter 3"));
+  const picked = () => page.evaluate(() => PP.state_get().ui.selection);
+  assert.deepEqual((await picked()).ids, ["c5", "c4"], "both picked, in order");
+  await drag(page, row_get(page, "Plain test"), folder_get(page, "Drafts"));
+  assert.match(await file_get(page, "c5"), /^Drafts\//, "the dragged one in Drafts");
+  assert.match(await file_get(page, "c4"), /^Drafts\//, "the other picked one too");
+  assert.equal((await picked()).on, false, "picking ends after the move");
+  await hold(page, row_get(page, "Plain test"));
+  await page.locator("#iske-host .split .iconbtn", { hasText: "close" }).first().click();
+  await page.waitForTimeout(1100); // a panel opened within 1 s of an icon tap hangs from that icon
+  assert.equal((await picked()).on, false, "✕ stops picking");
+  await page.evaluate(() => PP.chats_move(["c4", "c5"], { folder: "" }, "back"));
+  await problems_none(run);
+};
+
 // Regression 5: loose chats reordered stay in that order through a redraw (not date order).
 const drag_order = async (run) => {
   const { page } = run;
@@ -127,7 +158,8 @@ const scroll_kept = async (run) => {
   const { page } = run;
   await page.evaluate(() => PP.command_run("chat_new"));
   for (let i = 0; i < 6; i += 1) await message_send(run, `Line ${i} ${"words ".repeat(60)}`);
-  const list = page.locator("#iske-host .follow").first();
+  // The chat's scroller (the screen's, since the bar sits outside it), not the list in it.
+  const list = page.locator("#iske-host .scroll:has(.follow)").first();
   await list.evaluate((l) => l.scrollTo(0, 0));
   await page.waitForTimeout(200);
   await message_send(run, "One more");
@@ -297,6 +329,7 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
   const slow = { timeout: 60000 };
   test("drag a chat into a folder and back out (3, 4)", () => drag_folders(run));
   test("reordered chats keep their order through a redraw (5)", () => drag_order(run));
+  test("a hold picks chats; dragging a picked one moves them all", () => hold_pick(run));
   test("New folder's dialog: focus, label, Create inside, width (8)", () => folder_dialog(run));
   test("Quick edit's Edit opens the whole profile (9)", () => quick_edit(run));
   test("typed text and caret survive a redraw (10)", () => typed_kept(run));
