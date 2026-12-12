@@ -118,8 +118,6 @@ const block_write = (state, { id }, [name], value, S) => {
     return typed_save(`block:${id}:${name.toLowerCase()}`, value, (v) =>
       save({ [name.toLowerCase()]: v }),
     );
-  if (name === "NUMBER")
-    return typed_save(`block:${id}:number`, value, (v) => save({ number: Number(v) || 1 }));
   const send = name === "SEND" && pair(PP.SENDS, S.SEND);
   if (send) return save({ send: send[0] });
   const scope = name === "SCOPE" && pair(PP.SCOPES, S.SCOPE);

@@ -347,7 +347,7 @@ const COMMANDS = [
   ),
   C("profiles", "Profiles: new, import, export", "Profile", "", () => sheet_open("profiles")),
   C("profile_next", "Next profile", "Profile", "Ctrl+P", profile_next),
-  C("prompts", "Prompt Library", "Settings", "", () => sheet_open("prompts")),
+  C("prompts", "Library", "Settings", "", () => sheet_open("prompts")),
   C("plugins", "Plugins", "Settings", "Ctrl+Shift+P", () => sheet_open("plugins")),
   C("plugin_guide", "Plugin Guide", "Settings › Plugins", "", () => sheet_open("plugin_guide")),
   C("plugins_reload", "Reload plugins", "Settings › Plugins", "Ctrl+Shift+R", () =>

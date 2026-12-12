@@ -28,7 +28,12 @@ module.exports = [
   },
   {
     // content scripts: the page script runs each one as a function's body (it may return early)
-    files: ["runtime-site/routine.js", "deepseek/site.js", "qwen-chat/site.js"],
+    files: [
+      "runtime-site/routine.js",
+      "deepseek/site.js",
+      "qwen-chat/site.js",
+      "cards/card-sites-page.js",
+    ],
     languageOptions: {
       parserOptions: { ecmaFeatures: { globalReturn: true } },
       globals: { provider: "readonly" },

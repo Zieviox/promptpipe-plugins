@@ -1,18 +1,19 @@
 "use strict";
 // Profiles: what goes out is built from the chat's profile, top to bottom (UC1, UC23): System
 // prompts by their rule, your message where its block sits, a plugin's text where its block sits,
-// a plugin's change to the blocks above it (or your message, or picked blocks); "at depth"
-// prompts go where a plugin's earlier chat puts them, else just before your message.
+// a plugin's change to the blocks above it (or your message, or picked blocks). A plugin can also
+// give "at depth N" parts: they go where a plugin's earlier chat puts them, else just before your
+// message. The build runs twice: the first pass measures each block, so that the second can give
+// each plugin its room under the context limit and the depth parts of all blocks (D42, D43).
 
 const JOIN = "\n\n";
 const PLUGIN = "runtime-profiles";
 
-// Whether a System prompt goes with this message (count: the message's number in the chat;
-// first: the first message of a site chat).
+// Whether a System prompt goes with this message (first: the first message of a site chat).
+// Every N messages and at depth N are reminders now (the Reminders plugin, D42).
 const prompt_send_get = (block, count, first) => {
   if (block.send === "off") return false;
   if (block.send === "first") return first;
-  if (block.send === "every_n") return first || count % Math.max(1, block.number || 1) === 0;
   return true;
 };
 
@@ -28,47 +29,66 @@ const block_name_get = (state, block) => {
   if (block.type === "plugin") {
     const plugin = state.plugins.find((p) => p.id === block.plugin);
     const name = plugin ? plugin.manifest.name : block.plugin;
-    return block.text_block ? `${name} · ${block.text_block}` : name;
+    const part = block.text_block || block.name;
+    return part ? `${name} · ${part}` : name;
   }
   const linked = block.link && state.prompts.find((p) => p.id === block.link);
   const text = linked ? linked.name || linked.text : block.name || block.text;
   return (text || "").trim().split("\n")[0].slice(0, 40) || "(empty system prompt)";
 };
 
-// The message being built (this build's own record): the parts in order (the message's place has
-// key "message"), the trace, notes, the blocks sent, the message's text, the hooks' context.
+// The blocks that go out: the profile's blocks that are on, and for each plugin with no block in
+// the profile but a `default_place` of "message", its text right above your message (D37).
+const live_get = (state, chat, profile) => {
+  const own = blocks_get(state, profile);
+  const live = own.filter((x) => x.type === "message" || PP.block_on_get(state, chat, x));
+  const placed = new Set(own.map((x) => x.plugin));
+  const added = state.plugins
+    .filter((p) => p.manifest.default_place === "message" && !placed.has(p.id))
+    .map((p) => ({ id: `default:${p.id}`, type: "plugin", plugin: p.id, profile: profile.id }));
+  const at = live.findIndex((x) => x.type === "message");
+  return at < 0 ? [...live, ...added] : [...live.slice(0, at), ...added, ...live.slice(at)];
+};
+
+// The message being built (one pass's own record): the parts in order (the message's place has
+// key "message"), the trace, notes, the blocks sent, the message's text, the hooks' context, the
+// depth parts the blocks gave, and what each block gave (`built`: its text and details).
 const joined = (b) =>
   b.parts
     .map((p) => (p.key === "message" ? b.text : p.text))
     .filter((t) => t.trim())
     .join(JOIN);
 
-// The depth prompts that are on (placed by a plugin that takes them, else before your message).
-const depth_get = (state, live) =>
-  live
-    .filter((x) => x.type === "prompt" && x.send === "depth" && prompt_text_get(state, x))
-    .map((x) => ({
-      text: prompt_text_get(state, x),
-      number: x.number || 0,
-      name: block_name_get(state, x),
-    }));
-
-// A system prompt sent this time (by its Send setting, the message's count and whether it's first).
+// A System prompt sent this time (by its Send setting and whether it's the first message). Its
+// text is kept in `built` either way, for a reminder of it.
 const prompt_add = (b, state, block, name) => {
   const body = prompt_text_get(state, block);
-  const { count, first } = b.context;
-  if (block.send === "depth" || !body || !prompt_send_get(block, count, first)) return;
+  b.built[block.id] = { text: body, details: [] };
+  if (!body || !prompt_send_get(block, b.context.count, b.context.first)) return;
   b.parts.push({ key: block.id, text: body });
   b.sent.push(name);
   b.trace.push({ label: `System prompt · ${name}`, text: body });
 };
 
-// A plugin's `block_text`: text added as its own part (it may place the depth prompts itself).
-const text_add = async (b, block, name, adds, note) => {
-  const out = await adds({ ...b.context, message: b.text, text_block: block.text_block, note });
-  if (out && out.depth_used) b.context.depth_used = true;
-  const body = typeof out === "string" ? out : (out && out.text) || "";
-  if (body.trim()) b.parts.push({ key: block.id, text: body.trim() });
+// A plugin's `block_text`: its text as its own part, its depth parts, its details.
+const text_add = async (b, block, name, adds, extra) => {
+  const room = (extra.rooms || {})[block.id] ?? Infinity;
+  const note = (n) => b.notes.push(`${name}: ${n}`);
+  const context = {
+    ...b.context,
+    message: b.text,
+    text_block: block.text_block,
+    block,
+    room,
+    note,
+  };
+  const out = await adds(context);
+  const got = typeof out === "string" ? { text: out } : out || {};
+  if (got.depth_used) b.context.depth_used = true;
+  const body = (got.text || "").trim();
+  if (body) b.parts.push({ key: block.id, text: body });
+  b.depth.push(...(got.depth || []).map((d) => ({ name, number: 0, ...d })));
+  b.built[block.id] = { text: body, details: got.details || [] };
   b.trace.push({ label: `${name} · text`, text: body });
 };
 
@@ -83,13 +103,13 @@ const picked_run = async (b, block, changes, note) => {
 };
 
 // A plugin's block: its text added, or its `send_before` on your message, the picked parts, or
-// everything so far.
-const plugin_block_run = async (b, block, name, hook_get) => {
-  const note = (n) => b.notes.push(`${name}: ${n}`);
+// everything so far. The first pass only measures, so it leaves the changes out.
+const plugin_block_run = async (b, block, name, hook_get, extra) => {
   const adds = hook_get(block.plugin, "block_text");
   const changes = hook_get(block.plugin, "send_before");
-  if (adds) return text_add(b, block, name, adds, note);
-  if (!changes) return;
+  if (adds) return text_add(b, block, name, adds, extra);
+  if (!changes || extra.measure) return;
+  const note = (n) => b.notes.push(`${name}: ${n}`);
   if (block.scope === "message") b.text = await changes(b.text, { ...b.context, note });
   else if (block.scope === "picked") await picked_run(b, block, changes, note);
   else
@@ -100,37 +120,86 @@ const plugin_block_run = async (b, block, name, hook_get) => {
   b.trace.push({ label: `${name} · before`, text: block.scope === "message" ? b.text : joined(b) });
 };
 
-// The depth prompts no plugin placed go before your message; the blocks sent are noted.
-const depth_add = (b, depth, profile) => {
-  if (depth.length && !b.context.depth_used) {
+// The depth parts no plugin placed go before your message; the blocks sent are noted.
+const depth_add = (b, profile) => {
+  if (b.depth.length && !b.context.depth_used) {
     const at = b.parts.findIndex((p) => p.key === "message");
-    const texts = depth.map((d) => ({ key: "depth", text: d.text }));
+    const texts = b.depth.map((d) => ({ key: "depth", text: d.text }));
     b.parts.splice(at < 0 ? b.parts.length : at, 0, ...texts);
   }
   const where = b.context.depth_used ? "" : ", before your message";
-  b.sent.push(...depth.map((d) => `${d.name} (depth ${d.number}${where})`));
+  b.sent.push(...b.depth.map((d) => `${d.name} (depth ${d.number}${where})`));
   if (b.sent.length) b.notes.push(`${profile.name}: ${b.sent.join(", ")}`);
 };
 
-// The message for a chat. hook_get(plugin, hook) gives a plugin's `block_text` or `send_before`
-// function, or nothing. Returns { text, trace, notes, blocks }.
-const message_build = async (state, { chat, message, count, first }, hook_get) => {
-  const profile = PP.profile_get(state, chat);
-  const live = blocks_get(state, profile).filter(
-    (x) => x.type === "message" || PP.block_on_get(state, chat, x),
-  );
-  const depth = depth_get(state, live);
-  const context = { chat, profile, first, count, depth, depth_used: false };
+// One pass over the blocks. `extra`: on the first pass `{ measure: true }`; on the second, the
+// depth parts and what each block gave in the first, and the room of each plugin block.
+const text_build = async (state, setup, hook_get, extra) => {
+  const { live, message } = setup;
+  const context = { ...setup.context, depth: extra.depth || [], built: extra.built || {} };
   const trace = [{ label: "You", text: message }];
-  const b = { parts: [], trace, notes: [], sent: [], text: message, context };
+  const b = { parts: [], trace, notes: [], sent: [], text: message, depth: [], built: {} };
+  b.context = { ...context, depth_used: false };
   for (const block of live) {
     const name = block_name_get(state, block);
     if (block.type === "message") b.parts.push({ key: "message" });
     else if (block.type === "prompt") prompt_add(b, state, block, name);
-    else await plugin_block_run(b, block, name, hook_get);
+    else await plugin_block_run(b, block, name, hook_get, extra);
   }
-  depth_add(b, depth, profile);
-  return { text: joined(b) || b.text, trace: b.trace, notes: b.notes, blocks: b.sent };
+  return b;
+};
+
+// The room each plugin block may use: the limit less what all the other blocks and your message
+// took in the first pass (no limit: no end).
+const room_list_get = (first, max) => {
+  const total = joined(first).length;
+  const room = (x) => (max ? Math.max(0, max - (total - x.text.length)) : Infinity);
+  return Object.fromEntries(Object.entries(first.built).map(([id, x]) => [id, room(x)]));
+};
+
+// What the context limit did: the limit, the size sent, how much the plugins made their text
+// shorter to fit, and how far it is still over (D43).
+const limit_build = (first, b, max) => {
+  const size = (joined(b) || b.text).length;
+  const shorter = (id) => first.built[id].text.length - ((b.built[id] || {}).text || "").length;
+  const cut = Object.keys(first.built).reduce((sum, id) => sum + Math.max(0, shorter(id)), 0);
+  return { max: max || 0, size, cut, over: max ? Math.max(0, size - max) : 0 };
+};
+
+// The note on the reply's Sent with when the limit made blocks shorter or the message is over.
+const limit_note_get = (limit) => {
+  if (!limit.cut && !limit.over) return null;
+  const n = (x) => x.toLocaleString("en");
+  const cut = limit.cut ? ` The blocks are ${n(limit.cut)} characters shorter to fit.` : "";
+  const over = limit.over ? ` The message is ${n(limit.over)} characters over the limit.` : "";
+  return `Context limit ${n(limit.max)}:${cut}${over} To change the limit, open Quick edit.`;
+};
+
+// The context limit: what the plugin that has a `limit_get` hook answers (`{ max }`), or none.
+const limit_get = async (state, hook_get, context) => {
+  const hook = state.plugins.map((p) => hook_get(p.id, "limit_get")).find(Boolean);
+  return (hook && (await hook(null, context))) || {};
+};
+
+// The message for a chat. hook_get(plugin, hook) gives a plugin's `block_text` or `send_before`
+// function, or nothing. Returns { text, trace, notes, blocks, limit }.
+const message_build = async (state, { chat, message, count, first }, hook_get) => {
+  const profile = PP.profile_get(state, chat);
+  const live = live_get(state, chat, profile);
+  const setup = { live, message, context: { chat, profile, first, count } };
+  const measured = await text_build(state, setup, hook_get, { measure: true });
+  const { max } = await limit_get(state, hook_get, { chat, profile });
+  const extra = {
+    depth: measured.depth,
+    built: measured.built,
+    rooms: room_list_get(measured, max),
+  };
+  const b = await text_build(state, setup, hook_get, extra);
+  depth_add(b, profile);
+  const limit = limit_build(measured, b, max);
+  const note = limit_note_get(limit);
+  if (note) b.notes.push(note);
+  return { text: joined(b) || b.text, trace: b.trace, notes: b.notes, blocks: b.sent, limit };
 };
 
 // What a profile would send, without running anything; plugins show as markers (UC25).
@@ -142,16 +211,11 @@ const preview_build = (state, profile, first = true) => {
     else if (block.on === false) continue;
     else if (block.type === "prompt") {
       const body = prompt_text_get(state, block);
-      if (block.send !== "depth" && body && prompt_send_get(block, 1, first)) out.push(body);
+      if (body && prompt_send_get(block, 1, first)) out.push(body);
     } else {
       const scope = { message: "your message", picked: "the blocks picked" }[block.scope];
       out.push(`⟨${name} adds its text or changes ${scope || "everything above"}⟩`);
     }
-  }
-  const depth = blocks_get(state, profile).filter((b) => b.type === "prompt" && b.send === "depth");
-  if (depth.length) {
-    const list = depth.map((b) => `${block_name_get(state, b)} ${b.number || 0} up`);
-    out.push(`⟨at depth: ${list.join(", ")} in the earlier chat⟩`);
   }
   return out.join(JOIN);
 };

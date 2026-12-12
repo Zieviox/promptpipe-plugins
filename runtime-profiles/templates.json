@@ -100,7 +100,8 @@
           "on": true
         },
         {
-          "type": "prompt",
+          "type": "plugin",
+          "plugin": "reminders",
           "name": "Reminder",
           "text": "(Stay in character, and don't write for my character.)",
           "send": "every_n",

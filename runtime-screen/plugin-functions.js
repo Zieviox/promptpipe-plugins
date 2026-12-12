@@ -28,6 +28,13 @@ const plugin_get = (s, item) => {
   if (offer) return PP.command_run("plugin_install", { entry: offer });
 };
 
+// Get a plugin by its id from the catalogue (the Library's Characters section, D45); not in the
+// catalogue: Settings › Plugins, to look for it.
+const plugin_id_get = (id) => (s) => {
+  const offer = ((s.catalogue && s.catalogue.offers) || []).find((o) => o.id === id);
+  return offer ? PP.command_run("plugin_install", { entry: offer }) : PP.sheet_open("plugins");
+};
+
 const source_remove = (s, item) => {
   const src = item && s.config.sources.find((x) => x.id === item.ID);
   if (!src) return;
@@ -91,6 +98,7 @@ const PLUGIN_FNS = {
   update_all: () => PP.call_try("plugin_update", {}, "Updated. Restart the app to use them."),
   plugin_open: (s, item) => item && PP.sheet_open("plugin", { id: item.ID }),
   plugin_get,
+  cards_get: plugin_id_get("cards"),
   source_remove,
   source_add: () =>
     PP.dialog_open({

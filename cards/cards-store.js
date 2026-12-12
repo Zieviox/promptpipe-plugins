@@ -1,29 +1,70 @@
 "use strict";
-// The cards, kept in the app's library (one `Library_Item` of type "card" each), and which cards a
-// chat uses: the chat's own list (its data for this plugin), or, for a chat not made yet and the
-// first message of a new one, the list picked in the blank chat (a library item of type "default").
-// A use is { card, fields_off, lorebook_off }.
+// The cards and lorebooks, kept in the app's library (one `Library_Item` each, of type "card" or
+// "lorebook"), and what a chat uses: the chat's own data for this plugin, `{ cards: [use] }`. A
+// use is `{ card, toggles, opening, opened }`: `card` the item's id (a card or a lorebook),
+// `toggles` only the toggles changed in this chat (D38), `opening` the greeting picked (D40),
+// `opened` true once the opening went with the chat's first message (D39). A chat not made yet
+// keeps its pick in the State (`cards_new`) until its first message makes it a chat.
+// A lorebook item's data has the card's shape with no fields: `{ format: "Lorebook", data: { name,
+// character_book }, off }`, so it sends the same way.
 
 const ID = "cards";
 
-const items_get = (state, type) =>
+const item_list = (state, type) =>
   (state.library || []).filter((i) => i.plugin === ID && i.type === type);
 
-const card_list = (state) => items_get(state, "card");
+const card_list = (state) => item_list(state, "card");
 
-const card_find = (state, id) => card_list(state).find((i) => i.id === id) || null;
+const lorebook_list = (state) => item_list(state, "lorebook");
+
+// A card or a lorebook of this plugin, by its id.
+const card_find = (state, id) =>
+  (state.library || []).find((i) => i.plugin === ID && i.id === id) || null;
 
 const library_run = (operation, message) => PP.apply_try(operation, message);
 
-// A card read from a file, with its small picture, added to the library; gives its id.
-const card_create = async (card, picture) => {
+// A card added to the library (`card`: { format, data }, with its picture); gives its id.
+const card_create = async (card, picture, type = "card") => {
   const id = PP.id_create();
-  const fields = { name: card.data.name, type: "card", plugin: ID, data: { ...card, picture } };
-  await library_run((s) => PP.record_create(s, { collection: "library", id, fields }), `card added: ${card.data.name}`);
+  const data = { ...card, picture: picture || "", off: card.off || [] };
+  const fields = { name: card.data.name, type, plugin: ID, data };
+  await library_run(
+    (s) => PP.record_create(s, { collection: "library", id, fields }),
+    `${type} added: ${card.data.name}`,
+  );
   return id;
 };
 
-// A card changed: `change` gets the card (`{ format, data, picture }`) and gives the new one.
+// A lorebook added to the library: its name and its entries (the card spec's `character_book`
+// entries); gives its id.
+const lorebook_create = (name, entries) =>
+  card_create(
+    { format: "Lorebook", data: { name, character_book: { name, entries } } },
+    "",
+    "lorebook",
+  );
+
+// A PNG card's own file, kept for "Export as PNG" (D40): `cards/<id>.png` in the app's folder.
+const card_path_get = (id) => `cards/${id}.png`;
+
+const card_file_write = (id, base64) =>
+  PP.call_send("file_write", {
+    root: "app",
+    path: card_path_get(id),
+    data: base64,
+    encoding: "base64",
+  });
+
+const card_file_read = async (id) => {
+  const files = await PP.call_send("file_read", {
+    root: "app",
+    path: card_path_get(id),
+    encoding: "base64",
+  }).catch(() => []);
+  return files && files[0] ? PP.base64_decode(files[0].data) : null;
+};
+
+// A card changed: `change` gets the card (`{ format, data, picture, off }`) and gives the new one.
 const card_set = (id, change) =>
   library_run((s) => {
     const item = (s.library || []).find((i) => i.id === id);
@@ -34,47 +75,63 @@ const card_set = (id, change) =>
 const card_delete = (id) =>
   library_run((s) => PP.record_delete(s, { collection: "library", id }), "card deleted");
 
-const chat_turn_list = (state, chat) => state.turns.filter((t) => t.chat === chat);
-
-const default_get = (state) => ((items_get(state, "default")[0] || {}).data || {}).cards || [];
-
-// The cards a chat uses. `chat`: its record, or null for a chat not made yet. A chat that has
-// said nothing of its own and has at most its first message starts with the blank chat's pick.
-const chat_card_list = (state, chat) => {
-  if (!chat) return default_get(state);
-  const own = PP.chat_data_get(state, chat.id, ID);
-  if (own) return own.cards;
-  return chat_turn_list(state, chat.id).length <= 1 ? default_get(state) : [];
+// A use saved by an older version ({ fields_off, lorebook_off }) as today's ({ toggles }).
+const card_use_read = (use) => {
+  if (use.toggles || !(use.fields_off || use.lorebook_off)) return use;
+  const off = [...(use.fields_off || []), ...(use.lorebook_off ? ["lorebook"] : [])];
+  return { card: use.card, toggles: Object.fromEntries(off.map((k) => [k, false])) };
 };
 
-const default_set = (uses) =>
-  library_run((s) => {
-    const old = items_get(s, "default")[0];
-    const fields = { name: "New chats", type: "default", plugin: ID, data: { cards: uses } };
-    return old
-      ? PP.record_set(s, { collection: "library", id: old.id, fields })
-      : PP.record_create(s, { collection: "library", id: PP.id_create(), fields });
-  }, "card for new chats");
+// The cards a chat uses. `chat`: its record, or null for a chat not made yet. A chat with no
+// data of its own and no saved message yet still has the blank chat's pick.
+const chat_card_list = (state, chat) => {
+  const own = chat && PP.chat_data_get(state, chat.id, ID);
+  if (own) return own.cards.map(card_use_read);
+  const fresh = !chat || !state.turns.some((t) => t.chat === chat.id);
+  return fresh ? state.cards_new || [] : [];
+};
 
-// Which cards a chat uses, saved in the chat (or as the blank chat's pick).
+// Which cards a chat uses, saved with the chat, or kept for the chat not made yet.
 const chat_card_set = (chat, uses) =>
   chat
-    ? library_run((s) => PP.chat_data_set(s, chat.id, ID, { cards: uses }), "cards used by this chat")
-    : default_set(uses);
+    ? library_run((s) => PP.chat_data_set(s, chat.id, ID, { cards: uses }), "the chat's card")
+    : PP.state_set((s) => ({ ...s, cards_new: uses }));
 
 // A use changed one way: `change` gets it and gives the new one.
 const chat_card_item_set = (state, chat, card, change) =>
-  chat_card_set(chat, chat_card_list(state, chat).map((u) => (u.card === card ? change(u) : u)));
+  chat_card_set(
+    chat,
+    chat_card_list(state, chat).map((u) => (u.card === card ? change(u) : u)),
+  );
+
+// The first message of a chat: the blank chat's pick goes with the chat, and each use is marked
+// `opened` (its opening goes with this message, D39).
+const chat_card_save = (state, chat) => {
+  if (!chat) return;
+  const own = PP.chat_data_get(state, chat.id, ID);
+  const uses = own ? own.cards.map(card_use_read) : state.cards_new || [];
+  if (!uses.length || uses.every((u) => u.opened)) return;
+  if (!own) PP.state_set((s) => ({ ...s, cards_new: [] }));
+  return chat_card_set(
+    chat,
+    uses.map((u) => ({ ...u, opened: true })),
+  );
+};
 
 PP.plugin_set({
   functions: {
     card_list,
+    lorebook_list,
     card_find,
     card_create,
+    lorebook_create,
+    card_file_write,
+    card_file_read,
     card_set,
     card_delete,
     chat_card_list,
     chat_card_set,
     chat_card_item_set,
+    chat_card_save,
   },
 });

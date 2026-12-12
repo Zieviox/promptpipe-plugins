@@ -41,7 +41,7 @@ const GROUP_NAMES = {
   block_add: "Add a block",
   text: "Text",
   preview: "What will be sent",
-  prompts: "Prompt Library",
+  prompts: "Library",
   prompt: "Prompt",
   plugin_guide: "Make a plugin with AI",
   plugin: "Plugin",

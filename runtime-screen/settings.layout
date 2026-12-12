@@ -4,13 +4,15 @@
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 # Settings
-// Four on show; the rest closed under Advanced, as they were (Gtex 2026-12-09).
+// Your name, then four on show; the rest closed under Advanced (D23 in DECISIONS.md).
+## Your name t :: @USER.NAME
+### A card's {{user}} becomes this name T
 ## Profiles @profile_edit
 ### Each profile's blocks, in the order they're sent T
 ## Plugins > -- n@UPDATES
 ### Install, update and remove plugins T
-## Prompt Library >
-### System prompts you keep and link T
+## Library >
+### Prompts, characters and lorebooks you keep T
 ## Provider > Provider settings
 ### Model, the site page, pages at once, waiting T
 ## Advanced -- ec

@@ -18,22 +18,44 @@
     {
       "id": "cards",
       "name": "Character card",
-      "version": "1.0.0",
-      "description": "Character cards (V1, V2, V3; PNG or JSON) with their lorebooks. Cards live in the Prompt Library; a chat picks one in Quick edit, and the Character card block of the profile sends its text.",
+      "version": "2.0.0",
+      "description": "Character cards (V1, V2, V3; PNG or JSON) and lorebooks, in the Library. A chat uses a card. The character's picture and name start its opening and each reply. The profile's card block sets where the card goes; with no block, the card goes right above your message.",
       "tags": [],
       "min_app": "0.9.0",
       "path": "cards",
       "built_in": true,
       "hashes": {
-        "plugin.json": "98359a8b42d8a675bfc922e82958948ee0fc7c74e03e9e13b458ce311ed82d73",
-        "card-read.js": "b2337f1da42e12c20b082459edd6a9f4a80b5ae1c70a2d4ef2ba1c8dc07009b2",
-        "card-text.js": "d643f7fd784957b65ab733d4f57658d7cac802ec9b932abe4f6a21b9693d1c25",
-        "cards-store.js": "c55182aa78fad8697c5005f6370f3741f9ec5471b3aa67b068943f036595d657",
-        "cards.js": "3bcdfc9d7a43d7ca75476c2b04d59501d834cdc27a97cd64c378dd16f21e510a",
-        "cards-screen.js": "63ed9362cfea01c4e91983000c4aba8044fca094eba9bdd0e64bb99687eafb21",
-        "cards-actions.js": "57206ead19826c7740af01e189bc398d76aeb4de22a1d8021deefa6143f862b5",
-        "cards.layout": "7ac72e5830bad0e195876018fe49a87e565f25839811f6c30a224d49606624f9",
-        "GUIDE.md": "ef7b497b1564158b547bb47f73838db025ceb4cac08df5fecf131d83822cb4d0"
+        "plugin.json": "c63ae56c8018f181ba68583399063ef9edbe18c22366ecfb688b72f3e8952d40",
+        "card-read.js": "a55971a28b23b0e678cab78d1b4035a668d2144ee464b77426e20e99c45c12bd",
+        "card-text.js": "04e747c2fa373a53270469dc393db4e0bc2471b99c0b2ecc5a0e8eb454ec591c",
+        "cards-store.js": "cb0eb52bbfe42f20f04b683afe7a50b851126002a673a2a9750c6e20b7e45c3f",
+        "cards.js": "cc2afd5fd9cfd3cde20dfde999a44ef37d47a26aff2fc7395920eb72246e39b6",
+        "cards-import.js": "1b4d83c84f65424cc3a5e3adaa7880ea769796238414b91a86e86d42da75c9d6",
+        "cards-screen.js": "82026bb3e1d61b6042974b02e8525b0a35d60f37a3eb8eaeeaf8644d7bc05ade",
+        "cards-actions.js": "516c1f69bb7d0d9a8de0615f19ada89010d8eb30f77cdf7d7dbc81af6e633eba",
+        "cards-chat.js": "44b95784466ea08bcb5400267352f53aab741f7dc82f6ed135e4d7d2107b3b87",
+        "cards-lorebooks.js": "b9e91792899d6e3c076c4d2b61be477317a9c9ca0584c9e0f66f71fbad522b23",
+        "cards-sites.js": "8ace5477bf500a6c8834c80b574517931c19bf8997eb894c9c59cf0b02a00742",
+        "card-sites-page.js": "0c8f206744dc60fec2d6404587913f3e402f3166387463d6d8c4deeb78579171",
+        "cards.layout": "3e712e20d725b00c90527cf593b925894ab93279f2bfd695b022fc563f6a5fcd",
+        "GUIDE.md": "9be78dee9a01b3befca3558081b609a04d99b5c1f06880e05348ee4d12bca2fa"
+      }
+    },
+    {
+      "id": "context-limit",
+      "name": "Context limit",
+      "version": "1.0.0",
+      "description": "The largest message that goes to the AI, in characters. Blocks that can make their text shorter (such as Memory) fit into the room that the other blocks leave. The reply's Sent with tells how much was made shorter, and how much is still over the limit.",
+      "tags": [
+        "passive"
+      ],
+      "min_app": "0.9.0",
+      "path": "context-limit",
+      "built_in": true,
+      "hashes": {
+        "plugin.json": "b4169ad1e44cb9eef3a5944e56cd6bf898b3ca12b4018d5b74b18dfa80b23047",
+        "context-limit.js": "ba92d4443cfad9c520fc76844dd8b40c03944528af443f66dae1dc9b0200515b",
+        "GUIDE.md": "113187abf1ecac0391a0def4b6baccf3dfdb425d48726f9676800c4b636d85ce"
       }
     },
     {
@@ -72,16 +94,16 @@
     {
       "id": "memory",
       "name": "Memory",
-      "version": "4.0.3",
-      "description": "Puts your pinned facts and the earlier chat in front of every message, so a fresh site chat has the context. Below the maximum everything goes in full; above it, recent messages stay word for word and older ones go in as summaries, coarser the older they are. Summaries are made once, in the background, and show at the end of the chat file, where you can correct them.",
+      "version": "5.0.0",
+      "description": "Puts your pinned facts and the earlier chat in front of every message, so a fresh site chat has the context. Under the context limit everything goes in full; above it, recent messages stay word for word and older ones go in as summaries, coarser the older they are. Summaries are made once, in the background, and show at the end of the chat file, where you can correct them.",
       "tags": [],
       "min_app": "0.9.0",
       "path": "memory",
       "built_in": true,
       "hashes": {
-        "plugin.json": "501de13cab01a4e434663023cb0982c708f98c2f53ababadc68e530e938de92f",
-        "memory.js": "af0d5b70fdad758e8156d40b63a5ffb0add1c45cf1672f7db5785c2be41b9149",
-        "GUIDE.md": "e5e9f61783775ca2245d4238638f91366d7bdd7ff542f097b4800c4d379cab92"
+        "plugin.json": "05b1ab611d3ab7524171c30292f283edd6120c7e036deb17af56e33889390a6f",
+        "memory.js": "a949c7d5f5c43ef52281ef29109a3903320183abd0d7fdb86939bfa84528f70f",
+        "GUIDE.md": "0686b3004a4a0397d28d3580624a816f4d3ca82b5053b049f45340569e23f8f2"
       }
     },
     {
@@ -151,6 +173,24 @@
       }
     },
     {
+      "id": "reminders",
+      "name": "Reminders",
+      "version": "1.0.0",
+      "description": "Sends a text again every N messages, or at depth N (N messages up from the newest). A reminder can also remind of another block of the profile, such as the Character card, and give each of its details its own time.",
+      "tags": [],
+      "min_app": "0.9.0",
+      "path": "reminders",
+      "built_in": true,
+      "hashes": {
+        "plugin.json": "3a6c437e8e24c251109ad7b04e56d6f4a39ac553ab0139cb23037a72ff80f776",
+        "reminders.js": "16897b55c3bb309224eccf1d96d529d036b72eb3b02b604bdaff50b66a25588f",
+        "reminders-screen.js": "ed661e381fbc8c2c2f6208fe2bb6e26e1ff618733d8191de37fd03c2d8c7e4c9",
+        "reminders-actions.js": "3d88b1b8315d53fefc1a95344d7e6e71df1cbbd42f97856aa02199a097061312",
+        "reminders.layout": "7436c064af77b0c92b5f685aebb416ceb0f926997366502ca6a9c0cee5c4b02c",
+        "GUIDE.md": "f6cdf4776484c24bd1bb6b1943912cf288eda4cfbc9e59996311c1209b3ff8d8"
+      }
+    },
+    {
       "id": "runtime-chats",
       "name": "Chats",
       "version": "1.0.2",
@@ -188,7 +228,7 @@
     {
       "id": "runtime-profiles",
       "name": "Profiles",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "description": "Profiles: building the message from a profile's blocks, the preview, profiles made from templates (the shipped ones and yours), and the model list.",
       "tags": [
         "runtime"
@@ -197,9 +237,9 @@
       "path": "runtime-profiles",
       "built_in": true,
       "hashes": {
-        "plugin.json": "ea520b78512b0a0b8b0477b5f720fd93455fadac6459a795669c619f9e8eea31",
-        "profiles.js": "3142d2bac8c52c0990b77ec61a736ae8448f388f2f74c147803aa6674a654997",
-        "templates.json": "859a8257bf552b8a723ec65e239551363acbc3f7fb02d77a94d23e0f875fa0a8",
+        "plugin.json": "9d3184f2e39660b40d4a237cc3249407b4be217af77bc3eb11033e41c1137f91",
+        "profiles.js": "06e0f067cb0c0c98fee8b9d44334f35f5dec7d0af83f6610b9228de7cc9eff75",
+        "templates.json": "c23772d55d101d75284127ed6a9c17b818307a70ae5add6d9ae729d012edba43",
         "templates/editor.md": "fc44296694be8d43a7db844deb8c299b22bdc9ab8649b9cf4e59ad40e66290c7",
         "templates/development.md": "eeb8433318d9c753d42280b8cc53321ebfbd397110d1493c34981fc2734c73b3",
         "templates/scene-rules.md": "92d13e14d6419b578491d3f24036890fdb7c8b14fe5ff499ff63ccd0790a3a20",
@@ -213,7 +253,7 @@
     {
       "id": "runtime-records",
       "name": "Records and settings",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "description": "The app's records: the generic record operations over every collection, the value that applies (linked or own), and saving each collection where its schema says.",
       "tags": [
         "runtime"
@@ -222,16 +262,16 @@
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
-        "plugin.json": "3ce16fbccbcf097bc5348d29d032c088415a5d448f29d0f69a83841ed36bc229",
+        "plugin.json": "bc701903671a82ef7eb8e0d9f2490bac004403b9e6209236941aa8be05a08bfa",
         "records.js": "c2e50927f5f1550bd921f0592f11dc99cacb08433cd337f1b5615c7db4e9905e",
         "export.js": "b8020b12f7239ab745c48ddb34a26d2381644d4741188bb186195b39286e12ff",
-        "schemas.json": "f2c78a9ed976f868fec9a8f9a1a4fa85df2874b60d1d30efe22a3d505a933115"
+        "schemas.json": "8a817bf1a61a1cf2e8ba5773a9ec37865c561c0d0ec410363a259501a2b46526"
       }
     },
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.11.2",
+      "version": "1.12.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -241,34 +281,34 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "b6d0d8748b174ab5d9bb426d98084ff5997d2d33c7731d1f3484dce84c92646c",
+        "plugin.json": "32c38c3c99bd895650d260e2f395589b1b380a332f40e6b3439dd132eb2c5256",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
-        "vendor/iske.js": "8bba21d91143197c8fd4f14a124ba0cb08cd86ea9b148d5c5fd5759451491bcb",
+        "vendor/iske.js": "b9c5d10061275e1af8e02bbaf9deb27ec29742622b2bd3e11c42994885046e11",
         "screen.css": "c598fba27b830446bb228d89813200ca3ef3a8d646b0359dd0e0e68c4085c455",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
-        "commands.js": "6127c804114779b1374990f03c273b1592860bcb95304834ef8b7f8f88fe0e2b",
+        "commands.js": "dc98d0b96f172bf4fae05cada909cd582dacc72728c3d2d77e91d23c70735b22",
         "actions.js": "87157c827f2c93f8baacf603588a3382da51fa4fe06f45bf16c3e561500b2f3f",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "a49734c1109e05d33efb7817a349a71b8908d2254f0e70cea274590e10a6b0db",
-        "find.js": "acfff099ee9ef9c5b679575e71d889ed9275acfc898e2dfb44553114e8344762",
-        "app-data.js": "7e0be337cd8ae28e1e1a63f4f561e9f5c69a75bb529d3a0d320d7e4fc7f8a254",
-        "sheet-data.js": "f3646b44294f590395b5f4e59794bbeb3a321aa8c51ae6637fd637a4bac925a8",
-        "profile-data.js": "91609703e3b705a883143e57d96d32acfc26e70f65f524505828572c4aed351c",
+        "screen-data.js": "f1363e87094f51c9350834af6b6c7bbc649994dd8b6cc74465a920ecb9bfabec",
+        "find.js": "07dd03fe28c87587b603ad8cecbd87beff89b1034ce4f6a158684cea86397890",
+        "app-data.js": "63235a6785fd86b5aba9300b9ed31fd9f03244ca6692f5b0eefa97f16075434b",
+        "sheet-data.js": "04c0f09bf7185d7161a2501d2cf14045846aa6aa1b51924a4340cc5266dc7888",
+        "profile-data.js": "e3044e97142dc1b18c09bb4cdec81a927d9bd18d88888093af6e1c26af311a7e",
         "plugin-data.js": "af38698897ad01e5a6fc50bebfac00a4bbc900788ba3d84e02518801fe40d569",
         "info-data.js": "7cee42e8cc2b466e438f749bb6074fac9126599924087aafb903e77acf3604c1",
-        "sheets.js": "0027626a0d41c176ab1674f7d7e76d563b53290ffef30341883620f13041ac00",
+        "sheets.js": "68baafd00528c09fd1d5373fd52435e85bdc8935a38918172400295b62a26033",
         "screen-functions.js": "9b71e6f8ca7bbe6fe79c35ed63eeb364b545f2b788f5fb77a986eaf0cf760b1d",
         "sheet-functions.js": "4ae0773e2c9d8c3e9930138278f528234c717721f8dcab51d5ce7ad5d1edc3c6",
-        "profile-functions.js": "76a729637bc2302d441878a6d0d860fa333c453a2dd372226f789ab8a6d28382",
-        "plugin-functions.js": "d4f27c94bb4bd7958e8e42819ec29c7f97a2c9c1307b295019a7dd3d46852080",
-        "sheet-writes.js": "5d99115fc73057fcfcc273665b4cb3b62fae84b80f411385f732a7b704d4e9b7",
-        "playground-data.js": "9b73c4f9eb17e5f9b3fefe65271826dd8ddc1c5b129b393f66e31f07c6672b0a",
+        "profile-functions.js": "689cfc983a28b2a5fd21e27fa5193fc2c467f3df8ca29fbf2e56bccc2afd5199",
+        "plugin-functions.js": "bb1e1b20b7786717dfa1584d996dee9b1fe92aaf7aa4554728880dfd1d3aa0b4",
+        "sheet-writes.js": "c4d8d3927aebf022fc9cab172ba5a4ffd2c27aa63d71eca7369da2c62183d0e6",
+        "playground-data.js": "b52e69ba1cfb5f37d8ed79b682cca60ed6284e10f5b821554a4470e75699f5cf",
         "playground-writes.js": "46d6b8776e325446f396d3b33255c29414a600234f0b6e9d3d4a4b17fd9e5c19",
-        "screen.layout": "33d693b6bf595d36297331d5c0df474550d8b8ced44f2631771673fc89f04e7d",
-        "settings.layout": "e9d6f7119a66efe2d5b4433a8945c43c906067978f35c01b41d63cd663a61d6a",
-        "sheets.layout": "3bdaed2cf0a2be581ab1f1243ed7d3161bb38775687a2aad720279bfe93110de",
+        "screen.layout": "2cf190ddf41891c700dd63b3d90bd3d79d7c5750efe5662d7dc6e1e30a8d5d94",
+        "settings.layout": "dbe9e372e26d3484db5933d72d18fc77b2e2ff84dcfd274b3a92c55e1783bd2f",
+        "sheets.layout": "f705247a8ee0926ece0beff0e06632459cf3e7ef08976c22345e7da065cb5419",
         "screen.style": "881ae2647246a54466682f8d2d6647a3e73f5e89fe556c69d3b31d3b9d245b7f",
         "mount.js": "6ddd58cae8630724daafc95f33619f69135005f81e123aa6517d0c4e28ac95c4",
         "screen.js": "69e3b49b51246afeef2b61aa86a5dfc2f914d7c3427611d7e724c73d32646023"
@@ -277,7 +317,7 @@
     {
       "id": "runtime-send",
       "name": "Sending",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Sending: the queue of each chat, the page pool, one sequence for every send (your messages, side requests, other apps' jobs), stopping, and failed sends.",
       "tags": [
         "runtime"
@@ -286,8 +326,8 @@
       "path": "runtime-send",
       "built_in": true,
       "hashes": {
-        "plugin.json": "9ae919a5f8db942f05a00360b0b5d91b321c50443729153173c96fdf9af73463",
-        "send.js": "13fb4caa481af24e9c6ebb4d157b04c9e08eee838503de2a6fdcb65c8329fd64"
+        "plugin.json": "29d8a39aaeb4034203a65a82995f9321e8b80243c24f091f5d488fbd992ebfda",
+        "send.js": "24f6059c66703273835f96679781e06ab8b29cf3efd89a0ecd62c5202abad3e9"
       }
     },
     {
@@ -311,7 +351,7 @@
     {
       "id": "runtime-storage",
       "name": "Storage",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "description": "Storage: outside changes answered in one dialog, the local API's token, connections, the storage check, and the first things after the app starts.",
       "tags": [
         "runtime"
@@ -320,8 +360,8 @@
       "path": "runtime-storage",
       "built_in": true,
       "hashes": {
-        "plugin.json": "06e71ae04d13f1b7f8325f7fd7305ce36f08fecb5c78e2b60329182c531a607d",
-        "storage.js": "c72173aa729d173ddc7d73670ef20931607cd7f3bd0f281b54399cd293cf9784"
+        "plugin.json": "c34c9fca8ab27daebe2b3f73ddd667712befe23309de28d45402a95f99f161ff",
+        "storage.js": "52d26d920852d2a5bcfff42bf78fb083def230860955e3cfb9367cb7e8cca3cb"
       }
     },
     {

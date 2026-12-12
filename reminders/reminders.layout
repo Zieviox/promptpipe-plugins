@@ -1,0 +1,15 @@
+// The Reminders block's lines, added to the app's Block page before "Take it out of this
+// profile" (its 11th line). Data: REMINDER from reminders-screen.js; taps in reminders-actions.js.
+# Block -- ad11
+## Remind of @reminder_reminds_open -- hd@REMINDER.HERE-
+### @REMINDER.REMINDS T
+## Name @reminder_name_open -- hd@REMINDER.HERE-
+### @REMINDER.NAME T
+## Text @reminder_text_open -- hd@REMINDER.OWN-
+### @REMINDER.TEXT T
+## Send it @reminder_send_open -- hd@REMINDER.HERE-
+### @REMINDER.SEND T
+## Details: each one can go at its own time T_hint -- hd@REMINDER.HAS_DETAILS-
+## @REMINDER.DETAILS L -- hd@REMINDER.HAS_DETAILS-
+### @NAME @reminder_detail_open
+#### @SUB T

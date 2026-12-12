@@ -1,6 +1,6 @@
 "use strict";
-// Cards: the plugin's block (what a chat's cards send), the opening shown at the top of a chat,
-// and bringing cards in from files. The card's own screens are in cards-screen.js.
+// Cards: the plugin's block (what the chat's card sends), who speaks for the AI side in a chat
+// with a card, and bringing cards in from files or a link. Screens: cards-screen.js.
 const ID = "cards";
 
 // ---------- the block ----------
@@ -12,97 +12,66 @@ const turn_text_get = (state, context, last) => {
   return [...said, String((context.message || {}).text ?? context.message ?? "")].join("\n");
 };
 
+// Your name for {{user}}: Settings › Your name (D23), else "User".
+const user_name_get = (state) => PP.setting_get(state, "user.name") || "User";
+
 const block_build = (state, use, ctx, context) => {
   const item = PP.card_find(state, use.card);
-  if (!item) return "";
+  if (!item) return { text: "", details: [], depth: [] };
   const built = PP.card_block_build(item.data, use, ctx);
-  if (context.note) PP.lorebook_notes_get(item.data, built).forEach((n) => context.note(n));
-  return built.text;
+  if (context.note) PP.lorebook_notes_get(item.data, built).forEach(context.note);
+  return built;
 };
 
-// A new chat keeps the card picked in the blank chat: saved in the chat on its second message.
-const chat_card_save = (state, chat, uses) => {
-  if (chat && uses.length && !PP.chat_data_get(state, chat.id, ID)) PP.chat_card_set(chat, uses);
-};
-
+// The chat's cards' text, their post-history instructions at depth 0, and their details for a
+// reminder of this block (D42). With no Card block in the profile, the app puts it right above
+// your message (`default_place`, D37).
 const block_text = (context) => {
   const state = PP.state_get();
-  const get = (key) => PP.plugin_setting_get(state, context.chat, ID, key);
-  const scan = turn_text_get(state, context, get("lookback"));
-  const ctx = { user: get("user_name"), limit: get("limit"), first: !!context.first, scan };
-  const uses = PP.chat_card_list(state, context.chat);
-  chat_card_save(state, context.chat, uses);
-  return uses.map((u) => block_build(state, u, ctx, context)).filter(Boolean).join("\n\n");
+  const lookback = PP.plugin_setting_get(state, context.chat, ID, "lookback");
+  const ctx = {
+    user: user_name_get(state),
+    first: !!context.first,
+    scan: turn_text_get(state, context, lookback),
+  };
+  if (context.first) PP.chat_card_save(state, context.chat);
+  const built = PP.chat_card_list(state, context.chat).map((u) =>
+    block_build(state, u, ctx, context),
+  );
+  return {
+    text: built
+      .map((b) => b.text)
+      .filter(Boolean)
+      .join("\n\n"),
+    depth: built.flatMap((b) => b.depth),
+    details: built.flatMap((b) => b.details),
+  };
 };
 
-// ---------- the opening ----------
+// ---------- who speaks ----------
 
-// The chat's first card's opening, above its first message (shown here, and sent once as the
-// block's text on the first message).
-const turn_render = (turn, { chat, index }) => {
+// The AI side of a chat with a card is the character (D35): its name and picture (a picture's
+// address, or the name's first letter) beside its opening and each reply. The opening shows as
+// its first message (D39): `sent` false until your first message goes with it (`opened`). Settings › "Show
+// the opening in the chat" off: no opening shown (it is still sent).
+const character_get = (input, { chat }) => {
   const state = PP.state_get();
-  const item = index === 0 && PP.card_find(state, (PP.chat_card_list(state, chat)[0] || {}).card);
-  const opening = item && item.data.data.first_mes;
-  if (!opening) return { before: null, after: null };
-  const user = PP.plugin_setting_get(state, chat, ID, "user_name");
-  const text = opening.replace(/\{\{char\}\}/gi, item.data.data.name).replace(/\{\{user\}\}/gi, user);
-  return { before: { text: `**${item.data.data.name}** opens:\n\n${text}` }, after: null };
-};
-
-// ---------- bringing cards in ----------
-
-// A card's picture, 96 dp square from the top of the image, as a small data URL.
-const picture_create = async (bytes) => {
-  const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = new OffscreenCanvas(96, 96);
-  canvas.getContext("2d").drawImage(bitmap, 0, 0, side, side, 0, 0, 96, 96);
-  const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 });
-  return new Promise((done) => {
-    const reader = new FileReader();
-    reader.onload = () => done(reader.result);
-    reader.readAsDataURL(blob);
-  });
-};
-
-// One picked file as { card, picture, name }, or an error for the toast.
-const file_read = async (file) => {
-  const bytes = PP.base64_decode(file.data);
-  const card = PP.card_parse({ bytes });
-  const picture = bytes[1] === 80 ? await picture_create(bytes).catch(() => "") : "";
-  return { card, picture, name: file.name };
-};
-
-// The cards in the files picked, one preview after another (the screen's Card preview).
-const card_read = async (files) => {
-  const found = [];
-  for (const file of files) {
-    try {
-      found.push(await file_read(file));
-    } catch (error) {
-      PP.toast(`${file.name}: ${error.message}`, true);
-    }
-  }
-  return found;
-};
-
-const card_import = async () => {
-  const files = await PP.call_send("picker_open", { types: ["image/png", "application/json"], many: true });
-  const found = await card_read(files || []);
-  if (found.length) PP.sheet_open("Card preview", { cards: found });
+  const uses = PP.chat_card_list(state, chat);
+  const use = uses.find((u) => (PP.card_find(state, u.card) || {}).type === "card");
+  const item = use && PP.card_find(state, use.card);
+  if (!item) return input;
+  const fresh = !chat || !state.turns.some((t) => t.chat === chat.id);
+  const show = PP.plugin_setting_get(state, chat, ID, "opening") !== false && (fresh || use.opened);
+  const opening = show ? PP.opening_get(item.data, use, user_name_get(state)) : "";
+  return {
+    name: item.name,
+    picture: item.data.picture || item.name.slice(0, 1).toUpperCase(),
+    opening,
+    sent: !!use.opened || !fresh,
+  };
 };
 
 PP.plugin_set({
-  hooks: { block_text, turn_render },
-  functions: { card_import },
-  commands: [
-    { id: "card_import", label: "Import a card…", place: "Profile", key: "", run: card_import },
-    {
-      id: "cards_library",
-      label: "Cards in the Prompt Library",
-      place: "Block",
-      key: "",
-      run: () => PP.sheet_open("Prompt Library"),
-    },
-  ],
+  hooks: { block_text, character_get },
+  functions: { card_user_name_get: user_name_get },
 });

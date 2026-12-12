@@ -37,7 +37,7 @@ const load_clear = (key) =>
 const GROUPS = [
   ["Profiles", "Each profile's blocks, in the order they're sent", "profiles"],
   ["Plugins", "Install, update and remove plugins", "plugins"],
-  ["Prompt Library", "System prompts you keep and link", "prompts"],
+  ["Library", "Prompts, characters and lorebooks you keep", "prompts"],
   ["Provider", "Model, the site page, pages at once, waiting", "provider"],
   ["Appearance", "Theme, accent, quick actions", null],
   ["Chats and Storage", "Chat folder, move chats, storage check", null],

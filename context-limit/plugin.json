@@ -1,0 +1,20 @@
+{
+  "id": "context-limit",
+  "name": "Context limit",
+  "version": "1.0.0",
+  "description": "The largest message that goes to the AI, in characters. Blocks that can make their text shorter (such as Memory) fit into the room that the other blocks leave. The reply's Sent with tells how much was made shorter, and how much is still over the limit.",
+  "tags": ["passive"],
+  "pp": 1,
+  "files": ["context-limit.js", "GUIDE.md"],
+  "settings": [
+    {
+      "key": "max",
+      "type": "number",
+      "label": "Context limit, in characters",
+      "default": 50000,
+      "min": 0,
+      "description": "The largest message that goes to the AI, with all blocks and your message. 0 = no limit."
+    }
+  ],
+  "guide": "GUIDE.md"
+}

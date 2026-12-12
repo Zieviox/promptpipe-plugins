@@ -8,7 +8,7 @@
 const folder_of = (file) => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "");
 const TOP = "Top level (no folder)";
 
-const SECTION_KEYS = ["appearance", "sites", "storage", "git", "import", "help"];
+const SECTION_KEYS = ["user", "appearance", "sites", "storage", "git", "import", "help"];
 
 // Every shown setting under its section's name: { APPEARANCE: { MODE: "As the system", … }, … }.
 const settings_data_get = (state) =>

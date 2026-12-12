@@ -1,10 +1,13 @@
 {
   "id": "memory",
   "name": "Memory",
-  "version": "4.0.3",
-  "description": "Puts your pinned facts and the earlier chat in front of every message, so a fresh site chat has the context. Below the maximum everything goes in full; above it, recent messages stay word for word and older ones go in as summaries, coarser the older they are. Summaries are made once, in the background, and show at the end of the chat file, where you can correct them.",
+  "version": "5.0.0",
+  "description": "Puts your pinned facts and the earlier chat in front of every message, so a fresh site chat has the context. Under the context limit everything goes in full; above it, recent messages stay word for word and older ones go in as summaries, coarser the older they are. Summaries are made once, in the background, and show at the end of the chat file, where you can correct them.",
   "pp": 1,
-  "files": ["memory.js", "GUIDE.md"],
+  "files": [
+    "memory.js",
+    "GUIDE.md"
+  ],
   "settings": [
     {
       "key": "pinned",
@@ -45,33 +48,25 @@
       "default": true
     },
     {
-      "key": "budget",
-      "type": "number",
-      "label": "Max characters of memory",
-      "default": 50000,
-      "min": 1000,
-      "description": "Nothing is summarised below this. Pinned facts count too."
-    },
-    {
       "key": "recent",
       "type": "number",
       "label": "Recent turns sent in full",
       "default": 6,
       "min": 0,
-      "description": "Only used once the memory goes over the max: these stay word for word, older ones get summarised."
+      "description": "Only used once the message goes over the context limit: these stay word for word, older ones get summarised."
     },
     {
       "key": "ahead",
       "type": "number",
-      "label": "Start summarising this many messages before the max",
+      "label": "Start summarising this many messages before the context limit",
       "default": 6,
       "min": 0,
-      "description": "Uses the chat's average message size. Parts are summarised in the background after a reply, so they're ready when the max is reached and sends don't wait for them. 0 = only at the max."
+      "description": "Uses the chat's average message size. Parts are summarised in the background after a reply, so they're ready when the limit is reached and sends don't wait for them. 0 = only at the limit."
     },
     {
       "key": "overflow",
       "type": "choice",
-      "label": "Over the max",
+      "label": "Over the context limit",
       "default": "summary",
       "choices": [
         {
@@ -114,7 +109,9 @@
       "type": "toggle",
       "label": "Run the profile's plugins on the summary request (e.g. Base64)",
       "default": false,
-      "old_keys": ["summaryHooks"]
+      "old_keys": [
+        "summaryHooks"
+      ]
     },
     {
       "key": "request",
@@ -122,7 +119,9 @@
       "label": "Summary request (sent with each part)",
       "default": "Summarise this part of a conversation so it can continue in a new chat that only sees summaries. Keep every name, fact, decision and promise, what each character wants and knows, open threads, the situation at the end of this part and the user's preferences. Leave out small talk. Write plain text, as short as possible without losing any of that. Reply with the summary only.",
       "description": "Goes after the summary's system prompts, before the turns.",
-      "old_keys": ["summaryPrompt"]
+      "old_keys": [
+        "summaryPrompt"
+      ]
     },
     {
       "key": "clip",

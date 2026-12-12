@@ -196,6 +196,33 @@ const settings_migrate = (settings) => {
   ]);
 };
 
+// System prompts saved to go every N messages or at depth N are reminders now (D42): blocks of
+// the Reminders plugin with the same text, timing and place.
+const blocks_migrate = (blocks) =>
+  (blocks || []).map((b) =>
+    b.type === "prompt" && ["every_n", "depth"].includes(b.send)
+      ? { ...b, type: "plugin", plugin: "reminders" }
+      : b,
+  );
+
+// Memory's maximum is the Context limit's now (D43): a profile's saved value moves with it.
+const profile_migrate = (profile) => {
+  const memory = (profile.plugin_settings || {}).memory;
+  if (!memory || !("budget" in memory)) return profile;
+  const { budget, ...rest } = memory;
+  const limit = { max: budget, ...(profile.plugin_settings["context-limit"] || {}) };
+  const plugin_settings = { ...profile.plugin_settings, memory: rest, "context-limit": limit };
+  return { ...profile, plugin_settings };
+};
+
+// The config as saved before, in today's form.
+const config_migrate = (saved) => ({
+  ...saved,
+  settings: settings_migrate(saved.settings),
+  blocks: blocks_migrate(saved.blocks),
+  profiles: (saved.profiles || []).map(profile_migrate),
+});
+
 // The record schemas, with the chats folder's default the core's (it reads the setting itself).
 const schema_load = async () => {
   const schemas = JSON.parse(PP.content_read("runtime-records", "schemas.json"));
@@ -235,7 +262,7 @@ const state_load = async (state) => {
   const revisions = {};
   const read = (root, path, fallback) => load_read(revisions, root, path, fallback);
   const saved = { ...CONFIG_NEW, ...(await read("app", "config.json", {})) };
-  const config = { ...saved, settings: settings_migrate(saved.settings) };
+  const config = config_migrate(saved);
   const metas = await PP.call_send("file_read", {
     root: "chats",
     pattern: ".promptpipe/chats/*/meta.json",

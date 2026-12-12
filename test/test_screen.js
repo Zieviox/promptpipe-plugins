@@ -52,7 +52,7 @@ const SHEETS = [
   ["profile", { id: "p1" }, "Profile"],
   ["block", { id: "b1" }, "Block"],
   ["block_add", { id: "p1" }, "Add a block"],
-  ["prompts", {}, "Prompt Library"],
+  ["prompts", {}, "Library"],
   ["plugins", {}, "Plugins"],
   ["plugins", {}, "Plugins"],
   ["plugin_guide", {}, "Make a plugin with AI"],

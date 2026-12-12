@@ -1,35 +1,67 @@
 # Character card
 
-Cards are the files roleplay sites share (V1, V2 and V3; a PNG with the card inside, or JSON). A card
-is read, never run: scripts and extensions in it are ignored, and what this plugin doesn't use is
-kept and written back unchanged when you copy the card out.
+Character cards are the files that roleplay sites share: V1, V2 and V3, as a PNG picture with the card in it, or as
+JSON. The app reads a card. It does not run it: it ignores the scripts and extensions in a card. The app keeps the
+fields that it does not use, and writes them back when you export the card.
 
-## Using it
+## Add a card
 
-1. **Add a card.** Prompt Library › Cards › Import cards…, or Edit profile › Character card ›
-   Import a card…. A preview shows the name, the format, the size in words, the lorebook entries and
-   what isn't used, before you add it.
-2. **Put the block in a profile.** Add a block › Plugins › Character card. Its position in "Sent top to
-   bottom" is where the card's text goes. A profile without the block sends no card.
-3. **Pick the card for a chat.** Quick edit › Card for this chat › Pick a card (or Replace). The chat's
-   card has a toggle for each field and for the lorebook: turn off what you don't want sent. A card
-   picked in a new, empty chat is the card of the chat you start from it.
+1. Open Settings › Library › Characters.
+2. Tap **Import** to pick .png or .json files. Or tap **Import from a link**, and type the link of a card file or of a
+   card's page on Chub. Or tap **Find cards on a site**: the site opens in the site view. On a card's page, tap
+   **Import to PP**.
+3. Read the preview: the picture, the name, the format, the fields, the lorebook entries, the openings, the fields that
+   the app keeps as they are, and the words. A card with more than 1,500 words gets a warning.
+4. Tap **Add to the library**. When a card with the same name is in the library, the library keeps both.
 
-## What is sent
+## Use a card in a chat
 
-The fields that are on, in this order: Description, Personality, Scenario, Example dialogue, the card's
-own system prompt, post-history instructions; then the card's opening on a chat's first message; then the
-lorebook entries that apply. `{{char}}` is the card's name and `{{user}}` is the name in Settings.
+1. Open Quick edit (⊕ in the chat bar). Tap **Pick a card** under "Card for this chat".
+2. Or open the card's page and tap **Start a new chat with it**. When the card has more than one opening, pick one.
 
-**Lorebook.** An entry is sent when it is "Always on", or when one of its keys is in your message or the last
-few messages and replies (Settings: how many). Always-on entries come first, then the others in the card's
-order, until the limit in words is reached; an entry that doesn't fit is left out whole. "Sent with" says
-which entries were sent and which were left out. Chinese, Japanese and Korean text counts one word per two
-characters.
+The character's picture and name start its opening and each reply. The picture also shows on ⊕. The opening shows
+as the character's first message, with "not sent yet". It goes with your first message, and then it looks sent.
+To hide the opening, set this plugin's "Show the opening in the chat" to off. The opening still goes with your
+first message.
 
-**The opening** shows above your first message, and goes once with it.
+## What goes in the message
 
-## Not here yet
+- The profile's card block sets where the card goes. To add the block, open the card's page and tap **Add to this
+  profile**. With no card block in the profile, the card goes right above your message.
+- The card sends the fields that are on, in this order: Description, Personality, Scenario, Example dialogue, System
+  prompt. Then the lorebook entries that apply. The opening goes once, with your first message.
+- Post-history instructions go at depth 0: after the earlier messages, right before your message.
+- `{{char}}` is the card's name. `{{user}}` is "Your name" at the top of Settings.
 
-Standalone lorebook files, personas, groups, regex and secondary keys, the card's picture beside replies, and
-copying a card out as a PNG (V2 and V3 JSON are copied).
+## Toggles
+
+Each field and the lorebook has a toggle. On the card's page, a toggle sets what the card sends in each chat. In
+Quick edit, a toggle changes only this chat. After you change a toggle in a chat, that chat keeps its own value for
+that toggle.
+
+## Lorebooks
+
+- The app sends an entry when it is "Always on", or when one of its keys is in your message or in the last messages
+  and replies. This plugin's setting "Look for lorebook keys in the last N messages" sets how many.
+- The app sends always-on entries first, then the other entries in the card's order. It does not leave out an entry
+  to make the message shorter. "Sent with" under a reply shows which entries went.
+- Settings › Library › Lorebooks has the lorebooks that you keep, and the lorebooks in your cards. **Import** reads a
+  SillyTavern World Info file. **Export** saves World Info files in the export folder.
+- To use a lorebook that you keep in a chat, open Quick edit and tap **Add a lorebook**.
+- Chinese, Japanese and Korean text counts as one word for each two characters.
+
+## Reminders and the context limit
+
+- The Reminders plugin can send the card again every N messages or at depth N. A reminder of the card block has a
+  sub-reminder for each field and for the lorebook.
+- The Context limit plugin sets the largest message. The app does not cut a card to make it fit.
+
+## Export
+
+On a card's page, open **Export**: a PNG card, JSON V3 or JSON V2. The files go in the app's export folder, in
+`cards`. A PNG card keeps its own picture. A card that came as JSON gets its picture, or a plain square.
+
+## Not in this version
+
+Shorter versions of cards for the context limit (they come in the next update), lorebook priorities, personas,
+groups, regex keys and secondary keys. Card sites other than Chub.

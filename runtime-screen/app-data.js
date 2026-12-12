@@ -82,13 +82,23 @@ const site_pages_get = (state) => {
   }));
 };
 
+// "AI page · DeepSeek" for a provider's page; another plugin's page (a card site, D44) says its
+// site: "Character card · chub.ai".
+const page_title_get = (plugin, page) => {
+  if (!plugin) return "AI page";
+  const provider = !!plugin.manifest.provider;
+  return provider
+    ? `AI page · ${plugin.manifest.name}`
+    : `${plugin.manifest.name} · ${PP.site_name_get(page.url)}`;
+};
+
 const site_view_get = (state) => {
   const shown = page_shown_get(state);
   const names = page_names_get(state);
   const plugin = shown && state.plugins.find((p) => p.id === shown.provider);
   const linked = shown && state.chats.find((c) => c.site_url && shown.url.startsWith(c.site_url));
   return {
-    TITLE: `AI page${plugin ? ` · ${plugin.manifest.name}` : ""}`,
+    TITLE: page_title_get(plugin, shown),
     PILL: ["Provider settings"],
     PAGES: state.pages.map((p, i) => ({ ID: p.id, NAME: names[i], STATE: page_dot_get(p) })),
     PAGE: shown ? names[state.pages.indexOf(shown)] : "",

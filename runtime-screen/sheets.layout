@@ -95,7 +95,6 @@
 ## Text t :: @S.TEXT -- ml12 hd@S.EDITABLE-
 ## Send it @S.SENDS L x :: @S.SEND -- c hd@S.IS_PROMPT-
 ### @NAME
-## @S.NUMBER_LABEL t :: @S.NUMBER -- hd@S.NUMBERED-
 ## It changes @S.SCOPES L x :: @S.SCOPE -- c hd@S.IS_PLUGIN-
 ### @NAME
 ## Settings @block_settings -- hd@S.HAS_SETTINGS-
@@ -122,16 +121,18 @@
 # What will be sent
 ## @S.TEXT T -- nm
 
-# Prompt Library
-## System prompts you keep. A profile links one as a block: change it here and every profile that links it sends the new text. T_hint
-## @S.PROMPTS L
-### @NAME @prompt_open
-#### @SUB T
-## Manage
-### New system prompt @prompt_new
-### Import prompts… @prompts_import
-#### .md or .txt files, or a library file T
-### Export the whole library @prompts_export
+// The Library (D34): sections that open and close. A plugin adds its own section with
+// `# Library -- ad` (the Character card plugin adds Characters and Lorebooks).
+# Library
+## Prompts -- e
+### System prompts you keep. A profile links one as a block. Change it here, and each profile that links it sends the new text. T_hint
+### @S.PROMPTS L
+#### @NAME @prompt_open
+##### @SUB T
+### New @prompt_new "A new system prompt" | Import @prompts_import "Import .md or .txt files, or a library file" | Export @prompts_export "Export all prompts as one library file"
+## Characters -- e hd@S.CARDS_HERE
+### The Character card plugin is not installed. T_hint
+### Get @cards_get "Get the Character card plugin"
 
 # Prompt
 ## @S.TITLE T_hint

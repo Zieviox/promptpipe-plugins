@@ -47,7 +47,7 @@ const recent_add = (entry) => {
 };
 
 // Where a setting's section is on the Settings page: four on show, the rest under Advanced.
-const SHOWN = ["Profiles", "Plugins", "Prompt Library", "Provider settings"];
+const SHOWN = ["Profiles", "Plugins", "Library", "Provider settings"];
 const section_path_get = (section) =>
   SHOWN.includes(section) ? `Settings › ${section}` : `Settings › Advanced › ${section}`;
 

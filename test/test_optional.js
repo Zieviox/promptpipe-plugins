@@ -55,7 +55,7 @@ test("Base64 encodes the message and decodes a reply with words around it (UC45)
   assert.match(pp.reply_decode("No base64 here at all, sorry.", false).error.message, /no base64/);
 });
 
-test("Memory sends everything below the maximum, summaries above it, and keeps edits (UC43)", () => {
+test("Memory sends everything in its room, summaries past it, and keeps edits (UC43, D43)", () => {
   const pp = plugins_load(IDS);
   pp.state = state_build(Array.from({ length: 30 }, (_, i) => turn(i)));
   const chat = pp.state.chats[0];
@@ -67,10 +67,10 @@ test("Memory sends everything below the maximum, summaries above it, and keeps e
   );
   assert.match(full, /User: question 0\nAI: answer 0/);
 
-  pp.state.config.profiles[0].plugin_settings.memory = { budget: 800, recent: 2, chunk: 10 };
+  pp.state.config.profiles[0].plugin_settings.memory = { recent: 2, chunk: 10 };
   const levels = [[0, 1].map((i) => ({ from: i * 10, to: i * 10 + 10, text: `summary ${i}` }))];
   pp.state.chat_data = [{ id: "c1/memory", chat: "c1", plugin: "memory", data: { levels } }];
-  const short = block_text({ chat, count: 31, first: true }).text;
+  const short = block_text({ chat, count: 31, first: true, room: 800 }).text;
   assert.match(short, /user's or the AI's\):\nsummary 0\n\nsummary 1/);
   assert.match(short, /More recent messages:\nUser: question 28/);
   assert.ok(short.length <= 800, short.length);

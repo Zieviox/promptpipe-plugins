@@ -1,41 +1,68 @@
-// The cards' screens (Gtex 2026-12-11): the cards in the Prompt Library, a card's page, an
-// entry's page, the preview of a card being added, the pick list, and a chat's card in Quick edit.
-// NOT TESTED on a phone, up for refinement.
+// The card screens (Herald's decisions; Gtex 2026-12-11 and 2026-12-12, design/DECISIONS.md D34
+// to D45): the Characters and Lorebooks sections of the Library, a card's page, an entry's page,
+// the preview of a card that comes in, the pick lists, the card sites, and the chat's card in
+// Quick edit (below the profile's blocks, above Context limit). A picture is round in lists and
+// on ⊕, big and square on a card's page. NOT TESTED on a phone, up for refinement.
 
-# Prompt Library -- ad
-## Cards you keep. A chat uses one, and a profile's Character card block sends it. T_hint
-## @CARDS.LIST L
-### @NAME @card_open -- i@PIC
-#### @SUB T
-## Cards
-### New card @card_add
-### Import cards… @card_import
-#### .png or .json files, V1, V2 or V3 T
+# Library -- ad
+## Characters -- e
+### Character cards you keep. A chat uses one: pick it in Quick edit. T_hint
+### @CARDS.LIST L
+#### @NAME @card_open -- i@PIC
+##### @SUB T
+### No cards yet. T_hint -- hd@CARDS.LIST
+### New @card_add "A new, empty card" | Import @card_import "Import .png or .json card files" | Export @card_list_export "Save all cards as PNG cards in the export folder"
+### Import from a link @card_link_open "The link of a card file, or of a card's page on Chub"
+### Find cards on a site @card_sites_open "Open a card site. On a card's page, tap Import to PP"
+## Lorebooks -- e
+### Lorebooks you keep, and the lorebooks in your cards. A chat uses a lorebook from Quick edit. T_hint
+### @CARDS.LOREBOOKS L
+#### @NAME @card_open -- i@PIC
+##### @SUB T
+### No lorebooks yet. T_hint -- hd@CARDS.LOREBOOKS
+### New @lorebook_add "A new, empty lorebook" | Import @lorebook_import "Import World Info .json files" | Export @lorebook_list_export "Save all lorebooks as World Info files in the export folder"
 
 # Card
-## This card isn't in the library any more T -- hd@CARDS.CARD.GONE-
-## @CARDS.CARD.NAME T_hint -- hd@CARDS.CARD.GONE
-## @CARDS.CARD.SUMMARY T_hint -- hd@CARDS.CARD.GONE
-## Tap a field to edit it. A chat sends the ones it has on. T_hint -- hd@CARDS.CARD.GONE
-## @CARDS.CARD.FIELDS L -- hd@CARDS.CARD.GONE
-### @NAME @card_field_open
-#### @SUB T
-## Lorebook entries -- hd@CARDS.CARD.GONE
+## This card is not in the library now. T -- hd@CARDS.CARD.GONE-
+## @CARDS.CARD.PICTURE I -- hd@CARDS.CARD.PICTURE-
+## @CARDS.CARD.NAME T -- hd@CARDS.CARD.GONE
+## @CARDS.CARD.SUB T_hint -- hd@CARDS.CARD.GONE
+## Add to this profile @card_profile_add -- hd@CARDS.CARD.LORE
+### The card block sets where the card goes in the message. T
+## Start a new chat with it @card_chat_start -- hd@CARDS.CARD.LORE
+### When the card has more than one opening, you pick one. T
+## Use in this chat @card_chat_add -- hd@CARDS.CARD.LORE
+### It takes the place of the chat's card. T
+## Sent with each message -- e hd@CARDS.CARD.LORE
+### @CARDS.CARD.PER_MESSAGE T_hint
+### @CARDS.CARD.FIELDS L
+#### @NAME x @ON @card_default_set
+##### @SUB T
+### A chat can change a toggle in Quick edit. Then that chat keeps its own value for it. T_hint
+## Edit -- ec hd@CARDS.CARD.LORE
+### @CARDS.CARD.EDIT L
+#### @NAME @card_field_open
+##### @SUB T
+## Openings -- ec hd@CARDS.CARD.LORE
+### @CARDS.CARD.OPENINGS L
+#### @NAME @card_opening_open
+##### @SUB T
+### Add an opening @card_opening_add
+## Rename @lorebook_rename -- hd@CARDS.CARD.LORE-
+## Lorebook -- e hd@CARDS.CARD.GONE
 ### @CARDS.CARD.ENTRIES L
 #### @NAME @card_entry_open
 ##### @SUB T
-### Add an entry @card_entry_add
+### No entries yet. T_hint -- hd@CARDS.CARD.NO_ENTRIES-
+### Add an entry @card_entry_add | Import @entry_import "Add the entries of a World Info file" | Export @lorebook_export "Save as a World Info file in the export folder"
+## Export -- ec hd@CARDS.CARD.LORE
+### PNG card @card_export_png "Save as a PNG card in the export folder" | JSON V3 @card_export_v3 "Save as a V3 JSON file" | JSON V2 @card_export_v2 "Save as a V2 JSON file"
 ## @CARDS.CARD.UNUSED T_hint -- hd@CARDS.CARD.UNUSED-
-## This card -- hd@CARDS.CARD.GONE
-### Use in this chat @card_chat_add
-#### Replaces the chat's card T
-### Duplicate @card_copy
-### Copy as V3 JSON @card_export_v3
-### Copy as V2 JSON @card_export_v2
-### Delete from the library _error @card_delete_open
+## Duplicate @card_copy -- hd@CARDS.CARD.GONE
+## Delete from the library _error @card_delete_open -- hd@CARDS.CARD.GONE
 
 # Card entry
-## This entry isn't here any more T -- hd@CARDS.ENTRY.GONE-
+## This entry is not here now. T -- hd@CARDS.ENTRY.GONE-
 ## @CARDS.ENTRY.NAME T_hint -- hd@CARDS.ENTRY.GONE
 ## Name @card_entry_name -- hd@CARDS.ENTRY.GONE
 ## Keys @card_entry_keys -- hd@CARDS.ENTRY.GONE
@@ -43,18 +70,22 @@
 ## Text it adds @card_entry_content -- hd@CARDS.ENTRY.GONE
 ### @CARDS.ENTRY.CONTENT T
 ## Always on x @CARDS.ENTRY.ALWAYS @card_entry_always -- hd@CARDS.ENTRY.GONE
-### Sent with every message, whatever the keys T
+### Sent with each message, whatever the keys T
 ## On x @CARDS.ENTRY.ON @card_entry_on -- hd@CARDS.ENTRY.GONE
 ## Delete this entry _error @card_entry_delete -- hd@CARDS.ENTRY.GONE
 
 # Card preview
 ## Add this card? T_hint
-## @CARDS.PREVIEW.NAME T -- i@CARDS.PREVIEW.PIC
-### @CARDS.PREVIEW.SUMMARY T
+## @CARDS.PREVIEW.PICTURE I -- hd@CARDS.PREVIEW.PICTURE-
+## @CARDS.PREVIEW.NAME T
+## @CARDS.PREVIEW.FILE T_hint
+## @CARDS.PREVIEW.FOUND T
+## @CARDS.PREVIEW.COUNTS T
 ## @CARDS.PREVIEW.UNUSED T_hint -- hd@CARDS.PREVIEW.UNUSED-
 ## @CARDS.PREVIEW.WARN T_hint -- hd@CARDS.PREVIEW.WARN-
+## @CARDS.PREVIEW.CLASH T_hint -- hd@CARDS.PREVIEW.CLASH-
 ## Add to the library @card_save
-## Don't add it @card_import_close
+## Do not add it @card_import_close
 ### @CARDS.PREVIEW.LEFT T -- hd@CARDS.PREVIEW.LEFT-
 
 # Pick a card
@@ -63,16 +94,29 @@
 ### @NAME @chat_card_add -- i@PIC
 #### @SUB T
 ## None @chat_card_remove
-## No cards yet. Add one in the Prompt Library. T_hint -- hd@CARDS.LIST
+## No cards yet. Add one in Settings › Library › Characters. T_hint -- hd@CARDS.LIST
 
-# Quick edit -- ad
+# Pick a lorebook
+## Which lorebook does this chat also use? T_hint
+## @CARDS.LOREBOOKS_FREE L
+### @NAME @chat_lorebook_add -- i@PIC
+#### @SUB T
+## No lorebooks yet. Add one in Settings › Library › Lorebooks. T_hint -- hd@CARDS.LOREBOOKS_FREE
+
+# Card sites
+## Open a card site. On a card's page, tap Import to PP. Then you see the preview. T_hint
+## @CARDS.SITES L
+### @NAME @card_site_open
+#### @SUB T
+
+# Quick edit -- ad7
 ## Card for this chat
 ### @CARDS.CHAT.LIST L
-#### @NAME T -- i@PIC
+#### @NAME @card_open -- i@PIC
 ##### @SUB T
-#### Edit @card_open
-#### Replace @chat_card_list_open
+#### Edit @card_open | Replace @chat_card_list_open -- hd@LORE | Remove @chat_card_remove
 #### @FIELDS L
 ##### @NAME x @ON @card_field_set
 ###### @SUB T
 ### Pick a card @chat_card_list_open -- hd@CARDS.CHAT.NONE-
+### Add a lorebook @chat_lorebook_list_open

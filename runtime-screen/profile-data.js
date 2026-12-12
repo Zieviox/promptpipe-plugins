@@ -3,11 +3,10 @@
 // block, the prompt library and a prompt. Ported from the old sheets.js.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
+// Every N messages and at depth N are the Reminders plugin's (D42).
 const SENDS = [
   ["every", "Every message"],
   ["first", "First message of a site chat"],
-  ["every_n", "Every N messages"],
-  ["depth", "At depth N"],
   ["off", "Off"],
 ];
 const SCOPES = [
@@ -34,6 +33,30 @@ const blocks_get = (state, profile, chat) =>
 
 const profiles_list_get = (state) => state.config.profiles.map((p) => ({ NAME: p.name, ID: p.id }));
 
+// What the context limit did to the chat's last message (D43): its turn's `limit`, or null.
+const limit_last_get = (state, chat) => {
+  const last = chat && PP.turns_shown(state, chat.id).slice(-1)[0];
+  const limit = last && last.limit;
+  return limit && (limit.cut || limit.over) ? limit : null;
+};
+
+// The Context limit line in Quick edit: the limit of the chat's profile, from the plugin that
+// answers `limit_get`, and what it did to the last message.
+const limit_summary_get = (state, chat) => {
+  const plugin = state.plugins.find((p) => PP.hook_get(p.id, "limit_get"));
+  if (!plugin) return { HERE: false };
+  const { max } = PP.hook_get(plugin.id, "limit_get")(null, { chat }) || {};
+  const n = (x) => x.toLocaleString("en");
+  const last = limit_last_get(state, chat);
+  const did = last && [last.cut && `${n(last.cut)} shorter`, last.over && `${n(last.over)} over`];
+  const after = did ? `. Last message: ${did.filter(Boolean).join(", ")}` : "";
+  return {
+    HERE: true,
+    PLUGIN: plugin.id,
+    TEXT: `${max ? `${n(max)} characters` : "No limit"}${after}`,
+  };
+};
+
 const quick_get = (state, data) => {
   const chat = PP.chat_get(state);
   const profile = PP.profile_get(state, chat);
@@ -50,6 +73,7 @@ const quick_get = (state, data) => {
     BLOCKS: blocks_get(state, profile, chat),
     OWN: own.length > 0,
     OWN_TEXT: `${own.length} differ in this chat`,
+    LIMIT: limit_summary_get(state, chat),
   };
 };
 
@@ -89,20 +113,14 @@ const profile_get = (state, { id }) => {
   };
 };
 
-const block_prompt_get = (state, b) => {
-  const numbered = b.type === "prompt" && ["every_n", "depth"].includes(b.send);
-  return {
-    EDITABLE: b.type === "prompt" && !b.link,
-    NAME: PP.typed_get(state, `block:${b.id}:name`, b.name || ""),
-    TEXT: PP.typed_get(state, `block:${b.id}:text`, b.text || ""),
-    IS_PROMPT: b.type === "prompt",
-    SENDS: SENDS.map(([, l]) => ({ NAME: l })),
-    SEND: label_of(SENDS, b.send),
-    NUMBERED: numbered,
-    NUMBER_LABEL: b.send === "depth" ? "Messages up from the newest" : "Every how many messages",
-    NUMBER: PP.typed_get(state, `block:${b.id}:number`, String(b.number ?? "")),
-  };
-};
+const block_prompt_get = (state, b) => ({
+  EDITABLE: b.type === "prompt" && !b.link,
+  NAME: PP.typed_get(state, `block:${b.id}:name`, b.name || ""),
+  TEXT: PP.typed_get(state, `block:${b.id}:text`, b.text || ""),
+  IS_PROMPT: b.type === "prompt",
+  SENDS: SENDS.map(([, l]) => ({ NAME: l })),
+  SEND: label_of(SENDS, b.send),
+});
 
 // Plugins' commands for a place ("Block", "Profile"), with what they run with.
 const command_find = (plugin, place, data) =>
@@ -131,7 +149,8 @@ const block_get = (state, { id }) => {
     HAS_SETTINGS: !!(state.plugins.find((p) => p.id === b.plugin)?.manifest.settings || []).length,
     ON: b.on !== false,
     ...block_prompt_get(state, b),
-    IS_PLUGIN: b.type === "plugin",
+    // "It changes" only for a plugin that changes text (`send_before`), not one that adds text.
+    IS_PLUGIN: b.type === "plugin" && !!PP.hook_get(b.plugin, "send_before"),
     COMMANDS: command_find(b.plugin, "Block", { block: b.id, profile: b.profile }),
     SCOPES: SCOPES.map(([, l]) => ({ NAME: l })),
     SCOPE: label_of(SCOPES, b.scope || "above"),
@@ -154,8 +173,11 @@ const block_add_get = (state) => ({
   PLUGINS: block_plugins_get(state).map((p) => ({ NAME: p.manifest.name, ID: p.id })),
 });
 
+// The Library (D34): the Prompts section here; plugins add theirs. With no Character card plugin,
+// a Characters section says so, with Get (D45).
 const prompts_get = (state) => ({
-  TITLE: "Prompt Library",
+  TITLE: "Library",
+  CARDS_HERE: state.plugins.some((p) => p.id === "cards"),
   PROMPTS: [...state.prompts]
     .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
     .map((p) => ({
@@ -187,6 +209,7 @@ PP.plugin_set({
   functions: {
     SENDS,
     SCOPES,
+    limit_last_get,
     blocks_get,
     profiles_list_get,
     block_plugins_get,

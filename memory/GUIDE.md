@@ -6,8 +6,9 @@ your message, so a fresh site chat (or another site) can carry on where the chat
 ## What goes out
 
 1. **Pinned facts**, first, always, never shortened. One per line works well.
-2. **The earlier messages**: below the **max characters**, every message word for word.
-3. Over the max: the **recent messages** stay word for word and older ones go in as
+2. **The earlier messages**: under the **context limit** (Quick edit › Context limit), every
+   message word for word. Memory gets the room that the other blocks leave under the limit.
+3. Over the limit: the **recent messages** stay word for word and older ones go in as
    **summaries**, coarser the older they are. A summary covers 10 messages (the part size);
    once there are 10 of those, they're summed up again, and so on. Each summary is made once.
 
@@ -17,8 +18,8 @@ pretend to be a summary.
 
 ## Summaries
 
-- They're made in the background after a reply, a few messages before the max (**Start
-  summarising this many messages before the max**), so sending never waits for them.
+- They're made in the background after a reply, a few messages before the limit (**Start
+  summarising this many messages before the context limit**), so sending never waits for them.
 - Each one is a side request: a fresh, unsaved chat on the site, with the **Summary request**.
 - **Your side and the AI's side apart** (the default) makes two requests per part, one with only
   your messages and one with only the AI's, so the two can't be mixed up. **One summary of both

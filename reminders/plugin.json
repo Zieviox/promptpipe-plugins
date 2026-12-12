@@ -1,0 +1,15 @@
+{
+  "id": "reminders",
+  "name": "Reminders",
+  "version": "1.0.0",
+  "description": "Sends a text again every N messages, or at depth N (N messages up from the newest). A reminder can also remind of another block of the profile, such as the Character card, and give each of its details its own time.",
+  "pp": 1,
+  "files": [
+    "reminders.js",
+    "reminders-screen.js",
+    "reminders-actions.js",
+    "reminders.layout",
+    "GUIDE.md"
+  ],
+  "guide": "GUIDE.md"
+}

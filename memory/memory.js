@@ -1,6 +1,6 @@
 "use strict";
-// Memory (UC43): pinned facts, then the earlier chat, in front of a message. Below the maximum
-// everything goes in full; above it the recent turns stay word for word and older ones go in as
+// Memory (UC43): pinned facts, then the earlier chat, in front of a message. In the room the
+// context limit leaves it (D43) everything goes in full; above it the recent turns stay word for word and older ones go in as
 // summaries: level 1 sums up `chunk` turns, level 2 `chunk` level-1 summaries, and so on, each
 // made once by a side request in the background. The oldest go in at the coarsest level that
 // fits. The summaries are the plugin's chat data, shown and edited as the chat file's "Memory"
@@ -97,7 +97,7 @@ const block_text = (context) => {
   const named = setting(chat, "names") && new Set(turns.map((t) => site_name(t.page_url))).size > 1;
   const pinned = text_escape(String(setting(chat, "pinned") || "").trim());
   const lines = turns.map((t) => turn_format(t, named));
-  const budget = setting(chat, "budget");
+  const budget = context.room ?? Infinity; // the room the context limit leaves it (D43)
   const full = memory_build(pinned, [], lines, context);
   if (full.text.length <= budget) return full;
   const recent = setting(chat, "recent");
@@ -175,14 +175,22 @@ const part_make = async (chat, texts, of_summaries) => {
 // screen shows.
 const making_set = (on) => PP.state_set((s) => ({ ...s, memory_making: on }), true);
 
-// The older turns to sum up when the memory comes within `ahead` average messages of the maximum
-// (with whether names go in), or null when it doesn't yet.
+// The context limit of the chat's profile (none: no end), from the plugin that answers
+// `limit_get` (the Context limit plugin, D43).
+const limit_max_get = (state, chat) => {
+  const plugin = state.plugins.find((p) => PP.hook_get(p.id, "limit_get"));
+  const out = plugin && PP.hook_get(plugin.id, "limit_get")(null, { chat });
+  return (out && out.max) || Infinity;
+};
+
+// The older turns to sum up when the memory comes within `ahead` average messages of the context
+// limit (with whether names go in), or null when it doesn't yet.
 const summaries_due_get = (state, chat) => {
   const turns = turns_get(state, chat);
   const named = setting(chat, "names") && new Set(turns.map((t) => site_name(t.page_url))).size > 1;
   const size = turns.reduce((sum, t) => sum + turn_format(t, named).length, 0);
-  if (size + setting(chat, "ahead") * (size / Math.max(1, turns.length)) <= setting(chat, "budget"))
-    return null;
+  const ahead = setting(chat, "ahead") * (size / Math.max(1, turns.length));
+  if (size + ahead <= limit_max_get(state, chat)) return null;
   return { older: turns.slice(0, Math.max(0, turns.length - setting(chat, "recent"))), named };
 };
 

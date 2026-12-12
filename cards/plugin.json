@@ -1,21 +1,37 @@
 {
   "id": "cards",
   "name": "Character card",
-  "version": "1.0.0",
-  "description": "Character cards (V1, V2, V3; PNG or JSON) with their lorebooks. Cards live in the Prompt Library; a chat picks one in Quick edit, and the Character card block of the profile sends its text.",
+  "version": "2.0.0",
+  "description": "Character cards (V1, V2, V3; PNG or JSON) and lorebooks, in the Library. A chat uses a card. The character's picture and name start its opening and each reply. The profile's card block sets where the card goes; with no block, the card goes right above your message.",
   "tags": [],
   "pp": 1,
   "min_app": "0.9.0",
+  "default_place": "message",
+  "details": [
+    { "key": "description", "name": "Description" },
+    { "key": "personality", "name": "Personality" },
+    { "key": "scenario", "name": "Scenario" },
+    { "key": "mes_example", "name": "Example dialogue" },
+    { "key": "system_prompt", "name": "System prompt" },
+    { "key": "post_history_instructions", "name": "Post-history instructions" },
+    { "key": "lorebook", "name": "Lorebook" }
+  ],
   "files": [
     "card-read.js",
     "card-text.js",
     "cards-store.js",
     "cards.js",
+    "cards-import.js",
     "cards-screen.js",
     "cards-actions.js",
+    "cards-chat.js",
+    "cards-lorebooks.js",
+    "cards-sites.js",
+    "card-sites-page.js",
     "cards.layout",
     "GUIDE.md"
   ],
+  "content_script": "card-sites-page.js",
   "guide": "GUIDE.md",
   "settings": [
     {
@@ -24,21 +40,14 @@
       "label": "Look for lorebook keys in the last N messages",
       "default": 4,
       "min": 0,
-      "description": "A key is found in your new message and in this many earlier messages and replies."
+      "description": "The app looks for a key in your new message and in this many earlier messages and replies."
     },
     {
-      "key": "limit",
-      "type": "number",
-      "label": "Lorebook limit, words per message",
-      "default": 1000,
-      "min": 0,
-      "description": "Always-on entries come first, then the others in the card's order. An entry that doesn't fit is left out whole."
-    },
-    {
-      "key": "user_name",
-      "type": "text",
-      "label": "Your name ({{user}} in a card)",
-      "default": "User"
+      "key": "opening",
+      "type": "toggle",
+      "label": "Show the opening in the chat",
+      "default": true,
+      "description": "The character's opening shows as its first message. It goes with your first message in all cases."
     }
   ]
 }

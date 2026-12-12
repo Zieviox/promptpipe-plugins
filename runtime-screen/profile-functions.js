@@ -131,6 +131,10 @@ const PROFILE_FNS = {
   profile_preview: (s) => PP.sheet_open("preview", { id: sheet_of(s).id }),
   profile_export: (s) => PP.command_run("profiles_export", { ids: [sheet_of(s).id] }),
   profile_delete,
+  limit_open: (s) => {
+    const plugin = s.plugins.find((p) => PP.hook_get(p.id, "limit_get"));
+    return plugin && PP.sheet_open("plugin_settings", { id: plugin.id });
+  },
   block_settings: (s) => {
     const b = s.config.blocks.find((x) => x.id === sheet_of(s).id);
     return b && PP.sheet_open("plugin_settings", { id: b.plugin });

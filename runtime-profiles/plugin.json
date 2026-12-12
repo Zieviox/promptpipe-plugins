@@ -1,7 +1,7 @@
 {
   "id": "runtime-profiles",
   "name": "Profiles",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Profiles: building the message from a profile's blocks, the preview, profiles made from templates (the shipped ones and yours), and the model list.",
   "tags": ["runtime"],
   "pp": 1,

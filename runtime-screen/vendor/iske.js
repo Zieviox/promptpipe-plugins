@@ -889,6 +889,7 @@
     let name = "";
     if (m.src && m.src.startsWith("@./")) name = m.src.slice(3);
     else if (m.src) name = read(cx, m.src) || "";
+    if (m.src && !m.src.startsWith("@./") && !name) return null;
     const pic = isPicture(name);
     return {
       letter: String(!pic && name || labelOf(n, cx) || "?").slice(0, 1).toUpperCase(),
@@ -975,7 +976,8 @@
       row.on.tap = model.change;
       return row;
     }
-    row.toggle = { on: !!model.value, readOnly: model.readOnly, change: model.change };
+    if (tap && model.readOnly) row.toggle = { on: !!model.value, readOnly: false, change: null, tap: row.on.tap };
+    else row.toggle = { on: !!model.value, readOnly: model.readOnly, change: model.change };
     return row;
   }
   var tickCount = ([lo, hi], step) => {
@@ -1921,11 +1923,11 @@
   }
   function toggle(node, D) {
     const tg = node.toggle;
-    const box = {
-      tag: "input",
-      props: { type: "checkbox", checked: tg.on, disabled: !!tg.readOnly },
-      on: { change: (e) => D.send({ ...tg.change, value: e.target.checked }, node.k) }
-    };
+    const on = tg.tap ? { click: (e) => {
+      e.preventDefault();
+      D.send(tg.tap, node.k);
+    } } : { change: (e) => D.send({ ...tg.change, value: e.target.checked }, node.k) };
+    const box = { tag: "input", props: { type: "checkbox", checked: tg.on, disabled: !!tg.readOnly }, on };
     return v("span", "sw", [box, t("i", "", "")], { on: { click: (e) => e.stopPropagation() } });
   }
   function drawRow(node, D) {

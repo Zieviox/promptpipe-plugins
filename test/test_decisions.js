@@ -564,12 +564,23 @@ const edit_touch = async (page) => {
 
 // ---------- pages and sheets (D23 to D29) ----------
 
-// D23, D24: Settings shows four items and a closed Advanced; Appearance's defaults.
+// D23, D24: Settings shows Your name (a text field) on top, four items and a closed Advanced;
+// Appearance's defaults.
 const settings = async (page) => {
   await page.evaluate(() => PP.command_run("settings"));
   await wait(page, 900);
-  const items = (await words_get(page, ".phone > .screen .item .lbl")).filter(Boolean).slice(0, 5);
-  assert.deepEqual(items, ["Profiles", "Plugins", "Prompt Library", "Provider", "Advanced"]);
+  const labels = (await words_get(page, ".phone > .screen .item .lbl")).filter(Boolean);
+  const items = labels.filter((w) => w !== "Your name").slice(0, 5);
+  assert.deepEqual(items, ["Profiles", "Plugins", "Library", "Provider", "Advanced"]);
+  const text = await screen_text(page);
+  const name_at = text.indexOf("Your name");
+  assert.ok(name_at >= 0 && name_at < text.indexOf("Profiles"), "D23: Your name on top");
+  const fields = await page.evaluate(
+    () =>
+      document.querySelector("#iske-host").shadowRoot.querySelectorAll(".phone > .screen input")
+        .length,
+  );
+  assert.ok(fields >= 1, "D23: Your name is a text field");
   assert.match(await screen_text(page), /Advanced\nexpand_more/, "Advanced starts closed");
   const look = await page.evaluate(() => [
     PP.setting_get(PP.state_get(), "appearance.scale"),
@@ -694,4 +705,221 @@ describe("the decisions (design/DECISIONS.md)", () => {
   test("D26: 48 dp targets in the drawer", () => targets_drawer(run.page));
   test("D27: the provider menu", () => provider_menu(run.page));
   test("D29: Plugins", () => plugins_top(run.page));
+});
+
+// ---------- D34 to D45: character cards, reminders, the context limit (Gtex 2026-12-12) ----------
+
+const PIC =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const MIRA = {
+  format: "V3",
+  data: {
+    name: "Mira",
+    description: "Mira is a sailor.",
+    first_mes: "Hello, {{user}}.",
+    alternate_greetings: ["Ahoy."],
+    character_book: {
+      entries: [
+        { name: "Law", keys: [], content: "The sea has laws.", constant: true, enabled: true },
+      ],
+    },
+  },
+};
+const card_run = {};
+const last_sent = () => card_run.core.sent.at(-1).messages.at(-1).content;
+const shadow_has = (page, selector) =>
+  page.evaluate(
+    (sel) => !!document.querySelector("#iske-host").shadowRoot.querySelector(sel),
+    selector,
+  );
+const tap_text = async (page, text) => {
+  await page.getByText(text, { exact: true }).first().click();
+  await wait(page, 600);
+};
+const send_text = async (page, text) => {
+  const count = await page.evaluate(() => PP.state_get().turns.length);
+  await page.locator("#iske-host textarea").first().fill(text);
+  await page.evaluate(() => PP.command_run("send"));
+  await page.waitForFunction(
+    (n) => PP.state_get().turns.length > n && !PP.state_get().sends.length,
+    count,
+  );
+  await wait(page);
+};
+
+// D34, D45: the Library's sections; the Characters stub hides while the card plugin is there.
+const library_sections = async (page) => {
+  await sheet_open(page, "prompts");
+  const text = await screen_text(page);
+  assert.match(text, /Prompts[\s\S]*Characters[\s\S]*Lorebooks/, "D34: the sections in order");
+  assert.equal(
+    (text.match(/New\nImport\nExport/g) || []).length,
+    3,
+    "D34: New, Import, Export in each",
+  );
+  assert.doesNotMatch(text, /not installed/, "D45: the stub only without the plugin");
+  await all_close(page);
+};
+
+// D41: the preview of a card that comes in.
+const card_preview = async (page) => {
+  await page.evaluate(
+    ([card, picture]) => PP.card_preview_open([{ card, picture, name: "mira.png", png: "" }]),
+    [MIRA, PIC],
+  );
+  await wait(page, 900);
+  const text = await screen_text(page);
+  assert.match(
+    text,
+    /Mira\nmira\.png · V3\nFields: Description\n1 lorebook entry · 2 greetings · 4 words/,
+  );
+  assert.ok(await shadow_has(page, ".screen .ico.img.pic img"), "D41: the picture");
+  await tap_text(page, "Add to the library");
+  assert.equal(await page.evaluate(() => PP.state_get().library.length), 1);
+  await all_close(page);
+};
+
+// D36, D35: the chat's card in Quick edit, below the blocks, above Context limit.
+const quick_card = async (page) => {
+  await page.evaluate(() => PP.command_run("chat_new"));
+  await page.evaluate(() => PP.command_run("quick_edit"));
+  await wait(page, 900);
+  await tap_text(page, "Pick a card");
+  await tap_text(page, "Mira");
+  const text = await screen_text(page);
+  const at = (s) => text.indexOf(s);
+  assert.ok(at("Blocks, sent top to bottom") < at("Card for this chat"), "D36: below the blocks");
+  assert.ok(at("Card for this chat") < at("Context limit"), "D36: above Context limit");
+  assert.ok(
+    at("Context limit") < at("Add to your message"),
+    "D43: Context limit before Add to your message",
+  );
+  assert.match(
+    text,
+    /Card for this chat\n[\s\S]*Mira[\s\S]*Edit\nReplace/,
+    "D36: name, Edit, Replace",
+  );
+  assert.ok(await shadow_has(page, ".item .ico.pic img"), "D35: the picture in Quick edit");
+  await all_close(page);
+};
+
+// D35, D39: the opening on the AI side, not sent yet, with the picture; the picture on ⊕.
+const opening_unsent = async (page) => {
+  const text = await screen_text(page);
+  assert.match(text, /Mira · not sent yet\nHello, User\./);
+  assert.ok(await shadow_has(page, ".cap .ico.pic img"), "D35: the picture beside the opening");
+  assert.ok(await shadow_has(page, ".botbar .iconbtn .ico.pic img"), "D35: the picture on ⊕");
+};
+
+// D37, D39: no card block: the card right above your message, the opening with it, once.
+const card_above = async (page) => {
+  await send_text(page, "Hi");
+  assert.match(
+    last_sent(),
+    /\[Character: Mira\]\nMira is a sailor\.[\s\S]*opened with: Hello, User\.\]\n\nHi$/,
+  );
+  const text = await screen_text(page);
+  assert.doesNotMatch(text, /not sent yet/, "D39: sent now");
+  assert.match(text, /\nMira\nHello, User\./, "D39: the opening stays as the first message");
+  assert.match(text, /Mira · OpenAI-style API · test-model/, "D35: the reply starts with the name");
+  await send_text(page, "Again");
+  assert.doesNotMatch(last_sent(), /opened with/, "D39: the opening goes once");
+};
+
+// D38: a toggle in Quick edit belongs to the chat; the card's own default stays.
+const toggle_chat = async (page) => {
+  await page.evaluate(() => PP.command_run("quick_edit"));
+  await wait(page, 900);
+  await tap_text(page, "Description");
+  const [use, off] = await page.evaluate(() => {
+    const s = PP.state_get();
+    return [
+      s.chat_data.find((d) => d.plugin === "cards").data.cards[0].toggles,
+      s.library[0].data.off,
+    ];
+  });
+  assert.deepEqual(use, { description: false });
+  assert.deepEqual(off, [], "D38: the card's default stays");
+  await all_close(page);
+};
+
+// D40: the card's page.
+const card_page = async (page) => {
+  const id = await page.evaluate(() => PP.state_get().library[0].id);
+  await sheet_open(page, "Card", { id });
+  const text = await screen_text(page);
+  for (const s of [
+    "Add to this profile",
+    "Start a new chat with it",
+    "Sent with each message",
+    "Lorebook",
+    "Export",
+    "Duplicate",
+    "Delete from the library",
+  ])
+    assert.ok(text.includes(s), `D40: ${s}`);
+  assert.match(text, /About \d+ words go with each message/, "D40: the words per message");
+  await all_close(page);
+};
+
+// D42: a reminder sends its own text every N messages; system prompts send every, first or off.
+const reminder_every = async (page) => {
+  await page.evaluate(() =>
+    PP.record_apply((s) => {
+      const fields = {
+        profile: "p1",
+        type: "plugin",
+        plugin: "reminders",
+        name: "R",
+        text: "REMIND-ME",
+        send: "every_n",
+        number: 1,
+        on: true,
+      };
+      return PP.record_create(s, { collection: "blocks", id: "brem", fields, index: 0 });
+    }, "test: reminder"),
+  );
+  await send_text(page, "Third");
+  assert.match(last_sent(), /REMIND-ME/, "D42: the reminder goes");
+};
+
+// D43: over the context limit: Sent with says so, ⊕ has a dot, Quick edit has the numbers.
+const limit_over = async (page) => {
+  await page.evaluate(() =>
+    PP.record_apply((s) => {
+      const profiles = s.config.profiles.map((p) =>
+        p.id === "p1"
+          ? { ...p, plugin_settings: { ...p.plugin_settings, "context-limit": { max: 100 } } }
+          : p,
+      );
+      return { state: { ...s, config: { ...s.config, profiles } }, targets: [{ file: "config" }] };
+    }, "test: limit"),
+  );
+  await send_text(page, "x".repeat(300));
+  const limit = await page.evaluate(() => PP.state_get().turns.at(-1).limit);
+  assert.ok(limit && limit.over > 0, "D43: the turn keeps the limit");
+  assert.ok(await shadow_has(page, ".botbar .iconbtn .bdg"), "D43: a dot on ⊕");
+  await page.evaluate(() => PP.command_run("quick_edit"));
+  await wait(page, 900);
+  assert.match(
+    await screen_text(page),
+    /Context limit\n100 characters\. Last message: [\d,]+ (shorter|over)/,
+  );
+  await all_close(page);
+};
+
+describe("the card decisions (design/DECISIONS.md D34 to D45)", () => {
+  before(async () => {
+    await run_start(card_run, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
+  });
+  after(() => run_stop(card_run));
+  test("D34, D45: the Library's sections", () => library_sections(card_run.page));
+  test("D41: the preview", () => card_preview(card_run.page));
+  test("D35, D36: the chat's card in Quick edit", () => quick_card(card_run.page));
+  test("D35, D39: the opening, not sent yet", () => opening_unsent(card_run.page));
+  test("D37, D39: the card above your message, the opening once", () => card_above(card_run.page));
+  test("D38: a toggle belongs to the chat", () => toggle_chat(card_run.page));
+  test("D40: the card's page", () => card_page(card_run.page));
+  test("D42: a reminder every message", () => reminder_every(card_run.page));
+  test("D43: the context limit's note, dot and numbers", () => limit_over(card_run.page));
 });

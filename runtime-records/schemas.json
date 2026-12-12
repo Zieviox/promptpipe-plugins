@@ -2,6 +2,14 @@
   "version": 1,
   "settings": [
     {
+      "key": "user.name",
+      "type": "text",
+      "label": "Your name",
+      "default": "",
+      "section": "Settings",
+      "description": "A card's {{user}} becomes this name. Empty: \"User\"."
+    },
+    {
       "key": "storage.chats_folder",
       "type": "text",
       "label": "Chat folder",

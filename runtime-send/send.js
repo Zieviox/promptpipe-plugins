@@ -502,6 +502,7 @@ const turn_build = (send, chat, answer, tags) => ({
   parent: send.parent === undefined ? null : send.parent,
   blocks: answer.blocks || [],
   notes: answer.notes || [],
+  limit: answer.limit || null,
   diagnostics: { ...(answer.diagnostics || {}), got: send.updates_got || 0 },
   ...(answer.error && { error: answer.error }),
 });
