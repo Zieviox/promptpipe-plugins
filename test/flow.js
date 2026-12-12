@@ -115,6 +115,11 @@ const site_platform_build = (core) => ({
     return { reply: SITE_REPLY, thinking: "", site_ref: "r1", url: "https://chat.qwen.ai/c/1" };
   },
   site_read: () => [],
+  // As the page script: an outline, or with `whole` the page's own HTML (routine.js).
+  site_report_build: ({ whole }) => ({
+    url: "https://chat.qwen.ai/c/1",
+    report: whole ? "<html><body><main>The page</main></body></html>" : "== around ==",
+  }),
 });
 
 // What went wrong so far: the page's errors and the app's own error lines in its log.

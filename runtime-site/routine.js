@@ -768,7 +768,9 @@ const panels_find = () => {
 
 // An outline of the page around the newest reply, the chat box and open panels: tags, classes and
 // a few attributes, at most 50 characters of text each (UC46).
+// With `whole`, the page's own HTML (the site view's "Save page code", Gtex 2026-12-12).
 const site_report_build = (data, provider) => {
+  if (data && data.whole) return { url: location.href, report: document.documentElement.outerHTML };
   if (PP.stages.report_build) return PP.stages.report_build(provider);
   const lines = ["== around the newest reply =="];
   outline_build(lines, around(reply_last(provider) || document.body, 4), 0);

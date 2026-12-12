@@ -296,6 +296,25 @@ const page_report_copy = async (id) => {
     );
 };
 
+// The page's own HTML as a file in the app folder's export/pages (Gtex 2026-12-12: "How about you
+// give a page code option?"), for whoever fixes the site's plugin. A file, not the clipboard: a
+// page is often bigger than a phone's clipboard takes.
+const page_save = async (id) => {
+  const state = PP.state_get();
+  const page = state.pages.find((p) => p.id === id);
+  if (!page) return PP.toast("No page to save", true);
+  const got = await PP.call_try("site_report_build", { page: id, whole: true });
+  if (!got) return;
+  const stamp = PP.time_get()
+    .slice(0, 19)
+    .replace(/[^0-9T]/g, "-");
+  const path = `export/pages/${page.provider}-${stamp}.html`;
+  const data = `<!-- ${got.url} -->\n${got.report}`;
+  const done = await PP.call_try("file_write", { root: "app", path, data });
+  const folder = (state.app || {}).app_folder || "the app folder";
+  if (done) PP.toast(`Page code saved: ${folder}/${path}`);
+};
+
 const credential_create = async (form) => {
   const list = (text) =>
     String(text || "")
@@ -357,6 +376,7 @@ PP.plugin_set({
     view_page_add,
     region_get,
     page_report_copy,
+    page_save,
     credential_create,
     credential_delete,
     chat_pin_set,

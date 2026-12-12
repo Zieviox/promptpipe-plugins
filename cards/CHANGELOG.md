@@ -1,5 +1,11 @@
 # Character card: changelog
 
+## 2.2.1 (2026-12-12)
+
+- A card whose picture can't be made says why: `card_bytes_read` gives `picture_error`, and the
+  preview shows "No picture: <reason>." (Gtex: an AI Character Cards card came in with no picture,
+  and nothing said why.)
+
 ## 2.2.0 (2026-12-12)
 
 - Shares `card_picture_create` (bytes of a picture with no card in it, to the card's picture).

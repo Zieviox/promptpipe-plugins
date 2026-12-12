@@ -3,6 +3,19 @@
 To diff against the old code: compare `cards-sites.js` and `card-sites-page.js` here with the same
 files in Character card 2.0.3 (they kept their names), or with 1.0.0 of this plugin.
 
+## 1.7.0 (2026-12-12)
+
+From Gtex's page report (17:06):
+- Character Tavern: the page data comes as JSON lines (the first line has the nodes, each later
+  line the value of a promise in them). It is read line by line, and a promise takes its value
+  from its line. The report lists the card's keys (or the nodes' keys when no card is found).
+- Character Tavern: the download address answered 404. Then a picture address in the card's data,
+  then a picture on the page whose address names the card, is tried.
+- The page report call takes `whole`: then it gives the page's own HTML (the site view's "Save
+  page code").
+- A card picture with no card in it that can't be made says why (`picture_error`; the preview
+  shows it).
+
 ## 1.6.0 (2026-12-12)
 
 From Gtex's page reports:

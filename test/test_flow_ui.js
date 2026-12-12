@@ -360,7 +360,7 @@ const drag_blocks = async (run) => {
 };
 
 // The site view's ⋮ menu (Gtex 2026-12-12: "a copy page report option in the browser burger",
-// "the ability to close it"). While the menu is open, the site page is hidden: the page is the
+// "the ability to close it", "How about you give a page code option?"). While the menu is open, the site page is hidden: the page is the
 // platform's view over the screen and would cover the menu.
 const site_view_menu = async (run) => {
   const { page } = run;
@@ -369,6 +369,15 @@ const site_view_menu = async (run) => {
   await page.locator("#iske-host button.iconbtn", { hasText: "more_vert" }).first().click();
   const item = (text) => page.locator("#iske-host .item", { hasText: text }).first();
   for (const text of ["Copy page report", "Close this page"]) await item(text).waitFor();
+  await item("Save page code").click();
+  // The menu closes first; the file is written once the page's HTML has come.
+  const saved_get = () =>
+    Object.keys(run.core.files).find((k) => k.startsWith("app/export/pages/"));
+  for (let i = 0; i < 30 && !saved_get(); i += 1) await page.waitForTimeout(100);
+  const saved = saved_get();
+  assert.match(saved || "", /^app\/export\/pages\/[a-z-]+-\d{4}-\d\d-\d\dT[\d-]+\.html$/);
+  assert.match(run.core.files[saved], /^<!-- https:\/\/chat\.qwen\.ai\/c\/1 -->\n<html>/);
+  await page.locator("#iske-host button.iconbtn", { hasText: "more_vert" }).first().click();
   await item("Close the site view").click();
   await page.waitForTimeout(400);
   const ui = await page.evaluate(() => PP.state_get().ui);
@@ -398,7 +407,7 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
     site_menu(run));
   test("the Profile page changes profile; Plugins is plugins only", () => profile_page(run));
   test("a dragged block lands where it's dropped, every drag", () => drag_blocks(run));
-  test("D46: the site view's menu: Copy page report, Close this page, Close the site view", () =>
+  test("D46: the site view's menu: page report, page code, Close this page, Close the site view", () =>
     site_view_menu(run));
   test("a plugin's commands on its block and in its closed panel on the profile", () =>
     profile_places(run));

@@ -238,6 +238,7 @@ const picture_card_read = async (payload, name) => {
   const sent = payload.png ? [() => PP.base64_decode(payload.png)] : [];
   const own = (payload.pictures || []).filter(Boolean).map((url) => () => picture_fetch(url));
   let picture = "";
+  let picture_error = "";
   for (const bytes_get of [...sent, ...own]) {
     const bytes = await Promise.resolve()
       .then(bytes_get)
@@ -245,9 +246,14 @@ const picture_card_read = async (payload, name) => {
     if (!bytes) continue;
     const found = await PP.card_bytes_read(bytes, name).catch(() => null);
     if (found) return found;
-    picture = picture || (await PP.card_picture_create(bytes).catch(() => ""));
+    if (picture) continue;
+    // A picture that can't be made says why (the preview shows it).
+    picture = await PP.card_picture_create(bytes).catch((error) => {
+      picture_error = String((error && error.message) || error);
+      return "";
+    });
   }
-  return { card: null, picture, name, png: "" };
+  return { card: null, picture, picture_error: picture ? "" : picture_error, name, png: "" };
 };
 
 const picture_fetch = async (url) => {

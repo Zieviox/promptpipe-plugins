@@ -21,12 +21,20 @@ const picture_create = async (bytes) => {
   });
 };
 
-// One file's bytes as { card, picture, name, png }; `png` keeps a PNG card's own file for export.
+// One file's bytes as { card, picture, picture_error, name, png }; `png` keeps a PNG card's own
+// file for export. A picture that can't be made says why (the preview shows it; Gtex 2026-12-12:
+// an AI Character Cards card came with no picture and nothing said why).
 const bytes_read = async (bytes, name) => {
   const card = PP.card_parse({ bytes });
   const is_png = PP.png_validate(bytes);
-  const picture = is_png ? await picture_create(bytes).catch(() => "") : "";
-  return { card, picture, name, png: is_png ? PP.base64_encode(bytes) : "" };
+  const made = is_png
+    ? await picture_create(bytes).then(
+        (picture) => ({ picture }),
+        (error) => ({ why: String((error && error.message) || error) }),
+      )
+    : {};
+  const png = is_png ? PP.base64_encode(bytes) : "";
+  return { card, picture: made.picture || "", picture_error: made.why || "", name, png };
 };
 
 // The cards in the files picked; a file that is not a card says so in a toast.

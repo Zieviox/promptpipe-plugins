@@ -221,6 +221,11 @@ const site_report_copy = (state) => {
   return PP.page_report_copy((shown_get(state) || {}).id);
 };
 
+const site_page_save = (state) => {
+  PP.sheet_close();
+  return PP.page_save((shown_get(state) || {}).id);
+};
+
 const view_page_close = async (state) => {
   PP.sheet_close();
   const page = shown_get(state);
@@ -231,6 +236,7 @@ const view_page_close = async (state) => {
 const SITE_FNS = {
   site_view_close,
   site_report_copy,
+  site_page_save,
   view_page_close,
   page_add: (s) => PP.view_page_add(s),
   page_close: (s, item) => item && PP.call_try("page_close", { page: item.ID }),

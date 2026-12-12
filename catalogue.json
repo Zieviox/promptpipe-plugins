@@ -18,7 +18,7 @@
     {
       "id": "card-sites",
       "name": "Card sites",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "description": "Opens a card site in the site view and adds an Import to PP button on its card pages: Chub, Character Tavern, WyvernChat, PepHop, NyaiMe and AI Character Cards. The card goes to the Character card plugin's preview. Needs the Character card plugin (2.2.0 or newer).",
       "tags": [
         "passive"
@@ -27,38 +27,38 @@
       "path": "card-sites",
       "built_in": true,
       "hashes": {
-        "plugin.json": "728ff28a4abdcf9fe5a4b4c7276094f3b09d992603384d0d7257f3285e06f4ea",
-        "cards-sites-build.js": "452d3328cf7ba99263686732f3ed6d884ec46fd303ed2b9a0e99086da91bd890",
+        "plugin.json": "ebf42158ce119f60a8072e02808ee297d7ad46b614f3a7b0e620ba60c7b84fd2",
+        "cards-sites-build.js": "1ba80fedc7a0bfe3e5d25ecd7d9670183ef4210f9c4807c8999b29a63f430b7c",
         "cards-sites.js": "576d2ab6b306794c94b34958927090b2b8c2ab16b4fd5813315784c1ee560723",
-        "card-sites-page.js": "060b0cd5ba50bc56ecea4a399b2d9dea069d39ad5e01c87776216816704fd760",
+        "card-sites-page.js": "51cdfa21f0e117abf305ed13e20973292afe74c218d9a97e90db19227c4825e1",
         "card-sites.layout": "ae1061edac9a585bb0dd175693db2c3302322aa2023054a268685f53b70e2813",
         "GUIDE.md": "130bc3bf69e987d0dbe4f990c600eb9b7bdd55f27ec8b267431cdb16d6951ca1",
-        "CHANGELOG.md": "6979a336e109b39477150d24e87d6265cd0dc155722729b03db8f7914a6816e7"
+        "CHANGELOG.md": "fb636e8585ef0418fe42a8971b70b94c2f8afeeb6a284f3811689396d03ce5b5"
       }
     },
     {
       "id": "cards",
       "name": "Character card",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "description": "Character cards (V1, V2, V3; PNG or JSON) and lorebooks, in the Library. A chat uses a card. The character's picture and name start its opening and each reply. The profile's card block sets where the card goes; with no block, the card goes right above your message.",
       "tags": [],
       "min_app": "0.9.0",
       "path": "cards",
       "built_in": true,
       "hashes": {
-        "plugin.json": "c8b07a6b3b5cf0ac19e5eca75fbf244caae5845247754011fe466532f3b14c17",
+        "plugin.json": "1ea71e83c3bd1cd8f55b7cd493a39f582806a1a1f1e36ccd4d6b287cc5ca6595",
         "card-read.js": "a55971a28b23b0e678cab78d1b4035a668d2144ee464b77426e20e99c45c12bd",
         "card-text.js": "04e747c2fa373a53270469dc393db4e0bc2471b99c0b2ecc5a0e8eb454ec591c",
         "cards-store.js": "cb0eb52bbfe42f20f04b683afe7a50b851126002a673a2a9750c6e20b7e45c3f",
         "cards.js": "cc2afd5fd9cfd3cde20dfde999a44ef37d47a26aff2fc7395920eb72246e39b6",
-        "cards-import.js": "729fea8395f2708d8bddb14e01930a715bf1b03dac7ea124d3691a8b4efe3188",
-        "cards-screen.js": "c0a1181bab40be6e83f931345b1351e84e2d202cb33ccc8d111aca4b5e584899",
+        "cards-import.js": "87121ac47ae2c4847bf53a704401cb8ccf047bfc76c79e04752f903dd2a8799b",
+        "cards-screen.js": "47a078af8104f44f0b4a69546644543ea08d5f7dc805b476241854c9c044b2fe",
         "cards-actions.js": "da181b68e0a26946cc07e8bd69df663b7b7e81cbf962adc7acfc4ff3f9488a75",
         "cards-chat.js": "44b95784466ea08bcb5400267352f53aab741f7dc82f6ed135e4d7d2107b3b87",
         "cards-lorebooks.js": "fc917df322a88be019e4256e32c27f23347bd4700b40d42e63a7b93452d381a6",
         "cards.layout": "275c8a4c944ae71228f38039fd7be6d0d978bed4e6e507aeaba99fb1ac1cf42d",
         "GUIDE.md": "5df145109448290246a3e9e073a16f14a1c7961cfdb34af0565c3c9da9649c38",
-        "CHANGELOG.md": "ce98090acfa9d74c41a47bd2e47aa8246f5cf4c63291aa0426f4c26e587974a3"
+        "CHANGELOG.md": "66f39b69c6c68d4b1ba38de2a4705e7c5d7d87b7c712819db901e71355de161c"
       }
     },
     {
@@ -291,7 +291,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.16.0",
+      "version": "1.17.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -301,7 +301,7 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "480615df0b6c060c5a77681f5afd5c7ff078cecdaab0cb4fdbf028e00d993fb8",
+        "plugin.json": "5d6f080d77843d4e3597cef7dbc98928313a94cec6fd8b72f72c3f012964937b",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
         "vendor/iske.js": "4d5ecf2d2891b8142a7657dbbada9fcb6181f5682390c86f7d99cab226e3cf84",
@@ -309,7 +309,7 @@
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
         "commands.js": "dc98d0b96f172bf4fae05cada909cd582dacc72728c3d2d77e91d23c70735b22",
-        "actions.js": "13615cc5c9d4636e7a53e0df5bcdf47dab9a5c508c5175c0840757548053910f",
+        "actions.js": "261f40e11641b2b9e9218627f9b879f2fa857eac58e10c94b8e7ef5a0471a6eb",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
         "screen-data.js": "f66fe2364e29a7fed61e8619b94820b3fa0b2f5d7d2b4666ae0ed85e8de30be5",
         "find.js": "07dd03fe28c87587b603ad8cecbd87beff89b1034ce4f6a158684cea86397890",
@@ -319,14 +319,14 @@
         "plugin-data.js": "af38698897ad01e5a6fc50bebfac00a4bbc900788ba3d84e02518801fe40d569",
         "info-data.js": "5e26155cdbe0984215f939a05b56e9fd4a7580fec881514e65a5cd15117eb06d",
         "sheets.js": "68baafd00528c09fd1d5373fd52435e85bdc8935a38918172400295b62a26033",
-        "screen-functions.js": "41615224fcf95b3f4b906174512bc1f933208d2aa8e55dce4314d8762739b09e",
+        "screen-functions.js": "cad19771cdeded63eb99a3ca1cba7303120af2bd17648c227eda20e1962e7124",
         "sheet-functions.js": "4ae0773e2c9d8c3e9930138278f528234c717721f8dcab51d5ce7ad5d1edc3c6",
         "profile-functions.js": "b4487ed6063f2994c50e070afd0f412bf502898ebc5c4112647d6a27205888ef",
         "plugin-functions.js": "e419b5b28e72a932269d8600059289e89edddf0e1339abfd81482fddaeb69e4b",
         "sheet-writes.js": "c4d8d3927aebf022fc9cab172ba5a4ffd2c27aa63d71eca7369da2c62183d0e6",
         "playground-data.js": "b52e69ba1cfb5f37d8ed79b682cca60ed6284e10f5b821554a4470e75699f5cf",
         "playground-writes.js": "46d6b8776e325446f396d3b33255c29414a600234f0b6e9d3d4a4b17fd9e5c19",
-        "screen.layout": "e68682b3acf04e87b0a859519c68bbc40bf2a2d11af9bd1efc5f2794bb2daa6e",
+        "screen.layout": "b408ba62f241ee6547be57b4226143a6a5cc4b5291671158ed27b264db95636b",
         "settings.layout": "dbe9e372e26d3484db5933d72d18fc77b2e2ff84dcfd274b3a92c55e1783bd2f",
         "sheets.layout": "ef0d386bec7a44d0001933c9ac93095c707a92282be94a0c6712e18907996175",
         "screen.style": "881ae2647246a54466682f8d2d6647a3e73f5e89fe556c69d3b31d3b9d245b7f",
@@ -353,7 +353,7 @@
     {
       "id": "runtime-site",
       "name": "Using a site",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "The default way of using an AI website: type, send, wait for the reply, read it as Markdown, the model and options, the site's chats, the page report. Providers replace single stages.",
       "tags": [
         "runtime"
@@ -362,10 +362,10 @@
       "path": "runtime-site",
       "built_in": true,
       "hashes": {
-        "plugin.json": "44c467c087a22cc54afe75aa006e32271e8f300299ac71395a84040b55d8559c",
+        "plugin.json": "baa8137341165aa15a69b8da47904592b6e868fd529cb6f3c7cca3985e8c355d",
         "vendor/turndown.js": "ead805af2012a8434b58f1dab07b452370a7dcd3e9665ff64fc1d61dd2e38e9a",
         "vendor/turndown-plugin-gfm.js": "cf744cc1b7580f06d64ce236a4ff2630a53d389eccf2133a09d71ca443511912",
-        "routine.js": "fd6634e0f7a3045948e4ec7cb185c5cdb74b9a9276ed6c60bd65717b7de5f416"
+        "routine.js": "4787610f1abae25a690b7a4a2d0c419c046484c683edc60f9a0bc416b9e56b6d"
       }
     },
     {

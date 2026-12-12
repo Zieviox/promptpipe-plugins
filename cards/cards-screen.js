@@ -164,7 +164,7 @@ const preview_note_get = (card) => {
 };
 
 const preview_build = (state, { cards }) => {
-  const { card, name, picture } = cards[0];
+  const { card, name, picture, picture_error } = cards[0];
   const unused = PP.card_extra_list(card);
   const greetings = PP.opening_count_get(card);
   const clash = PP.card_list(state).some((i) => i.name === card.data.name);
@@ -176,7 +176,9 @@ const preview_build = (state, { cards }) => {
       FOUND: found_get(card),
       COUNTS: `${entries_text_get(PP.lorebook_entry_list(card).length)} · ${greetings} ${greetings === 1 ? "greeting" : "greetings"} · ${PP.words_text_get(PP.card_words_get(card))}`,
       UNUSED: unused.length ? `Not used, kept as they are: ${unused.join(", ")}` : "",
-      WARN: preview_note_get(card),
+      WARN: [picture_error && `No picture: ${picture_error}.`, preview_note_get(card)]
+        .filter(Boolean)
+        .join(" "),
       CLASH: clash ? "A card with this name is in the library. The library keeps both." : "",
       LEFT: cards.length > 1 ? `${cards.length - 1} more after this one` : "",
     },

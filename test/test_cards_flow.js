@@ -144,4 +144,20 @@ describe("the Character card plugin", { skip: !fs.existsSync(REAL) }, () => {
     assert.match(sent, /^\[Character: Seraphina\]/, "the block is at the top of the profile");
     assert.doesNotMatch(sent, /already opened with/);
   });
+
+  // Gtex 2026-12-12: a card came with no picture and nothing said why. A card whose picture
+  // can't be drawn (its image data broken) still comes in, and the preview says why.
+  test("a picture that can't be made: the preview says why", async () => {
+    const { page } = run;
+    const bytes = fs.readFileSync(`${REAL}/default_Seraphina.png`);
+    const at = bytes.indexOf("IDAT") + 4;
+    bytes.fill(0xff, at, at + 64);
+    run.core.picked = [{ name: "broken.png", data: bytes.toString("base64") }];
+    await page.evaluate(() => PP.command_run("card_import"));
+    await settle(page);
+    const preview = await screen_text(page);
+    assert.match(preview, /Seraphina\n.*broken\.png · V3/, "the card still comes in");
+    assert.match(preview, /No picture: .+\./, "the preview says why");
+    await page.evaluate(() => PP.sheets_close());
+  });
 });

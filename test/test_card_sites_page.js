@@ -41,7 +41,7 @@ const web_set = async (page, answers) => {
     return route.fulfill({
       headers: CORS,
       contentType: "application/json",
-      body: JSON.stringify(answer.json),
+      body: answer.text ?? JSON.stringify(answer.json),
     });
   });
 };
@@ -122,6 +122,36 @@ describe("Card sites' page script on stand-in card pages", () => {
       definition_character_description: "A cook.",
     });
     assert.ok(sent.data.png, "the card picture");
+    assert.equal(sent.data.note, "");
+  });
+
+  // Gtex's report (2026-12-12 17:06): the page data came as JSON lines (a promise's value on its
+  // own line), and the download address answered 404.
+  test("Character Tavern: page data as JSON lines, the picture from the data", async () => {
+    const nodes = [{ card: 1 }, ["Promise", 2], 1];
+    const later = [
+      { inChatName: 1, definition_character_description: 2, image: 3 },
+      "Vivian",
+      "A host.",
+      "https://cdn.character-tavern.com/ann/vivian-full.png",
+    ];
+    const text = [
+      JSON.stringify({ type: "data", nodes: [null, { type: "data", data: nodes }] }),
+      JSON.stringify({ type: "chunk", id: 1, data: later }),
+      "",
+    ].join("\n");
+    const answers = {
+      "https://character-tavern.com/character/ann/vivian/__data.json?x-sveltekit-invalidated=001": {
+        text,
+      },
+      "https://cdn.character-tavern.com/ann/vivian-full.png": { png: true },
+    };
+    const pages = ["^https?://(?:www\\.)?character-tavern\\.com/character/([^/?#]+/[^/?#]+)"];
+    const url = "https://character-tavern.com/character/ann/vivian";
+    const sent = await card_import(url, "character-tavern", pages, answers);
+    assert.equal(sent.data.data.inChatName, "Vivian");
+    assert.equal(sent.data.data.definition_character_description, "A host.");
+    assert.ok(sent.data.png, "the picture named in the data");
     assert.equal(sent.data.note, "");
   });
 

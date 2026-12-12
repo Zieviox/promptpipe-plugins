@@ -260,14 +260,18 @@ const part_encode = (part) => {
 // SvelteKit's page data (`__data.json`, "devalue" format): a flat list where index 0 is the root
 // and each object or list names its values by their index. Negative indexes are special values
 // (undefined, NaN, Infinity); a list that starts with a type name ("Date", "Map") is kept as null,
-// a Date as its text.
-const page_data_read = (values) => {
+// a Date as its text, a Promise as its value from a later line (`later`, page_data_parse).
+const page_data_read = (values, later = new Map()) => {
   const seen = new Map();
   const get = (i) => {
     if (typeof i !== "number" || i < 0) return undefined;
     if (seen.has(i)) return seen.get(i);
     const v = values[i];
     if (v === null || typeof v !== "object") return v;
+    if (Array.isArray(v) && v[0] === "Promise") {
+      const data = later.get(get(v[1]));
+      return Array.isArray(data) ? page_data_read(data, later) : null;
+    }
     if (Array.isArray(v) && typeof v[0] === "string") return v[0] === "Date" ? v[1] : null;
     const out = Array.isArray(v) ? [] : {};
     seen.set(i, out);
@@ -288,16 +292,51 @@ const data_find = (node, test, depth = 0) => {
   return null;
 };
 
+// SvelteKit's page data comes as JSON lines (Gtex's report, 2026-12-12: "unexpected
+// non-whitespace character after JSON data at line 2"): the first line has the nodes, each later
+// line the value of a promise in them ({ type: "chunk", id, data }).
+const page_data_parse = (text) => {
+  const lines = text
+    .split("\n")
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line));
+  const later = new Map(lines.filter((l) => l.type === "chunk").map((l) => [l.id, l.data]));
+  reads.push(`  page data: ${lines.length} lines, ${later.size} later values`);
+  return { nodes: (lines.find((l) => l.nodes) || {}).nodes || [], later };
+};
+
 // Character Tavern's card from its own page data (2026-12-12: its /api/character/ answered 404;
-// the site's own page asks for /character/<path>/__data.json).
+// the site's own page asks for /character/<path>/__data.json). The report lists the keys the
+// data has, to see the site's names when it changes them.
 const tavern_data_get = async (path) => {
   const url = `https://character-tavern.com/character/${path}/__data.json?x-sveltekit-invalidated=001`;
-  const json = await json_get(url);
-  const nodes = (json.nodes || []).map((n) => (n && n.data ? page_data_read(n.data) : null));
+  const r = await url_fetch(url);
+  if (!r.ok) throw new Error(`answered ${r.status}`);
+  const { nodes, later } = page_data_parse(await r.text());
+  const read = nodes.map((n) => (n && n.data ? page_data_read(n.data, later) : null));
   const card = (o) => "definition_character_description" in o || "inChatName" in o;
-  const data = data_find(nodes, card);
+  const data = data_find(read, card);
+  const keys = (o) =>
+    Object.keys(o || {})
+      .slice(0, 40)
+      .join(", ");
+  reads.push(`  ${data ? `card keys: ${keys(data)}` : `node keys: ${read.map(keys).join(" | ")}`}`);
   if (!data) throw new Error("no card in the page data");
   return data;
+};
+
+// Addresses of pictures in a card's data (any field: each site names it its own way).
+const data_picture_list_get = (data) =>
+  Object.values(data || {}).filter(
+    (v) => typeof v === "string" && /^https?:\/\/[^\s"]+\.(?:png|webp|jpe?g)(?:[?#]|$)/i.test(v),
+  );
+
+// The pictures this page shows whose address names the card (its last part).
+const page_picture_list_get = (id) => {
+  const name = part_encode(String(id).split("/").pop()).toLowerCase();
+  return [...document.images]
+    .map((img) => img.currentSrc || img.src)
+    .filter((src) => src && src.toLowerCase().includes(name));
 };
 
 // The addresses this page loaded (the browser's list of requests).
@@ -345,7 +384,9 @@ const SITE_READS = {
       note = `page data: ${error_text_get(error)}`;
       return {};
     });
-    return { data, more: {}, pictures: [picture], note };
+    // The download address answered 404 on 2026-12-12: then a picture in the data or on the page.
+    const pictures = [picture, ...data_picture_list_get(data), ...page_picture_list_get(id)];
+    return { data, more: {}, pictures: [...new Set(pictures)], note };
   },
   wyvern: async (id) => {
     const data = await json_get(`https://api.wyvern.chat/characters/${id}`);
@@ -409,8 +450,10 @@ const site_url_list_get = () => {
 
 // The page report (the site view's menu, Gtex 2026-12-12): the page, the last read's requests
 // with their answers, and the site's own requests. "Page fetch" tells if the requests go with the
-// page's own fetch (`content.fetch`, Firefox).
-const site_report_build = () => {
+// page's own fetch (`content.fetch`, Firefox). With `whole`: the page's own HTML (the site view's
+// "Save page code", Gtex 2026-12-12).
+const site_report_build = (data) => {
+  if (data && data.whole) return { url: location.href, report: document.documentElement.outerHTML };
   const own = !!(globalThis.content && globalThis.content.fetch);
   const lines = [
     `Site: ${provider.site || "chub"}`,
