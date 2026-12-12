@@ -1,0 +1,15 @@
+// The Card sites screens (moved out of cards.layout, cards 2.0.3): a section in the Library with
+// a button, and the "Card sites" sheet that lists the sites. A tap on a site opens it in the site
+// view; on a card's page, the Import to PP button hands the card to the Character card preview.
+// The data is under CARDSITES (cards-sites.js). NOT TESTED on a phone, up for refinement.
+
+# Library -- ad
+## Card sites -- e
+### Open a card site. On a card's page, tap Import to PP. T_hint
+### Find cards on a site @card_sites_open "Open a card site. On a card's page, tap Import to PP"
+
+# Card sites
+## Open a card site. On a card's page, tap Import to PP. Then you see the preview. T_hint
+## @CARDSITES.LIST L
+### @NAME @card_site_open
+#### @SUB T

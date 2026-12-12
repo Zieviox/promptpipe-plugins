@@ -56,7 +56,7 @@ const export_page = async (run) => {
   await page.evaluate(() => PP.sheet_open("plugin", { id: "memory" }));
   await host(page).getByText("Export as zip", { exact: true }).click();
   await host(page)
-    .getByText(/Saved in the app folder/)
+    .getByText(/^Saved: \/storage\/emulated\/0\/Documents\/PromptPipe\/export\/memory-/)
     .waitFor({ timeout: 3000 });
   const files = zip_files(run, `export/memory-${manifest.version}.zip`);
   assert.deepEqual(

@@ -1,0 +1,240 @@
+"use strict";
+// In a card site's page (D44), handed by the app like a provider's scripts (S9): on a card's page,
+// an "Import to PP" button at the bottom right. A tap reads the card from inside the page and
+// sends it to the app, which shows its preview. `PP` is the page's helpers, `provider` the page's
+// description from the app ({ card_pages: patterns of a card page's address }).
+// M3 extended FAB: 56 high, corner 16, label 14/20 medium, primary container colours.
+// It never throws into the site's own code (GeckoView showed a site crash beside it): the button
+// starts after the page has loaded (or after 6 s), does nothing until the body exists, and wraps
+// its work and the tap in try/catch.
+//
+// Reading the card in the page (1.1.0): api.chub.ai answered the app 403 and the page's own
+// request failed with "NetworkError" (blocked before any answer). So the page tries, in order:
+//   1. the addresses the Chub page itself asked for this card (the browser's own list of
+//      requests), the ones Chub's own code gets answered;
+//   2. the card's picture on Chub's image host (a PNG with the card in it);
+//   3. the card's public data on gateway.chub.ai, then api.chub.ai;
+//   4. Chub's download on gateway.chub.ai, then api.chub.ai (a PNG, what SillyTavern asks for).
+// What it gets goes to the app as { url, png } or { url, node }; if all fail, as { url, error }
+// (each try and what it got) and the app tries by itself.
+//
+// Card sites 1.0.0: moved out of the Character card plugin. The event is "card_site_import" and
+// the page's flags are __pp_cardsites*, so the old copy in cards 2.0.3 can't clash with it.
+//
+// Chub fix (found with the diagnostic, 2026-12-12): Chub's App code reads localStorage
+// "CHUBEVENTSOBJ" and then _M().active.length. A saved value with no `active` list (such as "{}")
+// crashes Chub's page on every load ("_M().active is undefined"). So on Chub's hosts the bad
+// value is removed at once, before the app renders, and once per tab more if the error screen
+// still shows (then the page reloads).
+const ID = "pp-card-import";
+const pages = (provider.card_pages || []).map((p) => new RegExp(p));
+
+// ---------- Chub's saved value ----------
+
+const CHUB_HOST = /(^|\.)(chub\.ai|characterhub\.org)$/;
+const CHUB_KEY = "CHUBEVENTSOBJ";
+const RELOADED = "pp-cards-chub-reloaded";
+
+// Whether Chub's saved value is good: no value, or one with an `active` list.
+const chub_value_validate = () => {
+  try {
+    const raw = localStorage.getItem(CHUB_KEY);
+    if (raw === null) return true;
+    const value = JSON.parse(raw);
+    return !!(value && Array.isArray(value.active));
+  } catch {
+    return false; // a value that cannot be read at all is bad too
+  }
+};
+
+// Removes Chub's saved value when it is bad.
+const chub_value_remove = () => {
+  try {
+    if (!chub_value_validate()) localStorage.removeItem(CHUB_KEY);
+  } catch {
+    // storage is not reachable: nothing to do
+  }
+};
+
+// Whether Chub shows its error screen.
+const chub_error_find = () => {
+  const h = document.querySelector("h2");
+  return !!h && /Unexpected Application Error/.test(h.textContent);
+};
+
+// Chub's error screen: remove the saved value and load the page again, once per tab.
+const chub_error_resolve = () => {
+  try {
+    if (!chub_error_find() || sessionStorage.getItem(RELOADED)) return;
+    sessionStorage.setItem(RELOADED, "1");
+    localStorage.removeItem(CHUB_KEY);
+    location.reload();
+  } catch {
+    // look again at the next turn
+  }
+};
+
+// ---------- reading the card in the page ----------
+
+const NODE_HOSTS = ["gateway.chub.ai", "api.chub.ai"];
+
+// "creator/project" from the address of a card page, or null.
+const chub_path_get = () => {
+  const m = location.pathname.match(/^\/characters\/([^/?#]+)\/([^/?#]+)/);
+  return m ? `${m[1]}/${m[2]}` : null;
+};
+
+const base64_read = (blob) =>
+  new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => fail(reader.error || new Error("could not read the file"));
+    reader.readAsDataURL(blob);
+  });
+
+// fetch with a time limit, so a stuck request does not hold the button.
+const url_fetch = async (url, options) => {
+  const control = new AbortController();
+  const timer = setTimeout(() => control.abort(), 15000);
+  try {
+    return await fetch(url, { ...options, signal: control.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const error_text_get = (error) => String((error && error.message) || error).slice(0, 80);
+
+// The public data (`node`, with its `definition`) in an answer's JSON.
+const chub_data_get = (json) => {
+  const node = (json && json.node) || json;
+  if (!node || !node.definition) throw new Error("no definition in the answer");
+  return node;
+};
+
+// The addresses this page itself asked for this card (the browser's list of requests): Chub's
+// own code got them answered. Only the ones that name the card and look like the card's data.
+const page_url_list_get = (path) => {
+  try {
+    const names = performance.getEntriesByType("resource").map((e) => e.name);
+    const wanted = names.filter(
+      (n) => n.includes(path) && /(gateway|api)\.chub\.ai/.test(n) && n.includes("/characters"),
+    );
+    return [...new Set(wanted)];
+  } catch {
+    return [];
+  }
+};
+
+// The tries, in order: each gives { png } or { node } or throws.
+const source_list_build = (path) => {
+  const json_node = async (url) => {
+    const r = await url_fetch(url);
+    if (!r.ok) throw new Error(`answered ${r.status}`);
+    return { node: chub_data_get(await r.json()) };
+  };
+  const png_get = async (url, options) => {
+    const r = await url_fetch(url, options);
+    if (!r.ok) throw new Error(`answered ${r.status}`);
+    return { png: await base64_read(await r.blob()) };
+  };
+  const seen = page_url_list_get(path).map((url) => [
+    `seen ${new URL(url).host}`,
+    () => json_node(url),
+  ]);
+  const download = NODE_HOSTS.map((host) => [
+    `download ${host}`,
+    () =>
+      png_get(`https://${host}/api/characters/download`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ format: "tavern", fullPath: path, version: "main" }),
+      }),
+  ]);
+  const node = NODE_HOSTS.map((host) => [
+    `data ${host}`,
+    () => json_node(`https://${host}/api/characters/${path}?full=true`),
+  ]);
+  const picture = [
+    ["picture", () => png_get(`https://avatars.charhub.io/avatars/${path}/chara_card_v2.png`)],
+  ];
+  return [...seen, ...picture, ...node, ...download];
+};
+
+// What to send the app: { url, png } or { url, node } or { url, error }.
+const card_read = async () => {
+  const url = location.href;
+  const path = chub_path_get();
+  if (!path) return { url, error: "not a card page" };
+  const problems = [];
+  for (const [label, run] of source_list_build(path)) {
+    try {
+      return { url, ...(await run()) };
+    } catch (error) {
+      problems.push(`${label}: ${error_text_get(error)}`);
+    }
+  }
+  return { url, error: problems.join("; ") };
+};
+
+// ---------- the Import to PP button ----------
+
+const button_build = () => {
+  const b = document.createElement("button");
+  b.id = ID;
+  b.type = "button";
+  b.textContent = "Import to PP";
+  const look =
+    "position:fixed;right:16px;bottom:16px;z-index:2147483647;height:56px;min-width:80px;";
+  const text = "padding:0 20px;border:0;border-radius:16px;font:500 14px/20px sans-serif;";
+  const colour = "background:#d0bcff;color:#21005d;box-shadow:0 3px 6px rgba(0,0,0,.3);";
+  b.style.cssText = look + text + colour;
+  b.addEventListener("click", async () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    b.textContent = "Reading…";
+    try {
+      PP.event_send("card_site_import", await card_read());
+    } catch {
+      // the app can't be reached from this page right now
+    }
+    b.disabled = false;
+    b.textContent = "Import to PP";
+  });
+  return b;
+};
+
+// The button shows on a card's page only; single-page sites change the address without a load.
+const button_set = () => {
+  try {
+    if (!document.body) return;
+    const on = pages.some((p) => p.test(location.href));
+    const shown = document.getElementById(ID);
+    if (on && !shown) document.body.appendChild(button_build());
+    if (!on && shown) shown.remove();
+  } catch {
+    // the page is not ready or changed under us: look again at the next turn
+  }
+};
+
+const start = () => {
+  if (window.__pp_cardsites_started) return;
+  window.__pp_cardsites_started = true;
+  setInterval(button_set, 1000);
+  button_set();
+};
+
+if (!window.__pp_cardsites) {
+  window.__pp_cardsites = true;
+  const chub = CHUB_HOST.test(location.hostname);
+  if (chub) {
+    chub_value_remove();
+    setInterval(chub_error_resolve, 1000);
+  }
+  if (document.readyState === "complete") start();
+  else {
+    window.addEventListener("load", start, { once: true });
+    setTimeout(start, 6000); // a page that never reports "load"
+  }
+}
+return {};

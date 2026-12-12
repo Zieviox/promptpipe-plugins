@@ -1,7 +1,7 @@
 {
   "id": "cards",
   "name": "Character card",
-  "version": "2.0.0",
+  "version": "2.1.1",
   "description": "Character cards (V1, V2, V3; PNG or JSON) and lorebooks, in the Library. A chat uses a card. The character's picture and name start its opening and each reply. The profile's card block sets where the card goes; with no block, the card goes right above your message.",
   "tags": [],
   "pp": 1,
@@ -26,12 +26,10 @@
     "cards-actions.js",
     "cards-chat.js",
     "cards-lorebooks.js",
-    "cards-sites.js",
-    "card-sites-page.js",
     "cards.layout",
-    "GUIDE.md"
+    "GUIDE.md",
+    "CHANGELOG.md"
   ],
-  "content_script": "card-sites-page.js",
   "guide": "GUIDE.md",
   "settings": [
     {

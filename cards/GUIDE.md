@@ -8,11 +8,13 @@ fields that it does not use, and writes them back when you export the card.
 
 1. Open Settings › Library › Characters.
 2. Tap **Import** to pick .png or .json files. Or tap **Import from a link**, and type the link of a card file or of a
-   card's page on Chub. Or tap **Find cards on a site**: the site opens in the site view. On a card's page, tap
-   **Import to PP**.
+   card's page on Chub.
 3. Read the preview: the picture, the name, the format, the fields, the lorebook entries, the openings, the fields that
    the app keeps as they are, and the words. A card with more than 1,500 words gets a warning.
 4. Tap **Add to the library**. When a card with the same name is in the library, the library keeps both.
+
+To find cards on a card site (Chub) and import them with one tap, add the **Card sites** plugin. It needs this plugin.
+Its **Import to PP** button hands the card to the same preview.
 
 ## Use a card in a chat
 
@@ -61,7 +63,12 @@ that toggle.
 On a card's page, open **Export**: a PNG card, JSON V3 or JSON V2. The files go in the app's export folder, in
 `cards`. A PNG card keeps its own picture. A card that came as JSON gets its picture, or a plain square.
 
+## For other plugins
+
+This plugin shares `PP.card_link_read(url)`, `PP.card_bytes_read(bytes, name)`, `PP.card_node_read(node, project)`
+(a card from Chub's public data) and `PP.card_preview_open([found])`. The Card sites plugin uses them.
+
 ## Not in this version
 
 Shorter versions of cards for the context limit (they come in the next update), lorebook priorities, personas,
-groups, regex keys and secondary keys. Card sites other than Chub.
+groups, regex keys and secondary keys.

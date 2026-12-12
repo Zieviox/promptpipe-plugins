@@ -1,8 +1,9 @@
 // The card screens (Herald's decisions; Gtex 2026-12-11 and 2026-12-12, design/DECISIONS.md D34
 // to D45): the Characters and Lorebooks sections of the Library, a card's page, an entry's page,
-// the preview of a card that comes in, the pick lists, the card sites, and the chat's card in
+// the preview of a card that comes in, the pick lists, and the chat's card in
 // Quick edit (below the profile's blocks, above Context limit). A picture is round in lists and
-// on ⊕, big and square on a card's page. NOT TESTED on a phone, up for refinement.
+// on ⊕, big and square on a card's page. Card sites are the Card sites plugin's (card-sites).
+// NOT TESTED on a phone, up for refinement.
 
 # Library -- ad
 ## Characters -- e
@@ -13,7 +14,6 @@
 ### No cards yet. T_hint -- hd@CARDS.LIST
 ### New @card_add "A new, empty card" | Import @card_import "Import .png or .json card files" | Export @card_list_export "Save all cards as PNG cards in the export folder"
 ### Import from a link @card_link_open "The link of a card file, or of a card's page on Chub"
-### Find cards on a site @card_sites_open "Open a card site. On a card's page, tap Import to PP"
 ## Lorebooks -- e
 ### Lorebooks you keep, and the lorebooks in your cards. A chat uses a lorebook from Quick edit. T_hint
 ### @CARDS.LOREBOOKS L
@@ -102,12 +102,6 @@
 ### @NAME @chat_lorebook_add -- i@PIC
 #### @SUB T
 ## No lorebooks yet. Add one in Settings › Library › Lorebooks. T_hint -- hd@CARDS.LOREBOOKS_FREE
-
-# Card sites
-## Open a card site. On a card's page, tap Import to PP. Then you see the preview. T_hint
-## @CARDS.SITES L
-### @NAME @card_site_open
-#### @SUB T
 
 # Quick edit -- ad7
 ## Card for this chat

@@ -72,7 +72,7 @@ const plugin_picked_get = (s) => {
 
 const plugin_export = async (s) => {
   const r = await PP.call_try("plugin_export", plugin_picked_get(s));
-  if (r) PP.toast(`Saved in the app folder: ${r.path}`);
+  if (r) PP.toast(`Saved: ${(s.app && s.app.app_folder) || "the app folder"}/${r.path}`);
 };
 
 const plugin_text_copy = async (s) => {

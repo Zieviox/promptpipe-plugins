@@ -1,0 +1,74 @@
+# Card sites: changelog
+
+To diff against the old code: compare `cards-sites.js` and `card-sites-page.js` here with the same
+files in Character card 2.0.3 (they kept their names), or with 1.0.0 of this plugin.
+
+## 1.1.1 (2026-12-12)
+
+Merged into the plugins repository by Spec Ops. Only names and the format changed (the names
+follow design/3-terms.md); the code does the same.
+- `cards-sites.js`: `avatar_url_get` is `picture_url_get`, `cards_ready` is `card_plugin_verify`,
+  `node_parse` is `chub_data_parse`, `short_get` is `error_text_get`.
+- `card-sites-page.js`: `card_collect` is `card_read`, `tries_build` is `source_list_build`,
+  `fetch_timed` is `url_fetch`, `blob_base64_get` is `base64_read`, `node_find` is
+  `chub_data_get`, `seen_urls_get` is `page_url_list_get`, `short_get` is `error_text_get`,
+  `chub_heal` is `chub_value_remove`, `chub_crashed` is `chub_error_find`, `chub_watch` is
+  `chub_error_resolve`. `chub_value_bad` is `chub_value_validate`, which now gives true when the
+  value is good.
+- The Character card plugin's `card_node_read` now reads Chub's field names (2.1.1).
+- plugin.json: `"order": 60`, so this plugin loads after the Character card plugin (50) and its
+  Library section comes after Characters and Lorebooks, also when both are built in.
+
+## 1.1.0 (2026-12-12)
+
+Why: with 1.0.0 the app got 403 from api.chub.ai and the page's own requests failed with
+"NetworkError" (blocked before any answer), so no card came in.
+
+`card-sites-page.js`:
+- `card_collect` now runs a list of tries (`tries_build`) and uses the first that works:
+  the addresses the page itself asked for this card (`performance.getEntriesByType("resource")`),
+  the card's picture on avatars.charhub.io (`chara_card_v2.png`), the public data on
+  gateway.chub.ai then api.chub.ai, then the download POST on gateway.chub.ai then api.chub.ai.
+- Each try has a 15 s limit (`fetch_timed`) and a label; when all fail the error lists each one
+  ("label: what it got").
+- Removed: `chub_png_get` and `chub_node_get` (replaced by the tries).
+- Added `NODE_HOSTS`, `short_get`, `node_find`, `seen_urls_get`.
+
+`cards-sites.js`:
+- When the page sent nothing usable, the app now tries the card picture and the public data itself
+  (`app_card_read`, `app_get`) with Origin and Referer set to Chub's.
+- Removed the last fallback `PP.card_link_read` (it only repeated the 403).
+- The error message lists the page's tries and the app's tries.
+- Added `NODE_HOSTS`, `avatar_url_get`, `path_get`, `node_parse`, `short_get`; `project_get` is gone.
+
+Not changed: `card-sites.layout`, the event name, the page flags. Character card stays at 2.1.0.
+
+## 1.0.0 (2026-12-12)
+
+First version. Split out of Character card 2.0.3 (which is now 2.1.0, with no site code).
+
+`cards-sites.js`, changed from 2.0.3:
+- Added `const ID = "card-sites"`; `PP.content_read` and the page's `def.id` use it (they were "cards").
+- Added `screen_get`: the screen data now comes from this plugin, under `CARDSITES.LIST`
+  (it was `CARDS.SITES`, built in cards-screen.js with `PP.card_site_list()`).
+- Added `cards_ready()`: a toast if the Character card plugin's functions are missing. Called in
+  `card_site_open` and `card_site_import`.
+- The event `card_page_import` is now `card_site_import`.
+- Added the command "Find cards on a site" (`card_sites_find`, place "Profile"), which opens the
+  "Card sites" sheet from Find or the plugin's page.
+- `screen` now has `data` as well as `functions`.
+- Header comment says it was moved.
+
+`card-sites-page.js`, changed from 2.0.3:
+- The event it sends is `card_site_import` (was `card_page_import`).
+- Page flags are `__pp_cardsites` and `__pp_cardsites_started` (were `__pp_cards`, `__pp_cards_started`).
+- Header comment says it was moved. The code is otherwise the same.
+
+`card-sites.layout` is new. It holds what was in cards.layout, with `@CARDS.SITES` renamed `@CARDSITES.LIST`:
+- the "Find cards on a site" line, now in a "Card sites" section added to the Library;
+- the "# Card sites" group (the sheet).
+
+plugin.json: id `card-sites`, tag `passive`, `content_script` is still `card-sites-page.js`.
+No `requires` field (the guide has none); the dependency is in the description and checked at run time.
+
+GUIDE.md and CHANGELOG.md are new.

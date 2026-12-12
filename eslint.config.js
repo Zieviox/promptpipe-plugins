@@ -32,7 +32,7 @@ module.exports = [
       "runtime-site/routine.js",
       "deepseek/site.js",
       "qwen-chat/site.js",
-      "cards/card-sites-page.js",
+      "card-sites/card-sites-page.js",
     ],
     languageOptions: {
       parserOptions: { ecmaFeatures: { globalReturn: true } },

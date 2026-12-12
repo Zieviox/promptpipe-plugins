@@ -142,7 +142,14 @@ const platform_get = (core) => {
   const calls = core.platform || {};
   const raising = (f) => async (d) => ({ data: await f(d), events: (core.events || []).splice(0) });
   const table = Object.fromEntries(Object.entries(calls).map(([k, f]) => [k, raising(f)]));
-  return { ...table, app_get: raising(() => ({ version: "1.0.0", calls: Object.keys(calls) })) };
+  return {
+    ...table,
+    app_get: raising(() => ({
+      version: "1.0.0",
+      calls: Object.keys(calls),
+      app_folder: "/storage/emulated/0/Documents/PromptPipe",
+    })),
+  };
 };
 
 // In the page before the loader: the platform's calls (posted as {pp: "out"}) go to /platform and

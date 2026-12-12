@@ -2,6 +2,9 @@
 // Bringing cards in (D41): picked files, or a link to a card file or a card's page (Chub's
 // public card and picture: api.chub.ai, the way SillyTavern's link import reads it). Each card
 // read goes to the preview (the "Card preview" sheet) before it is added.
+// Shared with other plugins (the Card sites plugin uses them): `card_link_read`,
+// `card_bytes_read` (a card's PNG or JSON bytes), `card_node_read` (Chub's public data) and
+// `card_preview_open`.
 
 // A card's picture: a square from the top of the image, 384 px, as a small data URL.
 const picture_create = async (bytes) => {
@@ -53,7 +56,12 @@ const CHUB =
   /^https?:\/\/(?:www\.)?(?:chub\.ai|characterhub\.org)\/characters\/([^/?#]+)\/([^/?#]+)/;
 
 const url_bytes_get = async (url) => {
-  const r = await PP.call_send("http_fetch", { url, method: "GET", encoding: "base64" });
+  const r = await PP.call_send("http_fetch", {
+    url,
+    method: "GET",
+    headers: { Accept: "application/json, image/*, */*" },
+    encoding: "base64",
+  });
   if (!r || r.status >= 400) throw new Error(`The link answered ${r ? r.status : "nothing"}.`);
   return PP.base64_decode(r.body);
 };
@@ -69,10 +77,31 @@ const chub_read = async ([, creator, project]) => {
   return chub_card_get(node, project);
 };
 
+// Chub's names for a card's fields. Chub's `personality` is the description and its
+// `description` is the creator notes. The map comes from card-fetcher (chubai.go, MIT,
+// Copyright (c) 2025 digital-foxy).
+const CHUB_FIELDS = {
+  description: "personality",
+  personality: "tavern_personality",
+  scenario: "scenario",
+  first_mes: "first_message",
+  mes_example: "example_dialogs",
+  creator_notes: "description",
+  system_prompt: "system_prompt",
+  post_history_instructions: "post_history_instructions",
+};
+
+// A card from Chub's public data (`node`, with its `definition`): a V2 card with no picture.
 const chub_card_get = (node, project) => {
   const def = node.definition || {};
-  const json = { spec: "chara_card_v2", data: { ...def, name: def.name || node.name } };
-  const bytes = new TextEncoder().encode(JSON.stringify(json));
+  const data = { name: def.name || node.name || "" };
+  for (const [key, chub] of Object.entries(CHUB_FIELDS)) data[key] = String(def[chub] || "");
+  data.alternate_greetings = Array.isArray(def.alternate_greetings) ? def.alternate_greetings : [];
+  data.tags = Array.isArray(node.topics) ? node.topics : [];
+  data.creator = String(node.fullPath || "").split("/")[0];
+  const book = def.embedded_lorebook;
+  if (book && Array.isArray(book.entries) && book.entries.length) data.character_book = book;
+  const bytes = new TextEncoder().encode(JSON.stringify({ spec: "chara_card_v2", data }));
   return { card: PP.card_parse({ bytes }), picture: "", name: `${project}.json`, png: "" };
 };
 
@@ -103,6 +132,8 @@ PP.plugin_set({
     card_import,
     card_link_open,
     card_link_read: link_read,
+    card_bytes_read: bytes_read,
+    card_node_read: chub_card_get,
     card_preview_open: preview_open,
   },
   commands: [

@@ -39,7 +39,14 @@ const card_add = async () => {
   PP.sheet_open("Card", { id });
 };
 
-// A file in the app's export folder; says where in a toast.
+// The app folder's export folder, as the phone's file manager shows it (Gtex 2026-12-12: the
+// toast must say where the file went).
+const export_folder_get = (part) => {
+  const app = PP.state_get().app || {};
+  return `${app.app_folder || "the app folder"}/export/${part}`;
+};
+
+// A file in the app's export folder; gives where it went, for the toast.
 const export_write = async (path, bytes) => {
   const data = PP.base64_encode(bytes);
   const r = await PP.call_send("file_write", {
@@ -50,6 +57,7 @@ const export_write = async (path, bytes) => {
   });
   if (!r || !r.revision)
     throw new Error(`export/${path} was changed outside the app. Move it, then export again.`);
+  return export_folder_get(path);
 };
 
 // The name of a card's file: its name with only letters, digits, spaces, dashes and dots.
@@ -86,8 +94,7 @@ const card_export_run = async (id, card, format) => {
 const card_export = (format) => async (state) => {
   const { id } = sheet_data_get(state);
   try {
-    await card_export_run(id, card_get(state, id), format);
-    PP.toast(`Saved in the export folder, in cards (${format})`);
+    PP.toast(`Saved: ${await card_export_run(id, card_get(state, id), format)}`);
   } catch (error) {
     PP.toast(`Export: ${error.message}`, true);
   }
@@ -98,7 +105,7 @@ const card_list_export = async (state) => {
   const cards = PP.card_list(state);
   try {
     for (const item of cards) await card_export_run(item.id, item.data, "PNG");
-    PP.toast(`Saved ${cards.length} cards in the export folder, in cards`);
+    PP.toast(`Saved ${cards.length} cards in ${export_folder_get("cards")}`);
   } catch (error) {
     PP.toast(`Export: ${error.message}`, true);
   }
@@ -212,6 +219,7 @@ PP.plugin_set({
   functions: {
     card_sheet_data_get: sheet_data_get,
     card_export_write: export_write,
+    card_export_folder_get: export_folder_get,
     card_file_name_get: file_name_get,
   },
   screen: {

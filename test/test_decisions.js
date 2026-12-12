@@ -908,6 +908,24 @@ const limit_over = async (page) => {
   await all_close(page);
 };
 
+// D44: card sites in the site view (Gtex 2026-12-12: its own plugin, Card sites): the Library's
+// Card sites section, the "Card sites" sheet, and "Import to PP" on a card page to the preview.
+const card_sites = async (page) => {
+  await sheet_open(page, "prompts");
+  assert.match(await screen_text(page), /Lorebooks[\s\S]*Card sites/, "D44: in the Library");
+  await all_close(page);
+  await page.evaluate(() => PP.sheet_open("Card sites"));
+  await wait(page, 600);
+  assert.match(await screen_text(page), /Chub\nchub\.ai/, "D44: the sites");
+  await all_close(page);
+  const url = "https://chub.ai/characters/ann/kai";
+  const node = { definition: { name: "Kai", personality: "A cook.", first_message: "Hi." } };
+  await page.evaluate((data) => PP.event_send("card_site_import", data), { url, node });
+  await wait(page, 900);
+  assert.match(await screen_text(page), /Kai\nkai\.json · V2/, "D44: Import to PP, the preview");
+  await all_close(page);
+};
+
 describe("the card decisions (design/DECISIONS.md D34 to D45)", () => {
   before(async () => {
     await run_start(card_run, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
@@ -922,4 +940,5 @@ describe("the card decisions (design/DECISIONS.md D34 to D45)", () => {
   test("D40: the card's page", () => card_page(card_run.page));
   test("D42: a reminder every message", () => reminder_every(card_run.page));
   test("D43: the context limit's note, dot and numbers", () => limit_over(card_run.page));
+  test("D44: card sites", () => card_sites(card_run.page));
 });

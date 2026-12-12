@@ -95,7 +95,7 @@ const lorebook_list_export = async (state) => {
   );
   try {
     for (const item of items) await lorebook_write(item);
-    PP.toast(`Saved ${items.length} lorebooks in the export folder, in lorebooks`);
+    PP.toast(`Saved ${items.length} lorebooks in ${PP.card_export_folder_get("lorebooks")}`);
   } catch (error) {
     PP.toast(`Export: ${error.message}`, true);
   }
@@ -104,7 +104,7 @@ const lorebook_list_export = async (state) => {
 // On a card's or a lorebook's page: its entries into a World Info file, or a file's entries added.
 const lorebook_export = (state) =>
   lorebook_write(PP.card_find(state, sheet_data_get(state).id))
-    .then(() => PP.toast("Saved in the export folder, in lorebooks"))
+    .then((where) => PP.toast(`Saved: ${where}`))
     .catch((error) => PP.toast(`Export: ${error.message}`, true));
 
 const entry_import = async (state) => {

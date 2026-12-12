@@ -201,7 +201,6 @@ const screen_get = (state) => ({
     LOREBOOKS: lorebook_list_build(state),
     LOREBOOKS_FREE: PP.lorebook_list(state).map(item_build),
     CHAT: chat_build(state),
-    SITES: PP.card_site_list().map((s) => ({ ID: s.id, NAME: s.name, SUB: s.host })),
     ...sheet_build(state, PP.sheet_top_get(state)),
   },
 });
