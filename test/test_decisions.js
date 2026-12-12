@@ -1280,10 +1280,11 @@ const persona_chat = async (page) => {
 };
 
 // D50: your message starts with your persona's name and picture (the chat persona_chat left
-// open). Waits for Iske: its `pl` look hides a bubble's caption (asked Prism 2026-12-12).
+// open; Iske 9880f27 shows a bubble's caption when its line has a picture).
 const persona_caption = async (page) => {
   const caps = await words_get(page, ".grp:has(>.bubble) > .cap");
-  assert.ok(caps.includes("Bo"), `D50: the caption's name: ${caps}`);
+  // Bo has no picture: the caption is the letter, then the name ("B Bo").
+  assert.ok(caps.includes("B Bo"), `D50: the caption's letter and name: ${caps}`);
   const shown = await page.evaluate(() => {
     const root = document.querySelector("#iske-host").shadowRoot;
     const cap = root.querySelector(".grp:has(>.bubble) > .cap");
@@ -1388,11 +1389,8 @@ describe("the card and persona decisions (design/DECISIONS.md D34 to D51)", () =
   test("D44: card sites", () => card_sites(card_run.page));
   test("D47: personas in the Library and on top of Settings", () => persona_library(card_run.page));
   test("D48: the chat's persona, above the card", () => persona_chat(card_run.page));
-  test(
-    "D50: your persona's name and picture start your message",
-    { todo: "waits for Iske: pl hides a bubble's caption (asked Prism 2026-12-12)" },
-    () => persona_caption(card_run.page),
-  );
+  test("D50: your persona's name and picture start your message", () =>
+    persona_caption(card_run.page));
   test("D49: a SillyTavern personas file", () => persona_import(card_run.page));
   test("D51: the commands in the message box", () => persona_command(card_run.page));
 });

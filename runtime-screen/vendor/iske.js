@@ -1971,7 +1971,7 @@
     if (!icon) return null;
     if (icon.img) return picture(icon, "ico pic");
     if (icon.sym && D.msym) return t("span", "ico sym msym", icon.sym, { attrs: { "aria-hidden": "true" } });
-    return t("span", "ico", icon.letter, { attrs: { title: icon.src || "icon" } });
+    return t("span", "ico", icon.letter, { attrs: { "aria-hidden": "true" } });
   }
   register({ text: drawText, row: drawRow, divider: (n) => t("hr", "divider", "") });
 
@@ -2923,7 +2923,7 @@ button.item{cursor:pointer}
 .tuck{max-height:calc(var(--tk)*24px*var(--t) + 24px*var(--u));overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 .tuckwrap{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .tuckwrap:has(>.bubble){align-self:stretch;align-items:flex-end}
-.plain .grp:has(>.tuckwrap>.bubble)>.cap{display:none}
+.plain .grp:has(>.tuckwrap>.bubble)>.cap:not(:has(>.ico)){display:none}
 .plain .grp:has(>.tuckwrap>.bubble)>.split{align-self:flex-end}
 .tucktog{display:flex;align-items:center;gap:calc(4px*var(--u));border:0;background:none;color:var(--m-on-surface-variant);font:inherit;font-size:calc(13px*var(--t));min-height:max(var(--tgt,48px),calc(32px*var(--u)));padding:0 calc(4px*var(--u));cursor:pointer}
 .tucktog .chev{font-size:calc(18px*var(--t))}
@@ -3005,14 +3005,15 @@ span.txt:not(.mdt){white-space:pre-line}
 .ico.sym{background:none;border-radius:0;color:var(--m-on-surface-variant);font-size:calc(24px*var(--u));font-weight:normal}
 .ico.img{width:100%;height:calc(80px*var(--u))}
 /* Pictures (i@DATA with a picture's address): M3 avatar, round. 40 as a list item's leading
-   element (ListTokens LeadingAvatarSize 40), the text's line height on a caption or an
-   expandable header, 24 in an icon button. The letter sits under it for a failed load.
+   element (ListTokens LeadingAvatarSize 40), 24 on a caption or an expandable header, 24 in an icon button. The letter sits under it for a failed load.
    An I line with a picture: the style's width, M3 large shape (28). */
 .ico.pic{position:relative;width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;padding:0}
 .ico.pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .ico.pic>.pl{font-size:calc(14px*var(--t))}
 .cap:has(>.ico),.exh .main:has(.ico){display:flex;align-items:center;gap:calc(8px*var(--u))}
-.cap>.ico.pic,.exh>.ico.pic{width:1lh;height:1lh}
+.cap>.ico.pic,.exh>.ico.pic{width:calc(24px*var(--u));height:calc(24px*var(--u))}
+/* A letter in a caption is the same round avatar as a picture there (its stand-in). */
+.cap>.ico:not(.sym):not(.pic){width:calc(24px*var(--u));height:calc(24px*var(--u));border-radius:50%}
 .ico.pic.small{width:calc(24px*var(--u));height:calc(24px*var(--u))}
 .ico.img.pic{width:calc(100% - 32px*var(--u));margin-inline:calc(16px*var(--u));height:auto;aspect-ratio:1;border-radius:calc(28px*var(--u));background:var(--m-surface-container-high)}
 .warn{font-size:calc(12px*var(--t));color:var(--m-error);padding:calc(2px*var(--u))}
@@ -3080,7 +3081,10 @@ span.txt:not(.mdt){white-space:pre-line}
 .plain{padding-inline:calc(16px*var(--u))}
 .screen .plain :is(.cap,.txt,.split,.fld,.chips,.item.btn){margin-inline:0}
 .plain .cap{padding:0 0 calc(4px*var(--u));font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
-.plain .grp:has(>.bubble)>.cap{display:none}
+.plain .grp:has(>.bubble)>.cap:not(:has(>.ico)){display:none}
+/* A bubble's caption shows when it has a picture or letter (your persona): at the end,
+   over the bubble, as the reply's caption is at the start. */
+.plain .grp:is(:has(>.bubble),:has(>.tuckwrap>.bubble))>.cap:has(>.ico){align-self:flex-end;flex-direction:row-reverse}
 .plain .txt:not(.bubble){padding:0}
 .plain .item:not(.iconbtn){width:auto;min-height:max(var(--tgt,48px),calc(48px*var(--u)));padding:0 calc(12px*var(--u));border-radius:999px;font-size:calc(14px*var(--t));font-weight:500;color:var(--m-primary)}
 .plain .item.iconbtn{--iv:calc(32px*var(--u));width:max(var(--tgt,48px),calc(40px*var(--u)));height:max(var(--tgt,48px),calc(40px*var(--u)));font-size:calc(20px*var(--u));color:var(--m-on-surface-variant)}
