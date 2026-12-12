@@ -23,6 +23,9 @@
 // (c) 2025 digital-foxy; the full licence is in cards-sites-build.js). The page sends
 // { url, site, id, data, more, pictures, png }; a picture that the page cannot get, the app gets.
 //
+// 1.5.0: every request goes with the page's own fetch (`page_fetch`), so the sites' API hosts
+// see their own page. Before, all requests to another host failed on the phone.
+//
 // Card sites 1.0.0: moved out of the Character card plugin. The event is "card_site_import" and
 // the page's flags are __pp_cardsites*, so the old copy in cards 2.0.3 can't clash with it.
 //
@@ -115,12 +118,26 @@ const read_add = (options, url, answer) => {
   if (reads.length > 30) reads.shift();
 };
 
-// fetch with a time limit, so a stuck request does not hold the button.
+// The page's own fetch (Firefox's `content.fetch`): the request goes as the site's own page
+// sends it, with the page's origin and cookies. This script runs as a content script, and its
+// plain fetch is not the page's: on the phone, every request to another host (api.chub.ai,
+// api.wyvern.chat, api.eosai.chat, api.nyai.me) failed with "NetworkError" (2026-12-12).
+// The options are copied into the page (`cloneInto`). Plain fetch where there is no page fetch.
+const page_fetch = (url, options) => {
+  const page = globalThis.content;
+  if (!page || !page.fetch) return fetch(url, options);
+  const own = options && globalThis.cloneInto ? globalThis.cloneInto(options, page) : options;
+  return page.fetch(url, own);
+};
+
+// A request with a time limit, so a stuck request does not hold the button.
 const url_fetch = async (url, options) => {
-  const control = new AbortController();
-  const timer = setTimeout(() => control.abort(), 15000);
+  let timer = null;
+  const late = new Promise((done, fail) => {
+    timer = setTimeout(() => fail(new Error("no answer in 15 s")), 15000);
+  });
   try {
-    const r = await fetch(url, { ...options, signal: control.signal });
+    const r = await Promise.race([page_fetch(url, options), late]);
     read_add(options, url, r.status);
     return r;
   } catch (error) {
@@ -130,6 +147,9 @@ const url_fetch = async (url, options) => {
     clearTimeout(timer);
   }
 };
+
+// An answer's JSON, read as text here, so the data belongs to this script and not to the page.
+const json_read = async (r) => JSON.parse(await r.text());
 
 const error_text_get = (error) => String((error && error.message) || error).slice(0, 80);
 
@@ -159,7 +179,7 @@ const source_list_build = (path) => {
   const json_node = async (url) => {
     const r = await url_fetch(url);
     if (!r.ok) throw new Error(`answered ${r.status}`);
-    return { node: chub_data_get(await r.json()) };
+    return { node: chub_data_get(await json_read(r)) };
   };
   const png_get = async (url, options) => {
     const r = await url_fetch(url, options);
@@ -213,7 +233,7 @@ const card_read = async () => {
 const json_get = async (url, options) => {
   const r = await url_fetch(url, options);
   if (!r.ok) throw new Error(`answered ${r.status}`);
-  return r.json();
+  return json_read(r);
 };
 
 const png_get = async (url) => {
@@ -300,14 +320,14 @@ const site_url_list_get = () => {
 };
 
 // The page report (the site view's menu, Gtex 2026-12-12): the page, the last read's requests
-// with their answers, and the site's own requests. "Page fetch" tells if the browser gives this
-// script the page's own fetch (`content.fetch`, Firefox).
+// with their answers, and the site's own requests. "Page fetch" tells if the requests go with the
+// page's own fetch (`content.fetch`, Firefox).
 const site_report_build = () => {
-  const page_fetch = !!(globalThis.content && globalThis.content.fetch);
+  const own = !!(globalThis.content && globalThis.content.fetch);
   const lines = [
     `Site: ${provider.site || "chub"}`,
     `Card page: ${pages.some((p) => p.test(location.href)) ? "yes" : "no"}`,
-    `Page fetch: ${page_fetch ? "yes" : "no"}`,
+    `Page fetch: ${own ? "yes" : "no"}`,
     "",
     "== the requests of the last read ==",
     ...(reads.length ? reads : ["(no read yet: tap Import to PP first)"]),

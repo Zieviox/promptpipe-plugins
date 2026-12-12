@@ -3,6 +3,14 @@
 To diff against the old code: compare `cards-sites.js` and `card-sites-page.js` here with the same
 files in Character card 2.0.3 (they kept their names), or with 1.0.0 of this plugin.
 
+## 1.5.0 (2026-12-12)
+
+- Every request of the page goes with the page's own fetch (Firefox's `content.fetch`), with the
+  page's origin and cookies. On the phone, all requests to another host failed with
+  "NetworkError" (Chub, WyvernChat, PepHop, NyaiMe): the script runs as a content script, and
+  its plain fetch is not the page's. Answers are read as text, so the data belongs to the script.
+- A request with no answer stops after 15 s with "no answer in 15 s".
+
 ## 1.4.0 (2026-12-12)
 
 - The page report (the site view's ⋮ menu › Copy page report) works on card site pages. It

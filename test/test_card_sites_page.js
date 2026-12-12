@@ -55,6 +55,9 @@ const card_import = async (url, site, card_pages, answers) => {
   await page.evaluate(
     ([code, provider]) => {
       window.__sent = [];
+      window.__own = 0;
+      // Firefox's page fetch (`content.fetch`), as a content script sees it on the phone.
+      window.content = { fetch: (...a) => (window.__own++, fetch(...a)) };
       const PP = { event_send: (name, data) => window.__sent.push({ name, data }) };
       window.__stages = new Function("PP", "provider", code)(PP, provider);
     },
@@ -64,6 +67,7 @@ const card_import = async (url, site, card_pages, answers) => {
   await page.waitForFunction(() => window.__sent.length, null, { timeout: 20000 });
   const sent = await page.evaluate(() => window.__sent[0]);
   run.report = await page.evaluate(() => window.__stages.site_report_build());
+  run.own = await page.evaluate(() => window.__own);
   await page.close();
   return sent;
 };
@@ -92,6 +96,7 @@ describe("Card sites' page script on stand-in card pages", () => {
     assert.equal(sent.data.id, "Test_aru");
     assert.equal(sent.data.data.Title, "Aru");
     assert.equal(Buffer.from(sent.data.png, "base64").subarray(0, 4).toString("hex"), "89504e47");
+    assert.equal(run.own, 2, "both requests went with the page's own fetch");
   });
 
   test("Character Tavern: a name with a space, its openings, its card picture", async () => {
@@ -138,6 +143,7 @@ describe("Card sites' page script on stand-in card pages", () => {
     const lines = run.report.report.split("\n");
     assert.ok(lines.includes("Site: pephop"));
     assert.ok(lines.includes("Card page: yes"));
+    assert.ok(lines.includes("Page fetch: yes"));
     const want =
       "GET https://api.eosai.chat/characters/75882045-96ef-41eb-bb23-ca1a3fe67aee -> 404";
     assert.ok(lines.includes(want), run.report.report);
