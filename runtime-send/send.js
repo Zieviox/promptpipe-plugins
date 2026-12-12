@@ -641,13 +641,13 @@ const send_stop = async (id) => {
   if (send.job) PP.event_send("job_changed", { job: send.job, status: "failed", error });
 };
 
-// The page's newest reply, waited for while it's still being written (never for long): the
-// reply, or { error }, or null.
-const page_read = (page) =>
+// The page's newest reply: as it is now, or waited for while it's still being written (never for
+// long). The reply, or { error }, or null.
+const page_read = (page, wait) =>
   PP.call_send("site_read", {
     page,
     which: "newest",
-    wait: true,
+    wait,
     limits: { idle_min: 0.5, total_min: 3 },
   }).then(
     (list) => list.slice(-1)[0] || null,
@@ -656,8 +656,9 @@ const page_read = (page) =>
 
 // Check: the page's newest reply saved as this message's reply; nothing there puts the message
 // back with the reason. While the reply is written (D11; Gtex 2026-12-12: "I don't always want
-// to regen just to retrieve a reply that didn't come through"), nothing found leaves it as it
-// is, and a reply found ends the page's own wait (what that brings later is dropped).
+// to regen just to retrieve a reply that didn't come through"), it is what the page shows now:
+// nothing found leaves it as it is, and a reply found ends the page's own wait (what that brings
+// later is dropped).
 const failure_verify = async (id, send) => {
   const writing = send.status === "sending";
   // The reason; a failed message also says what to do there (Retry).
@@ -672,7 +673,7 @@ const failure_verify = async (id, send) => {
     );
   if (!writing)
     PP.state_set((s) => send_set(s, id, { status: "checking", progress: "Checking the page…" }));
-  const last = await page_read(send.page);
+  const last = await page_read(send.page, !writing);
   if (last && last.error) return failed(`Couldn't check the page: ${last.error.message}`, "");
   if (!last || !last.reply)
     return failed(
@@ -680,7 +681,8 @@ const failure_verify = async (id, send) => {
       ", or tap Retry.",
     );
   const found = { reply: last.reply, received: last.reply, thinking: last.thinking };
-  await turn_save(id, { ...(send.built || {}), ...found, notes: ["checked on the page"] });
+  const notes = [...((send.built || {}).notes || []), "checked on the page"];
+  await turn_save(id, { ...(send.built || {}), ...found, notes });
   if (writing) PP.call_send("site_stop", { page: send.page }).catch(PP.error_log("Ending a wait"));
   return { status: "updated" };
 };

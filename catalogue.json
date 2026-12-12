@@ -178,7 +178,7 @@
     {
       "id": "qwen-chat",
       "name": "Qwen Chat",
-      "version": "3.5.2",
+      "version": "3.6.0",
       "description": "The Qwen web chat (chat.qwen.ai) with your own login (guests get \"no permission\"); Thinking and Search options.",
       "tags": [
         "provider",
@@ -188,8 +188,8 @@
       "path": "qwen-chat",
       "built_in": true,
       "hashes": {
-        "plugin.json": "0b75c43d6448f312e5a45cd152f57022ed53815a058302c5a35689fef0ca3d98",
-        "site.js": "a2ddb16dd80ec57932e5610f535294f608fea20479101fed4e18316a0b337c30"
+        "plugin.json": "5d94e2bd80b5e25d5db50c8503ee477be2ba8691a002d3187a99b6d8ac11b35a",
+        "site.js": "747db670e92173a5322eb35d20639cd1831f61fa28bbcfb7bf56d828ff61f399"
       }
     },
     {
@@ -337,7 +337,7 @@
     {
       "id": "runtime-send",
       "name": "Sending",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "description": "Sending: the queue of each chat, the page pool, one sequence for every send (your messages, side requests, other apps' jobs), stopping, and failed sends.",
       "tags": [
         "runtime"
@@ -346,14 +346,14 @@
       "path": "runtime-send",
       "built_in": true,
       "hashes": {
-        "plugin.json": "d131fdf11812593f7b5ca64fb2e1a946efa9c23ae1a8775873727f9d05c4011c",
-        "send.js": "d87a1901087ce14cb4067f780fbe86c1c8c8152e4491ffa4933756a384b579d6"
+        "plugin.json": "dc0a89863fcb155e95b5248f87bfa13f9eb4c4e0fc316aff14abd911608505d4",
+        "send.js": "266a1c3a5326bc4e3d23d291d1eb8ff1c83df30cfca40c92d295b124bac3e753"
       }
     },
     {
       "id": "runtime-site",
       "name": "Using a site",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "description": "The default way of using an AI website: type, send, wait for the reply, read it as Markdown, the model and options, the site's chats, the page report. Providers replace single stages.",
       "tags": [
         "runtime"
@@ -362,10 +362,10 @@
       "path": "runtime-site",
       "built_in": true,
       "hashes": {
-        "plugin.json": "baa8137341165aa15a69b8da47904592b6e868fd529cb6f3c7cca3985e8c355d",
+        "plugin.json": "39259d9f74deafa44082f1e3584a0edd709513fa7c1ed2d86a8c2752f9d99cd5",
         "vendor/turndown.js": "ead805af2012a8434b58f1dab07b452370a7dcd3e9665ff64fc1d61dd2e38e9a",
         "vendor/turndown-plugin-gfm.js": "cf744cc1b7580f06d64ce236a4ff2630a53d389eccf2133a09d71ca443511912",
-        "routine.js": "4787610f1abae25a690b7a4a2d0c419c046484c683edc60f9a0bc416b9e56b6d"
+        "routine.js": "8aac5144087f8c94f5d3f1bbed620e6e8e14576931a67546069310cbb968f880"
       }
     },
     {

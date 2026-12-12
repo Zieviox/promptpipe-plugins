@@ -5,6 +5,8 @@
 // DECISIONS.md first (Gtex 2026-12-11). Checked in Chromium only, not on the phone.
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   run_start,
   run_stop,
@@ -226,6 +228,188 @@ const site_one_reply = async (page) => {
     assert.ok(words_of(live.parts).includes(w), `"${w}" while written: ${words_of(live.parts)}`);
   assert.deepEqual(off_of(live.parts), [], "every action works while it is written");
   assert.deepEqual(site_place(saved), site_place(live), "the same reply, part by part");
+  const now = await problems_get(page, run.errors);
+  assert.deepEqual(now.slice(earlier.length), [], "nothing went wrong");
+};
+
+// D11 and D12 on a Qwen-like page with the real page scripts (Gtex 2026-12-12: "Test sending
+// messages and stuff too"): fixtures/qwen-page.html as Gtex's page reports show chat.qwen.ai,
+// runtime-site and qwen-chat's scripts run as the phone's page script runs them (ppext page.js),
+// and their live events go to the app as the platform sends them, while the reply is written.
+const QWEN_PAGE = fs.readFileSync(path.join(__dirname, "fixtures", "qwen-page.html"), "utf8");
+const PAGE_JS = path.join(process.env.PP_LOADER || "", "..", "ppext", "page.js");
+// The phone's port to the page script (Pages.kt): what page.js posts comes to __pp_out, and calls
+// go in through the listener it adds.
+const PORT_STUB = `window.browser = { runtime: { connectNative: () => ({
+  postMessage: (m) => window.__pp_out(m),
+  onMessage: { addListener: (f) => (window.__pp_in = f) },
+  onDisconnect: { addListener: () => {} },
+}) } };`;
+const SITE_CALLS = ["site_send", "site_stop", "site_read", "site_regenerate", "site_model_set"];
+
+// A call to the page as Pages.kt makes it (an id, the reply with that id; a list comes as list).
+const port_call = (chain, name, data) =>
+  new Promise((done, fail) => {
+    const id = String((chain.n += 1));
+    chain.waiting.set(id, (m) => {
+      chain.waiting.delete(id);
+      return m.error ? fail(Object.assign(new Error(m.error.message), m.error)) : done(m.data);
+    });
+    chain.qwen.evaluate((m) => window.__pp_in(m), { type: "call", id, name, data });
+  }).then((r) => (r && r.list ? r.list : r));
+
+// What page.js posts: replies to calls, and events, which go to the app with the page's id.
+const port_out = (chain) => (m) => {
+  if (m.type === "reply") return chain.waiting.get(m.id)(m);
+  if (m.type !== "event") return;
+  const e = { name: m.name, data: { ...m.data, page: chain.page } };
+  const post = (x) => window.postMessage({ pp: "in", envelope: { type: "event", ...x } }, "*");
+  return run.page.evaluate(post, e);
+};
+
+const qwen_page_start = async () => {
+  const chain = { page: null, waiting: new Map(), n: 0, kept: {} };
+  const provider = await run.page.evaluate(() => {
+    const s = PP.state_get();
+    return PP.provider_build(
+      s,
+      s.plugins.find((p) => p.id === "qwen-chat"),
+    );
+  });
+  chain.qwen = await run.browser.newPage();
+  await chain.qwen.exposeFunction("__pp_out", port_out(chain));
+  await chain.qwen.addInitScript(PORT_STUB);
+  await chain.qwen.addInitScript({ path: PAGE_JS });
+  const html = { contentType: "text/html", body: QWEN_PAGE };
+  await chain.qwen.route("https://chat.qwen.ai/**", (route) => route.fulfill(html));
+  await chain.qwen.goto("https://chat.qwen.ai/");
+  await port_call(chain, "script_run", { provider });
+  for (const name of SITE_CALLS) {
+    chain.kept[name] = run.core.platform[name];
+    run.core.platform[name] = (d) => ((chain.page = d.page), port_call(chain, name, d));
+  }
+  // The page closed once the calls made to it are answered (a stop the app sent last, say).
+  const stop = async () => {
+    for (const name of SITE_CALLS)
+      if (chain.kept[name]) run.core.platform[name] = chain.kept[name];
+      else delete run.core.platform[name];
+    for (let i = 0; i < 50 && chain.waiting.size; i += 1) await wait(chain.qwen, 100);
+    assert.equal(chain.waiting.size, 0, "every call to the page answered");
+    return chain.qwen.close();
+  };
+  return { qwen: chain.qwen, stop };
+};
+
+// A new chat on Qwen, `fn` run on it with the Qwen page, then the chat c1 on the API again; what
+// went wrong meanwhile fails the check.
+const qwen_chat_run = async (page, fn) => {
+  const earlier = await problems_get(page, run.errors);
+  const { qwen, stop } = await qwen_page_start();
+  await provider_set(page, "qwen-chat");
+  await page.evaluate(() => PP.command_run("chat_new"));
+  const got = await fn(qwen).finally(stop);
+  await provider_set(page, "openai");
+  await chat_open(page, "c1");
+  const now = await problems_get(page, run.errors);
+  assert.deepEqual(now.slice(earlier.length), [], "nothing went wrong");
+  return got;
+};
+const newest_tap = (page, icon) =>
+  page.locator(TURNS).last().locator("button", { hasText: icon }).first().click();
+
+// Send again while Qwen still writes (D11, Gtex 2026-12-12: "yes I want the options"): what came
+// is kept as a version, the site's own Stop is pressed (its Regenerate shows only then), and the
+// new version is the site's regenerated reply, shown 2/2.
+const qwen_send_again = (page) =>
+  qwen_chat_run(page, async (qwen) => {
+    await text_send(page, "Why two tides?");
+    await qwen.waitForFunction(() => window.state.phase === "answer", null, { timeout: 10000 });
+    await newest_tap(page, "refresh");
+    await qwen.waitForFunction(() => window.state.replies === 2, null, { timeout: 15000 });
+    await qwen.evaluate(() => (window.state.hold = false));
+    const two = () =>
+      PP.state_get().turns.some((t) => /Second answer/.test(t.reply)) &&
+      !PP.state_get().sends.length;
+    await page.waitForFunction(two, null, { timeout: 25000 });
+    await wait(page);
+    const turns = await page.evaluate(() =>
+      PP.state_get().turns.filter((t) => t.chat === PP.state_get().ui.chat),
+    );
+    assert.equal(await qwen.evaluate(() => window.state.stops), 1, "the site's Stop, pressed once");
+    assert.equal(turns.length, 2, "2 versions of the message");
+    assert.match(turns[0].reply, /^The/, "what came first is kept");
+    assert.ok(
+      words_of((await reply_parts_get(page)).parts).includes("2/2"),
+      "the new one shows, 2/2",
+    );
+  });
+
+// Check while Qwen still writes (its Stop still shows): the page's reply as it is now is saved at
+// once, with the message's notes, and the page's wait ends.
+const qwen_check = (page) =>
+  qwen_chat_run(page, async (qwen) => {
+    await text_send(page, "Why two tides?");
+    await qwen.waitForFunction(() => window.state.phase === "written", null, { timeout: 15000 });
+    const send = await page.evaluate(() => PP.state_get().sends[0]);
+    const asked = Date.now();
+    await page.evaluate((id) => PP.turn_check_run(id), send.turn);
+    await page.waitForFunction(() => !PP.state_get().sends.length, null, { timeout: 15000 });
+    assert.ok(Date.now() - asked < 5000, "taken at once, not waited for");
+    const turns = await page.evaluate(() =>
+      PP.state_get().turns.filter((t) => t.chat === PP.state_get().ui.chat),
+    );
+    assert.equal(turns.length, 1, "one reply");
+    assert.match(turns[0].reply, /The \*\*moon\*\* pulls the sea\./, "the page's reply, saved");
+    const notes = [...((send.built || {}).notes || []), "checked on the page"];
+    assert.deepEqual(turns[0].notes, notes, "the message's notes, and the check");
+    assert.equal(await qwen.evaluate(() => window.state.stops), 0, "the site is left alone");
+  });
+
+// Sent through the Qwen page: the parts while it thinks, once it's all written (Stop still
+// there: not saved yet), and saved.
+const qwen_reply_parts = async (page, qwen) => {
+  await text_send(page, "Why two tides?");
+  // While it thinks (no answer yet on the page): the app has the thinking, the screen shows it.
+  const thinks = () => {
+    const send = PP.state_get().sends[0];
+    return !!send && !!send.thinking && !send.reply && send.thinking;
+  };
+  const seen = await page.waitForFunction(thinks, null, { timeout: 4000 }).catch(() => null);
+  const asked = await qwen.evaluate(() => window.state.phase);
+  await wait(page, 300);
+  const now = seen && (await seen.jsonValue());
+  const thinking = { ...(await reply_parts_get(page)), seen: !!seen, asked, now };
+  await qwen.waitForFunction(() => window.state.phase === "written", null, { timeout: 15000 });
+  await wait(page, 800);
+  const writing = await page.evaluate(() => PP.state_get().sends.length);
+  const live = await reply_parts_get(page);
+  await qwen.evaluate(() => (window.state.hold = false));
+  await page.waitForFunction(() => !PP.state_get().sends.length, null, { timeout: 20000 });
+  await wait(page);
+  const skips = await qwen.evaluate(() => window.state.skips);
+  return { thinking, writing, live, saved: await reply_parts_get(page), skips };
+};
+
+const qwen_one_reply = async (page) => {
+  const earlier = await problems_get(page, run.errors);
+  const { qwen, stop } = await qwen_page_start();
+  await provider_set(page, "qwen-chat");
+  await page.evaluate(() => PP.command_run("chat_new"));
+  const got = await qwen_reply_parts(page, qwen).finally(stop);
+  const turn = await page.evaluate(() => PP.state_get().turns.at(-1));
+  await provider_set(page, "openai");
+  await chat_open(page, "c1");
+  const label = words_of(got.thinking.parts).find((w) => /^Thinking · \d+ s$/.test(w));
+  assert.ok(got.thinking.seen, `D12: the app got the thinking while the page thought`);
+  assert.equal(got.thinking.asked, "thinking", "taken while the page still thought");
+  assert.match(got.thinking.now, /^Weighing idea \d+$/, "the title the page shows (a phone)");
+  assert.equal(got.skips, 0, "Skip is never tapped");
+  assert.ok(label, `D12: thinking shows while it thinks: ${words_of(got.thinking.parts)}`);
+  assert.equal(got.writing, 1, "the live parts were taken before the save");
+  assert.deepEqual(site_place(got.saved), site_place(got.live), "the same reply, part by part");
+  assert.match(turn.reply, /The \*\*moon\*\* pulls the sea\./, "the reply as Markdown");
+  assert.match(turn.thinking, /^Idea 1\.[\s\S]*Idea 10\.$/, "the whole thinking, from the drawer");
+  assert.equal(turn.model, "Qwen3-Max");
   const now = await problems_get(page, run.errors);
   assert.deepEqual(now.slice(earlier.length), [], "nothing went wrong");
 };
@@ -784,6 +968,10 @@ describe("the decisions (design/DECISIONS.md)", () => {
   test("D29: Plugins", () => plugins_top(run.page));
   test("D11: on a site, the reply while written is the saved reply, part by part", () =>
     site_one_reply(run.page));
+  test("D11, D12 on a Qwen-like page with the real page scripts: thinking live, one reply", () =>
+    qwen_one_reply(run.page));
+  test("D11 on the Qwen-like page: Send again while it writes", () => qwen_send_again(run.page));
+  test("D11 on the Qwen-like page: Check while it writes", () => qwen_check(run.page));
 });
 
 // ---------- D34 to D45: character cards, reminders, the context limit (Gtex 2026-12-12) ----------

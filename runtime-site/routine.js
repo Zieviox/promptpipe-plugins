@@ -483,6 +483,18 @@ const ref_place = (el) => {
   return { prefix, index: [...document.querySelectorAll(`[id^="${prefix}"]`)].indexOf(el) };
 };
 
+// The reply's Regenerate button. A site still writing the reply shows none yet: its Stop is
+// pressed first (Send again while the reply is written, D11), and the button waited for.
+const regenerate_find = async (provider, el) => {
+  const find = () =>
+    selectors_get(provider, "regenerate")
+      .map((s) => el.querySelector(s))
+      .find(Boolean) || null;
+  const stop = !find() && element_find(selectors_get(provider, "stop"));
+  if (stop) stop.click();
+  return stop ? wait_for(find, 10000) : find();
+};
+
 // Send again on the site: the reply's own Regenerate (the provider's "regenerate" selectors, looked
 // for inside the reply), then the new version read like any reply.
 const site_regenerate = async ({ site_ref, limits }, provider) => {
@@ -492,9 +504,7 @@ const site_regenerate = async ({ site_ref, limits }, provider) => {
       "not_found",
       "That reply isn't shown on the site page (another version is, or it's gone)",
     );
-  const button = selectors_get(provider, "regenerate")
-    .map((s) => el.querySelector(s))
-    .find(Boolean);
+  const button = await regenerate_find(provider, el);
   if (!button) throw fail("unimplemented", "This site's plugin doesn't know its Regenerate button");
   const before = snapshot_take(provider);
   const first_error = error_find(provider, null);

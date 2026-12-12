@@ -148,17 +148,26 @@ const thinking_full = async () => {
   return box ? PP.stages.thinking_format(provider, box) : "";
 };
 
+// What Qwen thinks about now, while it thinks: a phone shows only this title (its status card,
+// beside Skip, which is never tapped).
+const STATUS = ".chat-response-message .qwen-chat-mobile-chat-status-label";
+const status_get = () => {
+  const el = [...document.querySelectorAll(STATUS)].pop();
+  return el ? PP.stages.thinking_format(provider, el) : "";
+};
+
 const site_send = async (data, def) => {
   await list_close();
   const stop = drawer_keep();
   try {
     const result = await PP.defaults.site_send(data, def);
     const full = await thinking_full();
-    // Without the drawer the thinking is only the status card's title ("Thinking completed"): not kept.
-    const thinking =
-      full ||
-      (/^thinking completed$/i.test(String(result.thinking || "").trim()) ? "" : result.thinking);
-    return { ...result, thinking };
+    // Without the drawer the thinking is only a title: the status card's ("Thinking completed")
+    // or, while it thinks on a phone, what it thinks about now (2026-12-12 page code): shown while it
+    // thinks, not kept.
+    const title = /^thinking completed$/i.test(String(result.thinking || "").trim());
+    const now = result.thinking && result.thinking === status_get();
+    return { ...result, thinking: full || (title || now ? "" : result.thinking) };
   } finally {
     await stop();
   }

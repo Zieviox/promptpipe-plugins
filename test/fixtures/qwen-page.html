@@ -1,0 +1,102 @@
+<!doctype html>
+<!-- A stand-in of chat.qwen.ai on a phone, as Gtex's page reports and page code (2026-12-12 18:32)
+     show it (qwen-chat/plugin.json selectors): the model name, the box and Send; after sending
+     your message, Stop, and a reply that, while it thinks, holds only what it thinks about now (a title
+     beside Skip, which a test never taps); then its thinking card (tapping it opens the thinking
+     drawer) and the answer streamed as HTML. Stop stays until the test sets state.hold = false,
+     or until it is pressed. A finished reply has Regenerate: it replaces the reply with a new
+     version, streamed the same way. -->
+<style>.ant-drawer{display:none}.ant-drawer-open{display:block}</style>
+<div class="mms-trigger"><span class="mms-trigger__name">Qwen3-Max</span></div>
+<div id="chat"></div>
+<div class="ant-drawer" id="drawer">
+  <button class="ant-drawer-close" aria-label="Close">×</button>
+  <div class="qwen-chat-thinking-and-sources-content-thinking-container">
+    <div class="qwen-markdown" id="thought"></div>
+  </div>
+</div>
+<textarea class="message-input-textarea"></textarea>
+<button class="send-button" aria-label="Send">Send</button>
+<script>
+  window.state = { phase: "idle", hold: true, thinking: "", replies: 0, stops: 0, skips: 0 };
+  const drawer = document.getElementById("drawer");
+  const thought = document.getElementById("thought");
+  const IDEAS = 10; // thinking for 2.5 s
+  const ANSWERS = [
+    ["<p>The", " <strong>moon</strong>", " pulls", " the sea.</p>", "<ul><li>twice a day</li></ul>"],
+    ["<p>Second", " answer.</p>"],
+  ];
+  const reply_build = () => {
+    state.replies += 1;
+    const reply = document.createElement("div");
+    reply.className = "chat-response-message";
+    reply.id = "chat-response-message-" + state.replies;
+    reply.innerHTML =
+      '<div class="chat-response-message-right"><div class="qwen-chat-mobile-chat-status-card">' +
+      '<div class="qwen-chat-mobile-chat-status-title"><div class="qwen-chat-mobile-chat-status-label">' +
+      '</div></div><div class="qwen-chat-mobile-chat-status-answer-now">Skip</div></div></div>';
+    reply.querySelector(".qwen-chat-mobile-chat-status-answer-now").onclick = () => (state.skips += 1);
+    return reply;
+  };
+  // Thinking done: the title goes, the thinking card and the answer show.
+  const answer_start = (reply) => {
+    reply.firstChild.innerHTML =
+      '<div class="qwen-chat-thinking-status-card"><div class="qwen-chat-thinking-status-card-title">' +
+      '<span class="qwen-chat-thinking-status-card-title-text">Thinking completed</span></div></div>' +
+      '<div class="response-message-content phase-answer"></div>';
+    reply.querySelector(".qwen-chat-thinking-status-card-title").onclick = () => {
+      thought.textContent = state.thinking;
+      drawer.classList.add("ant-drawer-open");
+    };
+    state.phase = "answer";
+    return reply.querySelector(".phase-answer");
+  };
+  // Done or stopped: Stop goes, Regenerate shows in the reply.
+  const finish = (reply, timer, stop, phase) => {
+    clearInterval(timer);
+    stop.remove();
+    state.phase = phase;
+    const again = document.createElement("div");
+    again.setAttribute("aria-label", "Regenerate");
+    again.onclick = () => stream_start(reply);
+    reply.append(again);
+  };
+  // A reply streamed in place of `old` (Regenerate), or after your message.
+  const stream_start = (old) => {
+    const stop = document.createElement("button");
+    stop.className = "stop-button";
+    document.body.appendChild(stop);
+    const reply = reply_build();
+    if (old) old.replaceWith(reply);
+    else document.getElementById("chat").append(reply);
+    const label = reply.querySelector(".qwen-chat-mobile-chat-status-label");
+    const parts = ANSWERS[Math.min(state.replies - 1, ANSWERS.length - 1)];
+    let i = 0;
+    let answer = null;
+    state.phase = "thinking";
+    state.thinking = "";
+    const timer = setInterval(() => {
+      i += 1;
+      if (i <= IDEAS) state.thinking += (i > 1 ? " " : "") + "Idea " + i + ".";
+      if (i <= IDEAS) label.textContent = "Weighing idea " + i;
+      else if (i <= IDEAS + parts.length) (answer = answer || answer_start(reply)), (answer.innerHTML = parts.slice(0, i - IDEAS).join(""));
+      if (drawer.classList.contains("ant-drawer-open")) thought.textContent = state.thinking;
+      if (i > IDEAS + parts.length && !state.hold) finish(reply, timer, stop, "done");
+      else if (i > IDEAS + parts.length) state.phase = "written";
+    }, 250);
+    stop.onclick = () => ((state.stops += 1), finish(reply, timer, stop, "stopped"));
+  };
+  document.querySelector(".ant-drawer-close").onclick = () => drawer.classList.remove("ant-drawer-open");
+  document.querySelector(".send-button").onclick = () => {
+    const box = document.querySelector("textarea");
+    if (!box.value.trim()) return;
+    const you = document.createElement("div");
+    you.className = "chat-user-message";
+    you.innerHTML = '<div class="user-message-content"></div>';
+    you.firstChild.textContent = box.value;
+    box.value = "";
+    history.pushState({}, "", "/c/abc");
+    document.getElementById("chat").append(you);
+    stream_start(null);
+  };
+</script>

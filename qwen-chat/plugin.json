@@ -1,7 +1,7 @@
 {
   "id": "qwen-chat",
   "name": "Qwen Chat",
-  "version": "3.5.2",
+  "version": "3.6.0",
   "description": "The Qwen web chat (chat.qwen.ai) with your own login (guests get \"no permission\"); Thinking and Search options.",
   "tags": ["provider", "web"],
   "pp": 1,
@@ -33,7 +33,8 @@
         ".qwen-chat-thinking-and-sources-content-thinking-container",
         ".response-message-content.phase-think",
         ".response-message-content.phase-thinking",
-        ".chat-response-message .qwen-chat-thinking-status-card-title-text"
+        ".chat-response-message .qwen-chat-thinking-status-card-title-text",
+        ".chat-response-message .qwen-chat-mobile-chat-status-label"
       ],
       "chat_links": ["a[href*='/c/']"],
       "model": [".mms-trigger__name"]
