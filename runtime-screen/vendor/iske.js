@@ -662,7 +662,7 @@
     const step = Math.max(1, Math.floor(pts.length / 60));
     return { samples: pts.filter((_, i) => i % step === 0).concat(1), time: t2 * 1e3 };
   }
-  function timing(motion, a, closing) {
+  function timing(motion, a, closing2) {
     const e = String(a.ease || "standard");
     const sp2 = e.match(/^spring\s+(\w+)$/);
     if (sp2) {
@@ -673,16 +673,16 @@
     let cubic = EASES[e] || (four.length === 4 && four.every((x) => !isNaN(x)) ? four : EASES.standard);
     const twin = EASES[e.replace("decelerate", "accelerate")];
     const time = TIMES[a.time] || +a.time || 300;
-    if (closing && twin) return { time: Math.min(time, TIMES.short4), ease: { cubic: twin } };
+    if (closing2 && twin) return { time: Math.min(time, TIMES.short4), ease: { cubic: twin } };
     return { time, ease: { cubic } };
   }
-  function playSpec(motion, name, closing, side = "b") {
+  function playSpec(motion, name, closing2, side = "b") {
     const a = motion.anims[name];
     if (!a || !motion.speed) return null;
-    const tm = timing(motion, a, closing);
+    const tm = timing(motion, a, closing2);
     const ends = [frame(a.from), frame(a.to)];
-    const [from, to] = closing ? ends.reverse() : ends;
-    return { from, to, side, closing: !!closing, time: tm.time / motion.speed, ease: tm.ease };
+    const [from, to] = closing2 ? ends.reverse() : ends;
+    return { from, to, side, closing: !!closing2, time: tm.time / motion.speed, ease: tm.ease };
   }
 
   // impl/js/src/app.js
@@ -1184,12 +1184,13 @@
     const rows = body.rows.map((r) => ({ ...r, motion: { enter: "expand", exit: "expand" } }));
     return { ...body, rows, head: { label: ex.label, iconOnly: ex.iconOnly, open: ex.open, tools: ex.tools, toggle: ex.toggle } };
   }
-  function pickChoices(n, cx) {
-    return listItems(n, cx).items.map((it) => {
+  function pickChoices(n, cx, skip = () => false) {
+    const tpl = n.children.find((c) => !skip(c)) || null;
+    return listItems(n, cx).items.filter((it) => !(it.node && skip(it.node))).map((it) => {
       if (it.node) return { label: labelOf(it.node.parts ? it.node.parts[0] : it.node, cx), ...ownLine(it.node), cx };
       const v2 = it.item;
       const cxi = { ...cx, scope: { params: cx.scope.params, itemPath: it.itemPath } };
-      return { label: String(v2 && typeof v2 === "object" ? v2.NAME ?? "" : v2), ...ownLine(n.children[0] || null), cx: cxi };
+      return { label: String(v2 && typeof v2 === "object" ? v2.NAME ?? "" : v2), ...ownLine(tpl), cx: cxi };
     });
   }
   var ownLine = (line) => line && line.parts ? { node: line.parts[0], parts: line.parts.slice(1) } : { node: line, parts: [] };
@@ -1219,22 +1220,28 @@
     const end = (cx.headParts || []).map((x, j) => render2(x, { ...cx, headParts: null, part: j + 1 })).filter(Boolean);
     return { t: "tabs", k, variant, items, end, body: pickedBody(choices.find((c) => c.label === p.cur), cx, k) };
   }
+  var isAction = (c) => !!(c.nav || fnName(c));
   function renderDropdown(n, cx, k) {
-    const choices = pickChoices(n, cx);
+    const choices = pickChoices(n, cx, isAction);
     const p = picked(n, cx, k, choices.map((c) => c.label));
     const open = !!cx.state.open[k];
-    const shown = open ? choices : [];
+    const toggle2 = { t: "open", k, was: open };
+    const cx2 = { ...cx, key: k, part: null, inh: null, headParts: null };
+    const actions = open ? n.children.filter(isAction).map((c) => render2(c, cx2)).filter(Boolean).map((a) => closing(a, k)) : [];
     return {
       t: "dropdown",
       k,
       value: p.cur || "",
       cap: (n.titleRef ? fillRefs(n.title, cx) : labelOf(n, cx)) || null,
       open,
-      toggle: { t: "open", k, was: open },
-      choices: shown.map((c, i) => ({ k: k + "#" + i, label: c.label, on: c.label === p.cur, act: { ...p.set(c.label), close: k } })),
+      toggle: toggle2,
+      close: open ? toggle2 : null,
+      actions,
+      choices: (open ? choices : []).map((c, i) => ({ k: k + "#" + i, label: c.label, on: c.label === p.cur, act: { ...p.set(c.label), close: k } })),
       body: pickedBody(choices.find((c) => c.label === p.cur), cx, k)
     };
   }
+  var closing = (a, k) => a.on && a.on.tap ? { ...a, on: { ...a.on, tap: { ...a.on.tap, close: k } } } : a;
   function renderChips(n, cx) {
     const k = kOf(n, cx);
     if (hasMod(n, "c")) return renderTabs(n, cx, k, "chips");
@@ -1755,7 +1762,8 @@
     if (a.then) r = { ...reduce(app, r, { t: a.then }, env), effects: r.effects };
     const note = noteOf(a);
     if (note) r = { ...reduce(app, r, { t: "closeNote", p: note }, env), effects: r.effects };
-    const next = { state: r.state, data: r.data };
+    const state = a.close && r.state.open[a.close] ? { ...r.state, open: { ...r.state.open, [a.close]: false } } : r.state;
+    const next = { state, data: r.data };
     const s = settle(next, before, view(app, next, env));
     return { store: s.store, effects: [...r.effects, ...s.effects] };
   }
@@ -2562,17 +2570,33 @@
     return v("div", "grp", [bar, ...node.body.map((k) => draw(k, D))]);
   }
   function drawDropdown(node, D) {
-    const card = v("button", "item dd" + (node.open ? " open" : ""), [v("span", "main", [
-      t("span", "lbl", node.value),
-      node.cap ? t("span", "sub2", node.cap) : null
-    ]), glyph(D, "\u25BE", "chev")], { key: node.k + "|card", on: { click: send(D, node.toggle, node.k) } });
+    const card = v(
+      "button",
+      "item dd" + (node.open ? " open" : ""),
+      [v("span", "main", [
+        t("span", "lbl", node.value),
+        node.cap ? t("span", "sub2", node.cap) : null
+      ]), glyph(D, "\u25BE", "chev")],
+      { key: node.k + "|card", attrs: { "aria-haspopup": "listbox", "aria-expanded": String(node.open) }, on: { click: send(D, node.toggle, node.k) } }
+    );
+    const field = v("div", "ddw", [card, node.open ? ddMenu(node, D) : null], { key: node.k + "|w" });
+    return v("div", "grp", [field, ...node.body.map((k) => draw(k, D))]);
+  }
+  function ddMenu(node, D) {
     const choices = node.choices.map((c) => v(
       "button",
-      "item",
-      [t("span", "main", c.label), t("span", "rad" + (c.on ? " on" : ""), "")],
-      { key: c.k, on: { click: send(D, c.act, node.k) } }
+      c.on ? "item on" : "item",
+      [t("span", "main", c.label)],
+      { key: c.k, attrs: { role: "option", "aria-selected": String(c.on) }, on: { click: send(D, c.act, node.k) } }
     ));
-    return v("div", "grp", [card, ...choices, ...node.body.map((k) => draw(k, D))]);
+    const acts = node.actions.map((a) => draw(a, D));
+    const menu = v(
+      "div",
+      "ddmenu",
+      [...choices, acts.length ? t("hr", "divider", "") : null, ...acts],
+      { key: node.k + "|menu", attrs: { role: "listbox" } }
+    );
+    return v("div", "ddlayer", [v("div", "ddscrim", [], { on: { click: send(D, node.close, node.k) } }), menu], { key: node.k + "|layer" });
   }
   function drawChips(node, D) {
     const chips = node.items.map((it) => dress(v(
@@ -2619,7 +2643,7 @@
         return m.opts.md || null;
       },
       send: (a, from) => m.dispatch({ ...a, from: a.from || from }),
-      spec: (name, closing, side) => name ? playSpec(m.app.motion, name, closing, side) : null,
+      spec: (name, closing2, side) => name ? playSpec(m.app.motion, name, closing2, side) : null,
       hold: (e, a, from) => {
         if (!m.last.root.tipMode) holdGesture(e, m.app.gestures.hold, () => m.dispatch({ ...a, from }));
       },
@@ -2950,6 +2974,15 @@ span.txt:not(.mdt){white-space:pre-line}
 .chip.on{display:inline-flex;align-items:center;gap:calc(8px*var(--u));flex-direction:row-reverse}
 .dd .chev{transition:transform .15s}
 .dd.open .chev{transform:rotate(180deg)}
+/* The open dropdown's menu (M3 exposed dropdown menu, MenuTokens): as wide as its field,
+   under it, surface-container, corner 4, elevation 2 shadow, 8 top and bottom, items 48
+   high with 12 at the sides; the picked one on secondary-container. */
+.ddw{position:relative;display:flex;flex-direction:column}
+.ddscrim{position:fixed;inset:0;z-index:20}
+.ddmenu{position:absolute;left:0;right:0;top:100%;z-index:21;margin-top:calc(2px*var(--u));background:var(--m-surface-container);border-radius:calc(4px*var(--u));padding:calc(8px*var(--u)) 0;max-height:calc(320px*var(--u));overflow-y:auto;box-shadow:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15)}
+.screen .ddmenu .item,.seg>.screen .ddmenu .item:not(.btn):not(.exh){margin:0;width:100%;background:transparent;border-radius:0;padding:0 calc(12px*var(--u));min-height:max(var(--tgt,48px),calc(48px*var(--u)));font-size:calc(14px*var(--t));font-weight:500;color:var(--m-on-surface)}
+.screen .ddmenu .item.on,.seg>.screen .ddmenu .item.on:not(.btn):not(.exh){background:var(--m-secondary-container);color:var(--m-on-secondary-container)}
+.ddmenu .divider,.seg>.screen .ddmenu .divider{margin:calc(8px*var(--u)) 0;border-color:var(--m-outline-variant)}
 .divider{border:0;border-top:calc(1px*var(--u)) solid var(--m-outline-variant);margin:calc(8px*var(--u)) 0;width:100%}
 .row.card{background:transparent;border-radius:0;padding:0 calc(4px*var(--u)) 0 0}
 .screen .row .split,.screen .panel .split{margin-inline:0}
@@ -2984,13 +3017,18 @@ span.txt:not(.mdt){white-space:pre-line}
 .ico.img.pic{width:calc(100% - 32px*var(--u));margin-inline:calc(16px*var(--u));height:auto;aspect-ratio:1;border-radius:calc(28px*var(--u));background:var(--m-surface-container-high)}
 .warn{font-size:calc(12px*var(--t));color:var(--m-error);padding:calc(2px*var(--u))}
 /* M3 segmented list (ListTokens: gap 2, outer CornerLarge 16, inner CornerExtraSmall 4; sample fill surfaceContainer). Main screen only. */
-.seg>.screen :is(.item:not(.btn),.row){margin-inline:calc(16px*var(--u));width:auto;background:var(--m-surface-container);border-radius:calc(4px*var(--u))}
-.seg>.screen :is(.item:not(.btn),.row)+:is(.item:not(.btn),.row){margin-top:calc(2px*var(--u))}
-.seg>.screen :is(.item:not(.btn),.row):not(:is(.item:not(.btn),.row)+*){border-top-left-radius:calc(16px*var(--u));border-top-right-radius:calc(16px*var(--u))}
-.seg>.screen :is(.item:not(.btn),.row):not(:has(+:is(.item:not(.btn),.row))){border-bottom-left-radius:calc(16px*var(--u));border-bottom-right-radius:calc(16px*var(--u))}
+.seg>.screen :is(.item:not(.btn):where(:not(.exh)),.row){margin-inline:calc(16px*var(--u));width:auto;background:var(--m-surface-container);border-radius:calc(4px*var(--u))}
+.seg>.screen :is(.item:not(.btn):where(:not(.exh)),.row)+:is(.item:not(.btn):where(:not(.exh)),.row){margin-top:calc(2px*var(--u))}
+.seg>.screen :is(.item:not(.btn):where(:not(.exh)),.row):not(:is(.item:not(.btn):where(:not(.exh)),.row)+*){border-top-left-radius:calc(16px*var(--u));border-top-right-radius:calc(16px*var(--u))}
+.seg>.screen :is(.item:not(.btn):where(:not(.exh)),.row):not(:has(+:is(.item:not(.btn):where(:not(.exh)),.row))){border-bottom-left-radius:calc(16px*var(--u));border-bottom-right-radius:calc(16px*var(--u))}
 .seg>.screen :is(.row,.panel,.split) .item{margin:0;background:transparent;border-radius:0}
 .seg>.screen .item.hl,.seg>.screen .row.dragging{border-radius:calc(16px*var(--u))}
 .seg>.screen .divider{border-color:transparent}
+/* An expandable's header is an M3 list subheader in every context, never an item block
+   (no container; the 48 target and the chevron stay). The open dropdown menu sits under its field. */
+.screen .item.exh:not(.compact),.seg>.screen .item.exh{background:transparent;border-radius:0}
+.screen .ddw>.ddlayer>.ddmenu{left:calc(16px*var(--u));right:calc(16px*var(--u))}
+.seg>.screen .ddw>.ddlayer>.ddmenu{left:calc(16px*var(--u));right:calc(16px*var(--u))}
 /* Icon buttons keep their 48 square on the main screen too (the segmented-list rule above widths items to auto). */
 .seg>.screen .item.iconbtn{width:max(var(--tgt,48px),calc(48px*var(--u)));background:transparent;flex:none}
 /* Drawer content, M3 NavigationDrawerTokens: items 56 high, full round, 12 from the sides,

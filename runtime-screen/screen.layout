@@ -182,6 +182,7 @@
 ## Quick edit · tap the name to rename T_hint -- hd@S.RENAMING
 ## Profile name t :: @S.NAME_EDIT -- hd@S.RENAMING- | Save b_pill @quick_rename_save -- hd@S.RENAMING-
 ## This chat's profile · tap to change @S.PROFILES L :: @S.PROFILE -- cd
+### New profile @profile_add "A new profile from the Plain template, for this chat"
 ## Use the profile x :: @S.USE
 ### @S.USE_TEXT T
 ## Blocks, sent top to bottom @S.BLOCKS L -- m m@UI.MOVING | Reorder @move_toggle -- hd@UI.MOVING | Done @move_toggle -- hd@UI.MOVING-
