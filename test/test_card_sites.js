@@ -86,7 +86,8 @@ test("Import to PP: when nothing works, the message says what each try got", asy
   const pp = pp_build();
   const url = "https://chub.ai/characters/ann/kai-1234";
   assert.equal(await card_import(pp, { url, error: "picture: answered 404" }), undefined);
-  assert.match(pp.toasts[0], /could not read the card\. Page: picture: answered 404\./);
+  assert.match(pp.toasts[0], /could not read the card\. Page: picture: answered 404\.$/);
+  assert.ok(!pp.sent.some((s) => s.name === "http_fetch"), "only the page reads Chub's card");
 });
 
 test("Import to PP on a page that is not a card's page says so", async () => {

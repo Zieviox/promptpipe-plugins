@@ -18,7 +18,7 @@
     {
       "id": "card-sites",
       "name": "Card sites",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "description": "Opens a card site in the site view and adds an Import to PP button on its card pages: Chub, Character Tavern, WyvernChat, PepHop, NyaiMe and AI Character Cards. The card goes to the Character card plugin's preview. Needs the Character card plugin (2.2.0 or newer).",
       "tags": [
         "passive"
@@ -27,13 +27,13 @@
       "path": "card-sites",
       "built_in": true,
       "hashes": {
-        "plugin.json": "89dd5ef8b61ccc3874c81d8a62d778f5081b8410ddc32f6e7831b84b38392072",
+        "plugin.json": "330b97314142a798d5aef636e59f25e4a4985992dd762ed8125b24fe6270a4b8",
         "cards-sites-build.js": "219adc81edcac6dd69abdc4d47c7dd7b223a5aeb7288ea32c5ab56c9abcb1e27",
-        "cards-sites.js": "fe499757c2425a19a237de31765c8578bb8a3726ae712ac694dc84920d00f615",
-        "card-sites-page.js": "7ee60fa98155ba1ae4a4efcc6a6b25827d5eda04ef93f35a68c7db9916fce25c",
+        "cards-sites.js": "8bf3c4084b15c397dbb880b8de7652f0097400f4aa01ce9430f497ed47aeebad",
+        "card-sites-page.js": "56c710e9cb3f410a9ff7f2a514881c99a6f4e9bd62dced28af0475ea0c53481a",
         "card-sites.layout": "6707ffec39d03d78699d263cd52f2b68c18a0eb7631620596846a9e70a7e8adf",
-        "GUIDE.md": "5fcdd8207b9f9054f2e8e9af030918695cb2f219d40933b05e22a11c8c87b4ff",
-        "CHANGELOG.md": "36e03d229a040ef8e5ec02fbf91ffebcafdf38ad8dd4c0840a7bdea1d943e6f6"
+        "GUIDE.md": "aa90b16138915c2c5cd573b296b259f7725485e90c229425cb319aa55589d7af",
+        "CHANGELOG.md": "db9e4f4097c21a196ed480f7e98228f83d696b74649f453efc6cbae86771a242"
       }
     },
     {

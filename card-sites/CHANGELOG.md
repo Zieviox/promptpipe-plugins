@@ -3,6 +3,14 @@
 To diff against the old code: compare `cards-sites.js` and `card-sites-page.js` here with the same
 files in Character card 2.0.3 (they kept their names), or with 1.0.0 of this plugin.
 
+## 1.2.1 (2026-12-12)
+
+- Only the page reads Chub's card (Gtex's choice). Removed from `cards-sites.js`: the app's own
+  tries with Chub's Origin and Referer (`app_card_read`, `app_get`, `picture_url_get`,
+  `chub_data_parse`, `NODE_HOSTS`, `error_text_get`). They went against the rule "no
+  bot-protection bypass". When the page could not read the card, the message gives the page's
+  tries only.
+
 ## 1.2.0 (2026-12-12)
 
 New sites, with the site logic of card-fetcher v1.0.77 (MIT, Copyright (c) 2025 digital-foxy):

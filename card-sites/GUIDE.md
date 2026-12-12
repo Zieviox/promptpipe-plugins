@@ -21,8 +21,8 @@ too ("NetworkError"). So the page tries several ways, in this order, and uses th
 3. The card's public data on `gateway.chub.ai`, then `api.chub.ai` (a card with no picture).
 4. Chub's download, on `gateway.chub.ai`, then `api.chub.ai`.
 
-If the page gets nothing, the app tries the picture and the public data itself, with Chub's Origin and Referer.
-If all of that fails, the message lists each try and what it got (for example "data gateway.chub.ai: answered 403").
+Only the page reads the card. If all of the tries fail, the message lists each try and what it got (for example
+"data gateway.chub.ai: answered 403").
 Send that message to whoever fixes the plugin.
 
 ## The other sites

@@ -1,9 +1,9 @@
 "use strict";
 // Card sites (D44): a card site opens in the app's site view, and its card pages get an "Import
 // to PP" button (card-sites-page.js, handed to the page like a provider's scripts, S9). A tap
-// makes the page read the card itself and send it here: the card's PNG, or its public data. If
-// the page could not read it, the app tries the same addresses itself (with Chub's Origin and
-// Referer). Then the preview shows.
+// makes the page read the card itself and send it here: the card's PNG, or its public data. Then
+// the preview shows. Only the page reads Chub's card (Gtex 2026-12-12: the app does not try again
+// with Chub's Origin and Referer, as that goes against "no bot-protection bypass").
 // Moved out of the Character card plugin (cards 2.0.3). The card itself is read and previewed by
 // that plugin's shared functions (PP.card_bytes_read, card_node_read, card_preview_open).
 // See CHANGELOG.md for what changed.
@@ -12,10 +12,6 @@
 // logic, MIT). Sites with no login first. NOT TESTED on a phone: the cloud can't reach the sites.
 
 const ID = "card-sites";
-
-// Chub's hosts for a card's public data, in the order tried, and its card picture address.
-const NODE_HOSTS = ["gateway.chub.ai", "api.chub.ai"];
-const picture_url_get = (path) => `https://avatars.charhub.io/avatars/${path}/chara_card_v2.png`;
 
 // The screen's data (card-sites.layout): the sites, under this plugin's own name.
 const screen_get = () => ({
@@ -58,16 +54,6 @@ const path_get = (url) => {
   return m ? `${m[1]}/${m[2]}` : null;
 };
 
-// Chub's public data (`node`, with its `definition`) from the bytes of an answer.
-const chub_data_parse = (bytes) => {
-  const json = JSON.parse(new TextDecoder().decode(bytes));
-  const node = json.node || json;
-  if (!node || !node.definition) throw new Error("no definition in the answer");
-  return node;
-};
-
-const error_text_get = (error) => String((error && error.message) || error).slice(0, 80);
-
 // The card from what the page sent: `png` (the card's PNG, base64) or `node` (Chub's public
 // data). Gives null when the page sent neither or they were no use.
 const page_card_read = async (data, project) => {
@@ -88,51 +74,8 @@ const page_card_read = async (data, project) => {
   return null;
 };
 
-// One address, asked by the app with the headers of Chub's own page.
-const app_get = async (url) => {
-  const r = await PP.call_send("http_fetch", {
-    url,
-    method: "GET",
-    headers: {
-      Accept: "application/json, image/*, */*",
-      Origin: "https://chub.ai",
-      Referer: "https://chub.ai/",
-    },
-    encoding: "base64",
-  });
-  if (!r || r.status >= 400) throw new Error(`answered ${r ? r.status : "nothing"}`);
-  return PP.base64_decode(r.body);
-};
-
-// The app's own tries: the card picture, then the public data from each host. Pushes what went
-// wrong to `problems`; gives the card or null.
-const app_card_read = async (path, project, problems) => {
-  const tries = [
-    [
-      "picture",
-      async () => PP.card_bytes_read(await app_get(picture_url_get(path)), `${project}.png`),
-    ],
-    ...NODE_HOSTS.map((host) => [
-      host,
-      async () =>
-        PP.card_node_read(
-          chub_data_parse(await app_get(`https://${host}/api/characters/${path}?full=true`)),
-          project,
-        ),
-    ]),
-  ];
-  for (const [label, run] of tries) {
-    try {
-      return await run();
-    } catch (error) {
-      problems.push(`${label}: ${error_text_get(error)}`);
-    }
-  }
-  return null;
-};
-
-// "Import to PP" on a card page: the card from the page, else from the app's own tries, then the
-// preview over the site view.
+// "Import to PP" on a card page: the card from what the page sent, then the preview over the site
+// view. If the page could not read it, the message says what each of the page's tries got.
 const card_site_import = async (data) => {
   if (!card_plugin_verify()) return;
   try {
@@ -144,11 +87,8 @@ const card_site_import = async (data) => {
     const project = path.split("/")[1];
     const found = await page_card_read(data, project);
     if (found) return PP.card_preview_open([found]);
-    const problems = [];
-    const own = await app_card_read(path, project, problems);
-    if (own) return PP.card_preview_open([own]);
     const page = data.error ? ` Page: ${data.error}.` : "";
-    throw new Error(`could not read the card.${page} App: ${problems.join("; ")}.`);
+    throw new Error(`could not read the card.${page}`);
   } catch (error) {
     PP.toast(`The card page: ${error.message}`, true);
   }

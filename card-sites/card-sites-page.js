@@ -16,7 +16,7 @@
 //   3. the card's public data on gateway.chub.ai, then api.chub.ai;
 //   4. Chub's download on gateway.chub.ai, then api.chub.ai (a PNG, what SillyTavern asks for).
 // What it gets goes to the app as { url, png } or { url, node }; if all fail, as { url, error }
-// (each try and what it got) and the app tries by itself.
+// (each try and what it got). Only the page reads Chub's card (Gtex 2026-12-12).
 //
 // The other sites (1.2.0): the site's data and the card's picture, read here with the site
 // logic of card-fetcher v1.0.77 (https://github.com/digital-foxy/card-fetcher, MIT, Copyright
