@@ -388,6 +388,28 @@ const site_view_menu = async (run) => {
   await problems_none(run);
 };
 
+// A message (toast) in the site view shows above the page: the page is the platform's view over
+// the screen, and it hid every message (Gtex 2026-12-12: Copy page report "doing NOTHING").
+const site_view_toast = async (run) => {
+  const { page } = run;
+  await page.evaluate(() => PP.command_run("site_view"));
+  await page.waitForTimeout(500);
+  run.core.regions = [];
+  await page.evaluate(() => PP.toast("Reading the page…"));
+  await page.waitForTimeout(500);
+  const toast_top = await page.evaluate(() => {
+    const t = document.querySelector("#iske-host").shadowRoot.querySelector(".toast");
+    return t.offsetTop / innerHeight;
+  });
+  const up = run.core.regions.at(-1);
+  assert.ok(up && up.b < 1 && up.b <= toast_top + 0.001, `the page ends above it: ${up && up.b}`);
+  await page.waitForTimeout(3800);
+  assert.equal(run.core.regions.at(-1).b, 1, "the page goes to the bottom again after it");
+  await page.evaluate(() => PP.ui_set(() => ({ site_view: { open: false, page: null } })));
+  await page.waitForTimeout(500); // the page hidden before the next check counts views
+  await problems_none(run);
+};
+
 describe("the screen's regressions (the real app, Prism's list)", () => {
   const run = {};
   before(() => run_start(run));
@@ -407,6 +429,7 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
     site_menu(run));
   test("the Profile page changes profile; Plugins is plugins only", () => profile_page(run));
   test("a dragged block lands where it's dropped, every drag", () => drag_blocks(run));
+  test("a message in the site view shows above the page", () => site_view_toast(run));
   test("D46: the site view's menu: page report, page code, Close this page, Close the site view", () =>
     site_view_menu(run));
   test("a plugin's commands on its block and in its closed panel on the profile", () =>

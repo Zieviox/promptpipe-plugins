@@ -208,30 +208,32 @@ const view_page_get = (ui) => {
   return ui.site_view.open && !covered ? ui.site_view.page || null : null;
 };
 
-// After drawing: the site view's page shown and hidden.
+// After drawing: the site view's page shown and hidden, and placed again when its place changes
+// (a message shows or goes: region_get).
 const after_draw = (state) => {
+  const want = view_page_get(state.ui);
+  const told = told_get();
+  const was = told.view_page || null;
+  const region = want ? PP.region_get() : null;
+  const place = JSON.stringify(region);
+  if (want === was && place === told.region) return;
+  told_set({ view_page: want, region: place });
+  const show = () =>
+    PP.call_send("view_set", want ? { page: want, region } : { page: null }).catch(
+      PP.error_log("Showing the site view"),
+    );
+  if (want === was) return show();
   // The page shown changed (opened, closed, another tab): the page that was shown is told it's
   // hidden, and the one to show is told first, so it can close what it opened over the chat
   // (Qwen's thinking drawer) before you see it.
-  const want = view_page_get(state.ui);
-  const was = told_get().view_page || null;
-  if (want !== was) {
-    told_set({ view_page: want });
-    if (was)
-      PP.call_send("site_shown", { page: was, shown: false }).catch(
-        PP.error_log("Telling the site page it's hidden"),
-      );
-    const show = () =>
-      PP.call_send(
-        "view_set",
-        want ? { page: want, region: PP.region_get() } : { page: null },
-      ).catch(PP.error_log("Showing the site view"));
-    if (want)
-      PP.call_send("site_shown", { page: want, shown: true })
-        .catch(PP.error_log("Telling the site page it's shown"))
-        .finally(show);
-    else show();
-  }
+  if (was)
+    PP.call_send("site_shown", { page: was, shown: false }).catch(
+      PP.error_log("Telling the site page it's hidden"),
+    );
+  if (!want) return show();
+  PP.call_send("site_shown", { page: want, shown: true })
+    .catch(PP.error_log("Telling the site page it's shown"))
+    .finally(show);
 };
 
 // Iske's host, put in the page once (Iske draws inside it, in its own shadow root).

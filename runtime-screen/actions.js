@@ -268,14 +268,23 @@ const view_page_add = async (state) => {
 
 // The site view's place on the screen, as fractions of the screen's area (the contract's
 // `view_set` region: l, t, r, b from 0 to 1): under the site view's last row (drawn by Iske in a
-// shadow root on #iske-host), to the bottom.
+// shadow root on #iske-host), to the bottom; while a message (toast) shows, to above it, so the
+// page does not hide it (Gtex 2026-12-12: Copy page report "doing NOTHING": its messages were
+// under the page). Rounded, so a redraw with the same layout gives the same region.
 const region_get = () => {
-  const host = document.getElementById("iske-host");
-  const screens = host && host.shadowRoot ? [...host.shadowRoot.querySelectorAll(".screen")] : [];
+  const root = (document.getElementById("iske-host") || {}).shadowRoot;
+  const screens = root ? [...root.querySelectorAll(".screen")] : [];
   const main = screens.find((el) => !el.closest(".drawer, .floatp"));
   const last = main && main.lastElementChild;
   const top = last ? last.getBoundingClientRect().bottom : 0;
-  return { l: 0, t: Math.min(1, top / Math.max(1, innerHeight)), r: 1, b: 1 };
+  // Only while a message is up: one on its way out (its exit motion) is covered again.
+  const toast = (PP.ui_get().toasts || []).length && root && root.querySelector(".toast");
+  const room = toast
+    ? toast.offsetHeight + 2 * (parseFloat(getComputedStyle(toast).bottom) || 0)
+    : 0;
+  const h = Math.max(1, innerHeight);
+  const round = (x) => Math.round(Math.min(1, Math.max(0, x)) * 1000) / 1000;
+  return { l: 0, t: round(top / h), r: 1, b: round(Math.max(top, h - room) / h) };
 };
 
 // The page's report, or with `whole` its HTML, with a visible wait and a time limit (Gtex
