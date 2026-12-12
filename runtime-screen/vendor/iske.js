@@ -710,8 +710,10 @@
   function groupAdd(map, g) {
     const key2 = g.title.toLowerCase();
     const old = map[key2];
-    const adds = g.mods.some((m) => m.id === "ad");
-    map[key2] = adds && old ? { ...old, children: [...old.children, ...g.children] } : g;
+    const m = g.mods.find((x) => x.id === "ad");
+    if (!m || !old) return void (map[key2] = g);
+    const at = m.num ? Math.min(Math.max(m.num - 1, 0), old.children.length) : old.children.length;
+    map[key2] = { ...old, children: [...old.children.slice(0, at), ...g.children, ...old.children.slice(at)] };
   }
   function createApp({ layout, style = "", mcu = null }) {
     const warnings = [];
@@ -880,16 +882,19 @@
 
   // impl/js/src/rows.js
   var render = (n, cx) => R.render(n, cx);
+  var isPicture = (v2) => typeof v2 === "string" && /^(data:image\/|https?:\/\/|file:|content:|blob:)/.test(v2);
   function iconOf(n, cx) {
     const m = modOf(n, "i");
     if (!m) return null;
     let name = "";
     if (m.src && m.src.startsWith("@./")) name = m.src.slice(3);
     else if (m.src) name = read(cx, m.src) || "";
+    const pic = isPicture(name);
     return {
-      letter: String(name || labelOf(n, cx) || "?").slice(0, 1).toUpperCase(),
+      letter: String(!pic && name || labelOf(n, cx) || "?").slice(0, 1).toUpperCase(),
       src: m.src || null,
-      sym: NAMED_ICONS[name] || null
+      sym: NAMED_ICONS[name] || null,
+      ...pic ? { img: name } : {}
     };
   }
   function markOf(n, cx) {
@@ -1036,6 +1041,7 @@
       k: kOf(n, cx),
       text: text2,
       format: n.kind === "I" ? "image" : textFormat(n, text2),
+      ...n.kind === "I" && isPicture(text2) ? { src: text2 } : {},
       look: lookOf(cx, n.kS, n.line, n.kind),
       help: helpOf(n, cx),
       on: {}
@@ -1049,12 +1055,14 @@
     const cx2 = under(n, cx);
     const label = labelOf(n, cx);
     if (hasMod(n, "e") || hasMod(n, "ec")) return expandable(n, cx, label, () => n.children.map((c) => render(c, cx2)));
+    const icon = label ? iconOf(n, cx) : null;
     return {
       t: "group",
       k: kOf(n, cx),
       cap: label || null,
       kids: n.children.map((c) => render(c, cx2)).filter(Boolean),
-      look: lookOf(cx, n.kS, n.line)
+      look: lookOf(cx, n.kS, n.line),
+      ...icon ? { icon } : {}
     };
   }
   function expandable(n, cx, label, makeKids) {
@@ -1863,7 +1871,8 @@
     const attrs = { ...described(node), ...tap ? { role: "button", tabindex: 0 } : {} };
     const on = hooks(node, D);
     let vn;
-    if (node.format === "image") vn = t("div", "ico img", node.text, { attrs, on });
+    if (node.format === "image" && node.src) vn = v("div", "ico img pic", [{ tag: "img", attrs: { src: node.src, alt: node.help || "" } }], { attrs, on });
+    else if (node.format === "image") vn = t("div", "ico img", node.text, { attrs, on });
     else if (node.format === "plain") vn = v("span", "txt", [t("span", "", node.text), helpSpan(node)], { attrs, on });
     else {
       const plainMark = node.format === "bold" || !D.md;
@@ -1925,8 +1934,10 @@
     const cls = "item" + (iconOnly ? " iconbtn" : node.variant === "button" ? " btn" : "");
     const tap = node.on && node.on.tap && tag === "div";
     const attrs = { ...described(node), ...tap ? { role: "button", tabindex: 0 } : {} };
-    const icon = rowIcon(node.icon, D);
-    const vn = v(tag, cls, [icon, rowMain(node, D, iconOnly), ...rowEnd(node, D)], { attrs, on: hooks(node, D) });
+    const pic = iconOnly && node.icon && node.icon.img;
+    const icon = iconOnly ? null : rowIcon(node.icon, D);
+    const main = pic ? v("span", "main", [picture(node.icon, "ico pic small"), helpSpan(node)]) : rowMain(node, D, iconOnly);
+    const vn = v(tag, cls, [icon, main, ...rowEnd(node, D)], { attrs, on: hooks(node, D) });
     return iconOnly && node.look && node.look.bg ? filledIcon(vn, node.look) : dress(vn, node.look);
   }
   function filledIcon(vn, look) {
@@ -1936,8 +1947,19 @@
     out.style = { ...out.style, "--fill": bg };
     return out;
   }
+  function picture(icon, cls) {
+    const img = {
+      tag: "img",
+      attrs: { src: icon.img, alt: "", loading: "lazy", decoding: "async" },
+      on: { error: (e) => {
+        e.target.style.display = "none";
+      } }
+    };
+    return v("span", cls, [t("span", "pl", icon.letter), img], { attrs: { "aria-hidden": "true" } });
+  }
   function rowIcon(icon, D) {
     if (!icon) return null;
+    if (icon.img) return picture(icon, "ico pic");
     if (icon.sym && D.msym) return t("span", "ico sym msym", icon.sym, { attrs: { "aria-hidden": "true" } });
     return t("span", "ico", icon.letter, { attrs: { title: icon.src || "icon" } });
   }
@@ -2406,7 +2428,8 @@
   }
   var drawField = (node, D) => dress(node.variant ? textBox(node, D) : plainField(node, D), node.look);
   function drawGroup(node, D) {
-    return dress(v("div", "grp", [node.cap ? t("div", "cap", node.cap) : null, ...node.kids.map((k) => draw(k, D))]), node.look);
+    const cap = node.cap && (node.icon ? v("div", "cap", [rowIcon(node.icon, D), t("span", "", node.cap)]) : t("div", "cap", node.cap));
+    return dress(v("div", "grp", [cap || null, ...node.kids.map((k) => draw(k, D))]), node.look);
   }
   function expHead(node, D) {
     const lbl = node.iconOnly ? glyph(D, node.label, "lbl") : t("span", "lbl", node.label);
@@ -2946,6 +2969,17 @@ span.txt:not(.mdt){white-space:pre-line}
 .row>.mv{margin-inline-start:auto}
 .ico.sym{background:none;border-radius:0;color:var(--m-on-surface-variant);font-size:calc(24px*var(--u));font-weight:normal}
 .ico.img{width:100%;height:calc(80px*var(--u))}
+/* Pictures (i@DATA with a picture's address): M3 avatar, round. 40 as a list item's leading
+   element (ListTokens LeadingAvatarSize 40), the text's line height on a caption or an
+   expandable header, 24 in an icon button. The letter sits under it for a failed load.
+   An I line with a picture: the style's width, M3 large shape (28). */
+.ico.pic{position:relative;width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;padding:0}
+.ico.pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.ico.pic>.pl{font-size:calc(14px*var(--t))}
+.cap:has(>.ico),.exh .main:has(.ico){display:flex;align-items:center;gap:calc(8px*var(--u))}
+.cap>.ico.pic,.exh>.ico.pic{width:1lh;height:1lh}
+.ico.pic.small{width:calc(24px*var(--u));height:calc(24px*var(--u))}
+.ico.img.pic{width:calc(100% - 32px*var(--u));margin-inline:calc(16px*var(--u));height:auto;aspect-ratio:1;border-radius:calc(28px*var(--u));background:var(--m-surface-container-high)}
 .warn{font-size:calc(12px*var(--t));color:var(--m-error);padding:calc(2px*var(--u))}
 /* M3 segmented list (ListTokens: gap 2, outer CornerLarge 16, inner CornerExtraSmall 4; sample fill surfaceContainer). Main screen only. */
 .seg>.screen :is(.item:not(.btn),.row){margin-inline:calc(16px*var(--u));width:auto;background:var(--m-surface-container);border-radius:calc(4px*var(--u))}
