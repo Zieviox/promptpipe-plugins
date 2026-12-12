@@ -33,7 +33,35 @@ first message.
 - The card sends the fields that are on, in this order: Description, Personality, Scenario, Example dialogue, System
   prompt. Then the lorebook entries that apply. The opening goes once, with your first message.
 - Post-history instructions go at depth 0: after the earlier messages, right before your message.
-- `{{char}}` is the card's name. `{{user}}` is "Your name" at the top of Settings.
+- `{{char}}` is the card's name. `{{user}}` is your persona's name (see Personas).
+
+## Personas
+
+A persona is who you are in a chat: a name, pronouns, a description and a picture.
+
+1. Open Settings › Library › Personas. Tap **New**, or tap **Import** to pick a SillyTavern personas file (the backup
+   that its Persona Management saves) together with the persona pictures. The app matches a picture to its persona by
+   the file name. A preview comes first.
+2. On a persona's page, tap **Use in each chat**. Then Settings shows "You are: ‹name›" at the top. Tap it to pick
+   another persona.
+3. To use another persona in one chat, open Quick edit. The panel "Persona for this chat" is above the card. Tap
+   **Replace**.
+
+- The persona's text goes right above the card's text: "[The user is ‹name› (‹pronouns›)]", then its description.
+  It has no block of its own. A reminder of the card block has a sub-reminder for the persona too.
+- `{{user}}` in a card, an opening or a description becomes the persona's name. With no persona, it is the name that
+  you set before personas came, else "User".
+- **Export** saves a SillyTavern personas file and a PNG picture for each persona in the export folder, in `personas`.
+
+## Make a character or a persona with AI
+
+Type `/character` or `/persona` in the message box, then what it is like. For example: `/persona a calm kitsune
+librarian`. To start from a picture, attach it with ⊕ › Attach files first. Send.
+
+The app starts a new chat on the same provider and sends the request as you typed it (no profile). The request asks
+for one JSON code block. Under a reply that has it, tap **Add … to Characters** or **Add … to Personas**. The
+preview opens. The first picture that you attached becomes the picture. To get another version, tap Send again on the
+reply.
 
 ## Toggles
 
@@ -71,5 +99,5 @@ and `PP.card_preview_open([found])`. The Card sites plugin uses them.
 
 ## Not in this version
 
-Shorter versions of cards for the context limit (they come in the next update), lorebook priorities, personas,
-groups, regex keys and secondary keys.
+Shorter versions of cards for the context limit (they come in the next update), lorebook priorities, groups, regex
+keys and secondary keys.

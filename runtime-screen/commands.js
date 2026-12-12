@@ -123,11 +123,53 @@ const draft_set = (text, fields = {}, quiet = false) => {
   );
 };
 
+// A command's word being typed in the box ("/char"), for the list of commands over it (D51).
+const command_text_get = (text) => (/^\/\w*$/.exec(String(text || "").trimStart()) || [""])[0];
+
 // Typed in the message box: the box shows it itself, so the screen is redrawn only when the box
-// goes empty or stops being empty (the send button and the edit bar change then).
+// goes empty or stops being empty (the send button and the edit bar change then), or the
+// command being typed changes (its list).
 const draft_type = (text) => {
-  const before = draft_get(PP.state_get());
-  draft_set(text, {}, !!before.text.trim() === !!String(text).trim());
+  const before = draft_get(PP.state_get()).text;
+  const empty = !!before.trim() === !!String(text).trim();
+  draft_set(text, {}, empty && command_text_get(before) === command_text_get(text));
+};
+
+// A command typed in the box ("/character a shy fox", D51): a plugin's command with that
+// `slash` word, and the words after it. Another "/word" goes as typed.
+const message_command_find = (text) => {
+  const m = /^\/(\w+)(?:\s+([\s\S]*))?$/.exec(text);
+  const command = m && (PP.plugin_commands || []).find((c) => c.slash === m[1].toLowerCase());
+  return command ? { command, text: (m[2] || "").trim() } : null;
+};
+
+const message_remove = (state) =>
+  PP.apply_try((s) => ({
+    state: { ...s, drafts: s.drafts.filter((d) => d.id !== (state.ui.chat || "new")) },
+    targets: [{ file: "drafts" }],
+  }));
+
+// The command runs with the words after it and the box's attachments; the box empties.
+const message_command_run = async (state, draft, typed) => {
+  await message_remove(state);
+  try {
+    await typed.command.run(PP.state_get(), { text: typed.text, attachments: draft.attachments });
+  } catch (error) {
+    PP.toast(`${typed.command.label}: ${PP.error_words(error)}`, true);
+  }
+};
+
+// A new chat with one message that goes as typed (the profile off for it), on the open chat's
+// provider: what a command typed in the box asks an AI for (D51). `name`: the chat's name.
+const chat_message_send = async ({ name, message, attachments = [] }) => {
+  const state = PP.state_get();
+  const chat = PP.id_create();
+  const own = { raw: true, provider: PP.provider_get(state, chat_get(state)) };
+  const made = await PP.apply_try((s) => PP.chat_create(s, { id: chat, name, message, own }));
+  if (!made) return;
+  PP.state_set((s) => ({ ...s, loaded: [...s.loaded, chat], ui: { ...s.ui, chat } }));
+  PP.message_send({ chat, message, attachments, replaces: null, plain: true });
+  await PP.outbox_save();
 };
 
 // Send what's in the box: a new chat is made with its first message (named after its first line).
@@ -135,6 +177,8 @@ const message_send = async (state) => {
   const draft = draft_get(state);
   const text = draft.text.trim();
   if (!text && !draft.attachments.length) return PP.toast("Type a message first");
+  const typed = message_command_find(text);
+  if (typed) return message_command_run(state, draft, typed);
   let chat = state.ui.chat;
   if (!chat) {
     chat = PP.id_create();
@@ -156,10 +200,7 @@ const message_send = async (state) => {
     plain: raw_get(PP.state_get()),
   });
   await PP.outbox_save();
-  await PP.apply_try((s) => ({
-    state: { ...s, drafts: s.drafts.filter((d) => d.id !== (state.ui.chat || "new")) },
-    targets: [{ file: "drafts" }],
-  }));
+  await message_remove(state);
 };
 
 const send_stop = (state) => {
@@ -544,6 +585,8 @@ PP.plugin_set({
     raw_set,
     draft_set,
     draft_type,
+    command_text_get,
+    chat_message_send,
     message_send_run: message_send,
   },
 });

@@ -39,26 +39,30 @@
     {
       "id": "cards",
       "name": "Character card",
-      "version": "2.2.1",
-      "description": "Character cards (V1, V2, V3; PNG or JSON) and lorebooks, in the Library. A chat uses a card. The character's picture and name start its opening and each reply. The profile's card block sets where the card goes; with no block, the card goes right above your message.",
+      "version": "2.3.0",
+      "description": "Character cards (V1, V2, V3; PNG or JSON), lorebooks and personas, in the Library. A chat uses a card and a persona. The character's picture and name start its opening and each reply; your persona's start your messages. The profile's card block sets where the card goes, with the persona right above it; with no block, they go right above your message.",
       "tags": [],
       "min_app": "0.9.0",
       "path": "cards",
       "built_in": true,
       "hashes": {
-        "plugin.json": "1ea71e83c3bd1cd8f55b7cd493a39f582806a1a1f1e36ccd4d6b287cc5ca6595",
+        "plugin.json": "17a6ad571a37d60d27a3b18207ffe2bc367ee4fa979cf4fe781f06b97ea8583b",
         "card-read.js": "a55971a28b23b0e678cab78d1b4035a668d2144ee464b77426e20e99c45c12bd",
-        "card-text.js": "04e747c2fa373a53270469dc393db4e0bc2471b99c0b2ecc5a0e8eb454ec591c",
-        "cards-store.js": "cb0eb52bbfe42f20f04b683afe7a50b851126002a673a2a9750c6e20b7e45c3f",
-        "cards.js": "cc2afd5fd9cfd3cde20dfde999a44ef37d47a26aff2fc7395920eb72246e39b6",
+        "card-text.js": "de9a8aa9f4dddfadb6e720547d1efa779e62a55b79503f593b62341e2c8606ba",
+        "cards-store.js": "413621f754aedc2ab438cd2a4f0309d5666713ce54dff47b242b348d2ed49235",
+        "cards.js": "c9812d178177432236b0509bb35c2dc9ae28044d4b85f0d853380ddf0d7edbb8",
         "cards-import.js": "87121ac47ae2c4847bf53a704401cb8ccf047bfc76c79e04752f903dd2a8799b",
         "cards-screen.js": "47a078af8104f44f0b4a69546644543ea08d5f7dc805b476241854c9c044b2fe",
         "cards-actions.js": "da181b68e0a26946cc07e8bd69df663b7b7e81cbf962adc7acfc4ff3f9488a75",
         "cards-chat.js": "44b95784466ea08bcb5400267352f53aab741f7dc82f6ed135e4d7d2107b3b87",
         "cards-lorebooks.js": "fc917df322a88be019e4256e32c27f23347bd4700b40d42e63a7b93452d381a6",
-        "cards.layout": "275c8a4c944ae71228f38039fd7be6d0d978bed4e6e507aeaba99fb1ac1cf42d",
-        "GUIDE.md": "5df145109448290246a3e9e073a16f14a1c7961cfdb34af0565c3c9da9649c38",
-        "CHANGELOG.md": "66f39b69c6c68d4b1ba38de2a4705e7c5d7d87b7c712819db901e71355de161c"
+        "cards-personas.js": "b27b1d0e0fe37e19275c89bb7968c7abf4faee5c382a90c344d0d37db7a4e48a",
+        "cards-personas-screen.js": "7dc76dee98493b791e5ec2ce4c4e96f715dfeba46829840aeac89bff104e1ea7",
+        "cards-personas-import.js": "83fba0dfbc9c35707b6d030af8ad6197c47146fba6f4013ca5f26ea7ed832a52",
+        "cards-make.js": "f941074890659b8af5a0b7e913b33a75b0e8cdd82b2b1bbe61fcc96bd82c66a9",
+        "cards.layout": "18bb44608995883d825f24963e860a67d40e86062616064761e23fc208d593eb",
+        "GUIDE.md": "4bc325b4cd8d72edf3b757bda8f05cc8d2a4f3cbef0fd837410a6cf2d4b2f768",
+        "CHANGELOG.md": "29009071d2a1346e2b0e40585417d385ace132aad3d38ff30dbdfb261f485acb"
       }
     },
     {
@@ -230,8 +234,8 @@
     {
       "id": "runtime-plugins",
       "name": "Plugins",
-      "version": "1.2.0",
-      "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, copying a built-in plugin to change it, and exporting any plugin as a zip or as text for an AI.",
+      "version": "1.3.0",
+      "description": "Plugins: the sources' catalogues, installing from a catalogue, a link, a zip or an AI's answer, updating, going back, copying a built-in plugin to change it, exporting any plugin as a zip or as text for an AI, and making one with \"/plugin\" in the message box (an AI writes it in a new chat; its answer installs from the reply).",
       "tags": [
         "runtime"
       ],
@@ -239,10 +243,11 @@
       "path": "runtime-plugins",
       "built_in": true,
       "hashes": {
-        "plugin.json": "a283a657fe03e37d02c00011cce2e4ded338d85978247e24ebb8cc4fb75c550c",
+        "plugin.json": "9bf7351e16894b173692a2dc37650f7e0e14e2877965d8bce86eef1bdaa16df1",
         "vendor/fflate.js": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83",
         "plugins.js": "4a0c30a72cecc51ffe6fa1011a076ad15db512ade1d4dd29f6318caf48f39f9f",
-        "export.js": "98c4213683dd1416ec582911003f689e095bd35ff94782b12b70fcb35248e5df"
+        "export.js": "98c4213683dd1416ec582911003f689e095bd35ff94782b12b70fcb35248e5df",
+        "make.js": "5e62c2560e9e285567365161463ac51195cdae1a8ea5fb4f319755667f074ce8"
       }
     },
     {
@@ -273,7 +278,7 @@
     {
       "id": "runtime-records",
       "name": "Records and settings",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "description": "The app's records: the generic record operations over every collection, the value that applies (linked or own), and saving each collection where its schema says.",
       "tags": [
         "runtime"
@@ -282,16 +287,16 @@
       "path": "runtime-records",
       "built_in": true,
       "hashes": {
-        "plugin.json": "bc701903671a82ef7eb8e0d9f2490bac004403b9e6209236941aa8be05a08bfa",
+        "plugin.json": "1f11aec9386fbccf5fb67c4264dd0fe7418b7f43bd77b1a887e20e552ac8b938",
         "records.js": "c2e50927f5f1550bd921f0592f11dc99cacb08433cd337f1b5615c7db4e9905e",
         "export.js": "b8020b12f7239ab745c48ddb34a26d2381644d4741188bb186195b39286e12ff",
-        "schemas.json": "8a817bf1a61a1cf2e8ba5773a9ec37865c561c0d0ec410363a259501a2b46526"
+        "schemas.json": "6bdd7353e0bdb2e080eb9018c606de73807d0abd42916e51908c88eb354b3660"
       }
     },
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.17.2",
+      "version": "1.18.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -301,33 +306,33 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "278ab731e9f16153cc9db4818c1e22672f8f80ea3a53d4c608cb6518cb11fcdf",
+        "plugin.json": "ee189e498a70bb94a46ac31987efbd2b2441a6b28453ef4f01d1d4ffd28f087f",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
         "vendor/iske.js": "4d5ecf2d2891b8142a7657dbbada9fcb6181f5682390c86f7d99cab226e3cf84",
         "screen.css": "c598fba27b830446bb228d89813200ca3ef3a8d646b0359dd0e0e68c4085c455",
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
-        "commands.js": "dc98d0b96f172bf4fae05cada909cd582dacc72728c3d2d77e91d23c70735b22",
+        "commands.js": "fcbf77473b771376df41e4db0fef251c3954b4c6f56fc4c1b7a293d09b4d2a2e",
         "actions.js": "60828cc5022867297a0640d2c03d3f4908647646315884291d74aaf73a0bb2e1",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "f66fe2364e29a7fed61e8619b94820b3fa0b2f5d7d2b4666ae0ed85e8de30be5",
+        "screen-data.js": "e262ca207708a3c64a72cd1ff70c72d2587236dc4bc70da6ca40f516f697a1d5",
         "find.js": "07dd03fe28c87587b603ad8cecbd87beff89b1034ce4f6a158684cea86397890",
         "app-data.js": "63235a6785fd86b5aba9300b9ed31fd9f03244ca6692f5b0eefa97f16075434b",
-        "sheet-data.js": "04c0f09bf7185d7161a2501d2cf14045846aa6aa1b51924a4340cc5266dc7888",
+        "sheet-data.js": "fb321e2a77210e7aa676ef807a6a277598c2996f05681a6e4f1709b6be006860",
         "profile-data.js": "e3044e97142dc1b18c09bb4cdec81a927d9bd18d88888093af6e1c26af311a7e",
         "plugin-data.js": "af38698897ad01e5a6fc50bebfac00a4bbc900788ba3d84e02518801fe40d569",
         "info-data.js": "5e26155cdbe0984215f939a05b56e9fd4a7580fec881514e65a5cd15117eb06d",
         "sheets.js": "68baafd00528c09fd1d5373fd52435e85bdc8935a38918172400295b62a26033",
-        "screen-functions.js": "cad19771cdeded63eb99a3ca1cba7303120af2bd17648c227eda20e1962e7124",
+        "screen-functions.js": "513a602973444bb67dad0047561795e93531af071f61829e55c38468e04f978f",
         "sheet-functions.js": "4ae0773e2c9d8c3e9930138278f528234c717721f8dcab51d5ce7ad5d1edc3c6",
         "profile-functions.js": "b4487ed6063f2994c50e070afd0f412bf502898ebc5c4112647d6a27205888ef",
         "plugin-functions.js": "e419b5b28e72a932269d8600059289e89edddf0e1339abfd81482fddaeb69e4b",
         "sheet-writes.js": "c4d8d3927aebf022fc9cab172ba5a4ffd2c27aa63d71eca7369da2c62183d0e6",
         "playground-data.js": "b52e69ba1cfb5f37d8ed79b682cca60ed6284e10f5b821554a4470e75699f5cf",
         "playground-writes.js": "46d6b8776e325446f396d3b33255c29414a600234f0b6e9d3d4a4b17fd9e5c19",
-        "screen.layout": "b408ba62f241ee6547be57b4226143a6a5cc4b5291671158ed27b264db95636b",
-        "settings.layout": "dbe9e372e26d3484db5933d72d18fc77b2e2ff84dcfd274b3a92c55e1783bd2f",
+        "screen.layout": "08a1a2adf56f350b7b885a11840049e3f5c3d9baddd38e23367b69eba48bad95",
+        "settings.layout": "946329f5b43aa6502457c6e7044bfbfd9d362409810e2b6d3ab94907001eb03e",
         "sheets.layout": "ef0d386bec7a44d0001933c9ac93095c707a92282be94a0c6712e18907996175",
         "screen.style": "881ae2647246a54466682f8d2d6647a3e73f5e89fe556c69d3b31d3b9d245b7f",
         "mount.js": "6ddd58cae8630724daafc95f33619f69135005f81e123aa6517d0c4e28ac95c4",

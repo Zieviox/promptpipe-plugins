@@ -73,6 +73,14 @@ const chat_character_get = (state, chat) =>
     .filter(Boolean)
     .reduce((who, hook) => hook(who, { chat }) || who, null);
 
+// Who you are in this chat (D50): a plugin's `persona_get` hook gives { name, picture } (your
+// persona); none: "You", with no picture.
+const chat_persona_get = (state, chat) =>
+  state.plugins
+    .map((p) => PP.hook_get(p.id, "persona_get"))
+    .filter(Boolean)
+    .reduce((who, hook) => hook(who, { chat }) || who, null);
+
 // A reply's caption: the character's name first when a card speaks (D35), then the provider and
 // the model.
 const caption_get = (character, site, model) =>
@@ -80,12 +88,14 @@ const caption_get = (character, site, model) =>
 
 // A turn as one item, your message and its reply, saved or a send shown as the turn it fills.
 // The thinking starts open while it thinks (THINK_OPEN), as it did on 2026-11-24 (df2c754).
-const turn_item_build = (state, turn, site, character) => {
+const turn_item_build = (state, turn, site, character, persona) => {
   const versions = PP.versions_get(state, turn);
   const many = versions.list.length > 1;
   const live = !!(turn.send && turn.send.status === "sending" && !turn.reply);
   return {
     ID: turn.id,
+    YOU: persona ? persona.name : "You",
+    YOU_PICTURE: persona ? persona.picture : "",
     MESSAGE: turn.message || "",
     SITE: caption_get(character, site, turn.model),
     PICTURE: character ? character.picture : "",
@@ -136,13 +146,13 @@ const actions_on = (state, i, count) => {
 };
 
 // Plugins' notes go on saved turns only; the sends come after them.
-const turn_items_build = (state, chat, turns, site, character) => {
+const turn_items_build = (state, chat, turns, site, character, persona) => {
   const saved = turns.filter((t) => !t.send);
   const { first, ...queue } = chat ? sends_build(state, chat.id) : { first: null };
   return turns.map((t, i) => {
     const notes = chat && !t.send ? turn_notes_get(state, chat, saved, i) : {};
     return {
-      ...turn_item_build(state, t, site, character),
+      ...turn_item_build(state, t, site, character, persona),
       ...(t.id === first && queue),
       BEFORE: (notes.before && notes.before.text) || "",
       AFTER: (notes.after && notes.after.text) || "",
@@ -157,6 +167,8 @@ const turn_items_build = (state, chat, turns, site, character) => {
 const opening_item_build = (character) => ({
   ID: "opening",
   OPENING: true,
+  YOU: "",
+  YOU_PICTURE: "",
   MESSAGE: "",
   SITE: character.sent ? character.name : `${character.name} · not sent yet`,
   PICTURE: character.picture,
@@ -180,10 +192,21 @@ const messages_get = (state) => {
   const plugin = plugin_get(state, chat);
   const site = plugin ? plugin.manifest.name : "AI";
   const character = chat_character_get(state, chat);
+  const persona = chat_persona_get(state, chat);
   // The chat as it will be: each send already the turn it fills, in its place (D11, D13).
   const view = PP.send_turns_add(state, id);
-  const turns = turn_items_build(view, chat, PP.turns_shown(view, id), site, character);
+  const turns = turn_items_build(view, chat, PP.turns_shown(view, id), site, character, persona);
   return character && character.opening ? [opening_item_build(character), ...turns] : turns;
+};
+
+// The commands over the message box while you type "/" and part of a command's word (D51): each
+// plugin command with a `slash` word that starts so. A tap puts the word in the box.
+const message_command_list = (text) => {
+  const word = PP.command_text_get(text).slice(1).toLowerCase();
+  if (!PP.command_text_get(text)) return [];
+  return (PP.plugin_commands || [])
+    .filter((c) => c.slash && c.slash.startsWith(word))
+    .map((c) => ({ NAME: `/${c.slash}`, SUB: c.label, WORD: c.slash }));
 };
 
 // ---------- the Chats drawer ----------
@@ -328,6 +351,7 @@ const data_get = (state) => {
     HELP_BUTTON: !!PP.setting_get(state, "help.button"),
     MESSAGES: messages_get(state),
     DRAFT: draft.text,
+    COMMAND_LIST: message_command_list(draft.text),
     EDITING: !!(draft.replaces && state.turns.find((t) => t.id === draft.replaces)),
     STOP: busy && !draft.text.trim(),
     UPDATES: ((state.catalogue && state.catalogue.updates) || []).length,

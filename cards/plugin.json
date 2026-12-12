@@ -1,13 +1,14 @@
 {
   "id": "cards",
   "name": "Character card",
-  "version": "2.2.1",
-  "description": "Character cards (V1, V2, V3; PNG or JSON) and lorebooks, in the Library. A chat uses a card. The character's picture and name start its opening and each reply. The profile's card block sets where the card goes; with no block, the card goes right above your message.",
+  "version": "2.3.0",
+  "description": "Character cards (V1, V2, V3; PNG or JSON), lorebooks and personas, in the Library. A chat uses a card and a persona. The character's picture and name start its opening and each reply; your persona's start your messages. The profile's card block sets where the card goes, with the persona right above it; with no block, they go right above your message.",
   "tags": [],
   "pp": 1,
   "min_app": "0.9.0",
   "default_place": "message",
   "details": [
+    { "key": "persona", "name": "Persona" },
     { "key": "description", "name": "Description" },
     { "key": "personality", "name": "Personality" },
     { "key": "scenario", "name": "Scenario" },
@@ -26,6 +27,10 @@
     "cards-actions.js",
     "cards-chat.js",
     "cards-lorebooks.js",
+    "cards-personas.js",
+    "cards-personas-screen.js",
+    "cards-personas-import.js",
+    "cards-make.js",
     "cards.layout",
     "GUIDE.md",
     "CHANGELOG.md"

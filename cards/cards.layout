@@ -1,7 +1,8 @@
 // The card screens (Herald's decisions; Gtex 2026-12-11 and 2026-12-12, design/DECISIONS.md D34
-// to D45): the Characters and Lorebooks sections of the Library, a card's page, an entry's page,
-// the preview of a card that comes in, the pick lists, and the chat's card in
-// Quick edit (below the profile's blocks, above Context limit). A picture is round in lists and
+// to D50): the Characters, Lorebooks and Personas sections of the Library, a card's page, an
+// entry's page, a persona's page, the previews of a card or a persona that comes in, the pick
+// lists, the chat's persona and card in Quick edit (below the profile's blocks, above Context
+// limit), and your persona on top of Settings. A picture is round in lists and
 // on ⊕, big and square on a card's page. Card sites are the Card sites plugin's (card-sites).
 // NOT TESTED on a phone, up for refinement.
 
@@ -21,6 +22,14 @@
 ##### @SUB T
 ### No lorebooks yet. T_hint -- hd@CARDS.LOREBOOKS
 ### New @lorebook_add "A new, empty lorebook" | Import @lorebook_import "Import World Info .json files" | Export @lorebook_list_export "Save all lorebooks as World Info files in the export folder"
+// Personas (D47 to D49): who you are in a chat. A card's {{user}} becomes your persona's name.
+## Personas -- e
+### Who you are in a chat. A card's {{user}} becomes your persona's name. T_hint
+### @PERSONAS.LIST L
+#### @NAME @persona_open -- i@PIC
+##### @SUB T
+### No personas yet. T_hint -- hd@PERSONAS.LIST
+### New @persona_add "A new persona" | Import @persona_import "Import a SillyTavern personas file, with the persona pictures" | Export @persona_list_export "Save all personas as a SillyTavern personas file in the export folder"
 
 # Card
 ## This card is not in the library now. T -- hd@CARDS.CARD.GONE-
@@ -104,6 +113,15 @@
 ## No lorebooks yet. Add one in Settings › Library › Lorebooks. T_hint -- hd@CARDS.LOREBOOKS_FREE
 
 # Quick edit -- ad7
+// The chat's persona, above its card (D48; Gtex 2026-12-12: "have another panel above the card
+// for persona instead of a block").
+## Persona for this chat
+### @PERSONAS.CHAT.NAME @persona_chat_open -- i@PERSONAS.CHAT.PIC hd@PERSONAS.CHAT.NONE
+#### @PERSONAS.CHAT.SUB T
+### -- hd@PERSONAS.CHAT.NONE
+#### Edit @persona_chat_open | Replace @persona_pick_chat
+### Pick a persona @persona_pick_chat -- hd@PERSONAS.CHAT.NONE-
+#### No persona yet: a card's {{user}} is “User”. T
 ## Card for this chat
 ### @CARDS.CHAT.LIST L
 #### @NAME @card_open -- i@PIC
@@ -114,3 +132,50 @@
 ###### @SUB T
 ### Pick a card @chat_card_list_open -- hd@CARDS.CHAT.NONE-
 ### Add a lorebook @chat_lorebook_list_open
+
+// Your persona on top of Settings, in place of Your name (D47; Gtex 2026-12-12: "instead of
+// just the name").
+# Settings -- ad1
+## @PERSONAS.YOU_ARE @persona_pick_default "Your persona: who you are in each chat. A card's {{user}} becomes its name" -- i@PERSONAS.PIC
+### Your persona in each chat. A card's {{user}} becomes its name. T
+
+# Persona
+## This persona is not in the library now. T -- hd@PERSONAS.PAGE.GONE-
+## @PERSONAS.PAGE.PICTURE I -- hd@PERSONAS.PAGE.PICTURE-
+## @PERSONAS.PAGE.NAME T -- hd@PERSONAS.PAGE.GONE
+## @PERSONAS.PAGE.SUB T_hint -- hd@PERSONAS.PAGE.GONE
+## @PERSONAS.PAGE.MINE_TEXT T_hint -- hd@PERSONAS.PAGE.MINE-
+## Use in each chat @persona_default_use -- hd@PERSONAS.PAGE.MINE
+### Your persona: each chat uses it, unless the chat picks another in Quick edit. T
+## Use in this chat @persona_chat_use -- hd@PERSONAS.PAGE.GONE
+### Only this chat. It takes the place of the chat's persona. T
+## Name @persona_name_open -- hd@PERSONAS.PAGE.GONE
+### @PERSONAS.PAGE.NAME T
+## Pronouns @persona_pronouns_open -- hd@PERSONAS.PAGE.GONE
+### @PERSONAS.PAGE.PRONOUNS T
+## Description @persona_description_open -- hd@PERSONAS.PAGE.GONE
+### @PERSONAS.PAGE.DESCRIPTION T
+## Choose a picture @persona_picture_pick "Pick a picture file" -- hd@PERSONAS.PAGE.GONE
+## Remove the picture @persona_picture_remove -- hd@PERSONAS.PAGE.PICTURE-
+## Duplicate @persona_copy -- hd@PERSONAS.PAGE.GONE
+## Delete from the library _error @persona_delete_open -- hd@PERSONAS.PAGE.GONE
+
+# Pick a persona
+## @PERSONAS.PICK_TITLE T_hint
+## @PERSONAS.LIST L
+### @NAME @persona_pick -- i@PIC
+#### @SUB T
+## @PERSONAS.PICK_DEFAULT @persona_pick_clear -- hd@PERSONAS.FOR_CHAT-
+## New persona @persona_add
+## No personas yet. Make one with New persona. T_hint -- hd@PERSONAS.LIST
+
+# Persona preview
+## Add this persona? T_hint
+## @PERSONAS.PREVIEW.PICTURE I -- hd@PERSONAS.PREVIEW.PICTURE-
+## @PERSONAS.PREVIEW.NAME T
+## @PERSONAS.PREVIEW.SUB T_hint -- hd@PERSONAS.PREVIEW.SUB-
+## @PERSONAS.PREVIEW.DESCRIPTION T
+## @PERSONAS.PREVIEW.CLASH T_hint -- hd@PERSONAS.PREVIEW.CLASH-
+## Add to the library @persona_save
+## Do not add it @persona_import_close
+### @PERSONAS.PREVIEW.LEFT T -- hd@PERSONAS.PREVIEW.LEFT-

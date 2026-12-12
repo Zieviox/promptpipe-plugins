@@ -139,6 +139,7 @@ const card_extra_list = (card) => Object.keys(card.data).filter((k) => !USED.has
 PP.plugin_set({
   functions: {
     card_fields_get: () => FIELDS,
+    macro_format,
     words_get,
     words_text_get,
     toggle_get,

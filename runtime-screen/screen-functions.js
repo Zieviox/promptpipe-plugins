@@ -136,6 +136,8 @@ const CHAT_FNS = {
   quick_edit: cmd("quick_edit"),
   bigger: cmd("composer_big"),
   send: cmd("send"),
+  // A command from the list over the box: its word in the box, for the words after it (D51).
+  draft_command_set: (s, item) => item && PP.draft_set(`/${item.WORD} `),
   // Send from the full-screen box: back to the chat to see the reply come in.
   send_big: () => {
     PP.sheet_close();

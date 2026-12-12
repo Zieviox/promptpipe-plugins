@@ -825,23 +825,18 @@ const edit_touch = async (page) => {
 
 // ---------- pages and sheets (D23 to D29) ----------
 
-// D23, D24: Settings shows Your name (a text field) on top, four items and a closed Advanced;
-// Appearance's defaults.
+// D23, D24: Settings shows your persona on top ("You are", D47), four items and a closed
+// Advanced; Appearance's defaults.
 const settings = async (page) => {
   await page.evaluate(() => PP.command_run("settings"));
   await wait(page, 900);
   const labels = (await words_get(page, ".phone > .screen .item .lbl")).filter(Boolean);
-  const items = labels.filter((w) => w !== "Your name").slice(0, 5);
+  const items = labels.filter((w) => !w.startsWith("You are: ")).slice(0, 5);
   assert.deepEqual(items, ["Profiles", "Plugins", "Library", "Provider", "Advanced"]);
   const text = await screen_text(page);
-  const name_at = text.indexOf("Your name");
-  assert.ok(name_at >= 0 && name_at < text.indexOf("Profiles"), "D23: Your name on top");
-  const fields = await page.evaluate(
-    () =>
-      document.querySelector("#iske-host").shadowRoot.querySelectorAll(".phone > .screen input")
-        .length,
-  );
-  assert.ok(fields >= 1, "D23: Your name is a text field");
+  const you_at = text.indexOf("You are: ");
+  assert.ok(you_at >= 0 && you_at < text.indexOf("Profiles"), "D23: your persona on top");
+  assert.doesNotMatch(text, /Your name/, "D23: no Your name field (D47 took its place)");
   assert.match(await screen_text(page), /Advanced\nexpand_more/, "Advanced starts closed");
   const look = await page.evaluate(() => [
     PP.setting_get(PP.state_get(), "appearance.scale"),
@@ -1018,11 +1013,15 @@ const send_text = async (page, text) => {
 const library_sections = async (page) => {
   await sheet_open(page, "prompts");
   const text = await screen_text(page);
-  assert.match(text, /Prompts[\s\S]*Characters[\s\S]*Lorebooks/, "D34: the sections in order");
+  assert.match(
+    text,
+    /Prompts[\s\S]*Characters[\s\S]*Lorebooks[\s\S]*Personas/,
+    "D34, D47: the sections in order",
+  );
   assert.equal(
     (text.match(/New\nImport\nExport/g) || []).length,
-    3,
-    "D34: New, Import, Export in each",
+    4,
+    "D34, D47: New, Import, Export in each",
   );
   assert.doesNotMatch(text, /not installed/, "D45: the stub only without the plugin");
   await all_close(page);
@@ -1193,7 +1192,186 @@ const card_sites = async (page) => {
   await all_close(page);
 };
 
-describe("the card decisions (design/DECISIONS.md D34 to D45)", () => {
+// ---------- D47 to D51: personas and the commands in the message box (Gtex 2026-12-12) ----------
+
+const AKARI = {
+  name: "Akari",
+  pronouns: "she/her",
+  description: "{{user}} is a calm kitsune.",
+  picture: PIC,
+};
+const BO = {
+  name: "Bo",
+  pronouns: "he/him",
+  description: "Bo is a sailor who knows {{char}}.",
+  picture: "",
+};
+
+// The API's next answer is this text (once), as the stand-in OpenAI-style provider gives it.
+const answer_next = (content) => {
+  const fetch = card_run.core.platform.http_fetch;
+  card_run.core.platform.http_fetch = (d) => {
+    if (d.url.endsWith("/models")) return fetch(d);
+    card_run.core.platform.http_fetch = fetch;
+    card_run.core.sent.push(JSON.parse(d.body || "{}"));
+    return { status: 200, body: JSON.stringify({ choices: [{ message: { content } }] }) };
+  };
+};
+
+// D47: the Personas section, a persona's page, your persona on top of Settings.
+const persona_library = async (page) => {
+  const id = await page.evaluate((p) => PP.persona_create(p), AKARI);
+  await sheet_open(page, "prompts");
+  assert.match(
+    await screen_text(page),
+    /Personas[\s\S]*Akari\nshe\/her · \{\{user\}\} is a calm kitsune\.\nNew\nImport\nExport/,
+    "D47: the section lists it",
+  );
+  await all_close(page);
+  await sheet_open(page, "Persona", { id });
+  const text = await screen_text(page);
+  for (const line of ["Use in each chat", "Use in this chat", "Name", "Pronouns", "Description"])
+    assert.ok(text.includes(`\n${line}\n`), `D47: ${line} on the page`);
+  assert.ok(await shadow_has(page, ".screen .ico.img.pic img"), "D47: the big picture");
+  await tap_text(page, "Use in each chat");
+  await all_close(page);
+  await page.evaluate(() => PP.command_run("settings"));
+  await wait(page, 900);
+  assert.match(
+    await screen_text(page),
+    /Settings\n.*\nYou are: Akari\n/,
+    "D47: on top of Settings",
+  );
+  await all_close(page);
+};
+
+// D48, D50: the chat's persona above its card in Quick edit; its text right above the card's;
+// your message starts with its name and picture.
+const persona_chat = async (page) => {
+  await page.evaluate((p) => PP.persona_create(p), BO);
+  await page.evaluate(() => PP.command_run("chat_new"));
+  const card = await page.evaluate(() => PP.card_list(PP.state_get())[0].id);
+  await page.evaluate(
+    (id) => PP.chat_card_set(null, [{ card: id, toggles: {}, opening: 0 }]),
+    card,
+  );
+  await page.evaluate(() => PP.command_run("quick_edit"));
+  await wait(page, 900);
+  const text = await screen_text(page);
+  assert.ok(
+    text.indexOf("Persona for this chat") < text.indexOf("Card for this chat"),
+    "D48: above the card",
+  );
+  assert.match(
+    text,
+    /Persona for this chat\n.*\n?Akari\nYour persona in Settings\nEdit\nReplace/,
+    "D48: the panel",
+  );
+  await tap_text(page, "Replace");
+  await tap_text(page, "Bo");
+  assert.match(await screen_text(page), /Bo\nThis chat's own persona/, "D48: this chat's own");
+  await all_close(page);
+  await send_text(page, "Hi");
+  assert.match(
+    last_sent(),
+    /\n\n\[The user is Bo \(he\/him\)\]\nBo is a sailor who knows Mira\.\n\n\[Character: Mira\][\s\S]*opened with: Hello, Bo\.\]\n\nHi$/,
+    "D48: the persona right above the card; {{user}} is its name",
+  );
+};
+
+// D50: your message starts with your persona's name and picture (the chat persona_chat left
+// open). Waits for Iske: its `pl` look hides a bubble's caption (asked Prism 2026-12-12).
+const persona_caption = async (page) => {
+  const caps = await words_get(page, ".grp:has(>.bubble) > .cap");
+  assert.ok(caps.includes("Bo"), `D50: the caption's name: ${caps}`);
+  const shown = await page.evaluate(() => {
+    const root = document.querySelector("#iske-host").shadowRoot;
+    const cap = root.querySelector(".grp:has(>.bubble) > .cap");
+    return !!cap && cap.getBoundingClientRect().height > 0 && !!cap.querySelector(".ico");
+  });
+  assert.ok(shown, "D50: shown, with the picture");
+};
+
+// D49: a SillyTavern personas file with its picture comes in through the preview.
+const persona_import = async (page) => {
+  const file = {
+    personas: { "ann.png": "Ann" },
+    persona_descriptions: { "ann.png": { description: "Ann reads maps.", title: "" } },
+    default_persona: "ann.png",
+  };
+  card_run.core.picked = [
+    { name: "personas.json", data: Buffer.from(JSON.stringify(file)).toString("base64") },
+    { name: "ann.png", data: PIC.split(",")[1] },
+  ];
+  await sheet_open(page, "prompts");
+  await page.getByText("Import", { exact: true }).nth(3).click();
+  await wait(page, 1200);
+  const text = await screen_text(page);
+  assert.match(
+    text,
+    /Add this persona\?\n[\s\S]*Ann\npersonas\.json\nAnn reads maps\./,
+    "D49: the preview",
+  );
+  assert.ok(await shadow_has(page, ".screen .ico.img.pic img"), "D49: its picture");
+  await tap_text(page, "Add to the library");
+  const ann = await page.evaluate(() =>
+    PP.persona_list(PP.state_get()).find((p) => p.name === "Ann"),
+  );
+  assert.ok(ann && ann.data.picture.startsWith("data:image/"), "D49: added, with its picture");
+  card_run.core.picked = [];
+  await all_close(page);
+};
+
+// D51: "/" lists the commands; /persona asks the AI in a new chat, as typed; the reply's line
+// opens the preview. /character and /plugin replies get their lines too.
+const persona_command = async (page) => {
+  await page.locator("#iske-host textarea").first().fill("/");
+  await page.evaluate(() => PP.draft_type("/"));
+  await wait(page);
+  assert.match(
+    await screen_text(page),
+    /\/plugin\nMake a plugin with AI\n\/character\nMake a character with AI\n\/persona\nMake a persona with AI/,
+    "D51: the list over the box",
+  );
+  await tap_text(page, "/persona");
+  assert.equal(await page.evaluate(() => PP.draft_get(PP.state_get()).text), "/persona ");
+  answer_next(
+    'Here:\n```json\n{"persona": {"name": "Kit", "pronouns": "they/them", "description": "Kit is quiet."}}\n```',
+  );
+  await send_text(page, "/persona a quiet fox");
+  const chat = await page.evaluate(() => PP.chat_get(PP.state_get()));
+  assert.equal(chat.name, "Make a persona: a quiet fox", "D51: a new chat");
+  assert.ok(chat.own.raw, "D51: as typed, the profile off");
+  assert.match(
+    last_sent(),
+    /^Make a persona for me[\s\S]*My description: a quiet fox$/,
+    "D51: only the request",
+  );
+  await tap_text(page, "Add “Kit” to Personas");
+  assert.match(
+    await screen_text(page),
+    /Add this persona\?[\s\S]*Kit\nthey\/them/,
+    "D51: the preview",
+  );
+  await tap_text(page, "Add to the library");
+  assert.ok(
+    await page.evaluate(() => PP.persona_list(PP.state_get()).some((p) => p.name === "Kit")),
+  );
+  const card = {
+    spec: "chara_card_v2",
+    data: { name: "Rook", description: "A crow.", first_mes: "Caw." },
+  };
+  answer_next("```json\n" + JSON.stringify(card) + "\n```");
+  await send_text(page, "/character a crow");
+  assert.match(await screen_text(page), /Add “Rook” to Characters/, "D51: a card's line");
+  answer_next(
+    'plugin.json\n```json\n{"id": "hello", "name": "Hello", "version": "1.0.0", "files": []}\n```',
+  );
+  await send_text(page, "/plugin says hello");
+  assert.match(await screen_text(page), /Install the plugin “Hello”/, "D51: a plugin's line");
+};
+
+describe("the card and persona decisions (design/DECISIONS.md D34 to D51)", () => {
   before(async () => {
     await run_start(card_run, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
   });
@@ -1208,4 +1386,13 @@ describe("the card decisions (design/DECISIONS.md D34 to D45)", () => {
   test("D42: a reminder every message", () => reminder_every(card_run.page));
   test("D43: the context limit's note, dot and numbers", () => limit_over(card_run.page));
   test("D44: card sites", () => card_sites(card_run.page));
+  test("D47: personas in the Library and on top of Settings", () => persona_library(card_run.page));
+  test("D48: the chat's persona, above the card", () => persona_chat(card_run.page));
+  test(
+    "D50: your persona's name and picture start your message",
+    { todo: "waits for Iske: pl hides a bubble's caption (asked Prism 2026-12-12)" },
+    () => persona_caption(card_run.page),
+  );
+  test("D49: a SillyTavern personas file", () => persona_import(card_run.page));
+  test("D51: the commands in the message box", () => persona_command(card_run.page));
 });

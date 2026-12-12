@@ -2,12 +2,22 @@
   "version": 1,
   "settings": [
     {
+      "key": "user.persona",
+      "type": "text",
+      "label": "Your persona",
+      "default": "",
+      "section": "Settings",
+      "hidden": true,
+      "description": "The persona each chat uses (its id), unless the chat picks another. A card's {{user}} becomes its name."
+    },
+    {
       "key": "user.name",
       "type": "text",
       "label": "Your name",
       "default": "",
       "section": "Settings",
-      "description": "A card's {{user}} becomes this name. Empty: \"User\"."
+      "hidden": true,
+      "description": "The name a card's {{user}} became before personas (D23); used while you have no persona."
     },
     {
       "key": "storage.chats_folder",

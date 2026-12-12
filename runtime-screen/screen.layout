@@ -10,6 +10,7 @@
 ## Say hello: type a message and send. T_hint -- hd@MESSAGES
 
 // Your message is a bubble on the right; the reply is plain Markdown under the provider's name.
+// With a persona, its picture and name start your messages (D50); else "You".
 // With a card, the character speaks: its picture and name start its opening and each reply (D35);
 // the opening is the first item, "not sent yet" until your first message takes it (D39).
 // A reply is one reply from the tap of Send (Gtex 2026-12-11, D11 in design/DECISIONS.md): every
@@ -22,7 +23,7 @@
 ### @BEFORE @turn_before -- hd@BEFORE-
 ### -- hd@QUEUE-
 #### @QUEUE T_hint | Pause @queue_pause "Hold the waiting messages" -- hd@PAUSE- | Resume @queue_resume "Let the waiting messages go" -- hd@RESUME-
-### You -- hd@OPENING
+### @YOU -- hd@OPENING i@YOU_PICTURE
 #### @MESSAGE T -- bu ec
 #### ⧉ @copy_mine "Copy your message" | ✎ @edit_mine "Edit and send again: it starts a branch"
 ### @SITE -- i@PICTURE
@@ -38,9 +39,13 @@
 ##### Add tag @tag_add
 #### @AFTER @turn_after -- hd@AFTER-
 
-// The message bar, stuck to the bottom.
+// The message bar, stuck to the bottom. Typing "/" lists the commands a plugin offers there
+// (D51); a tap puts the command's word in the box, and Send runs it with the words after it.
 ## Editing your message · sent as a new version of it T_hint -- hd@EDITING- | ✕ @edit_cancel -- hd@EDITING-
 ## Bar -- ab fl
+### @COMMAND_LIST L -- hd@COMMAND_LIST-
+#### @NAME @draft_command_set
+##### @SUB T
 ### ⊕ @quick_edit "Quick Edit: the profile's blocks, the chat's card, and files to add" -- bd@LIMIT_HIT i@CHARACTER_PICTURE | Message t :: @DRAFT -- ml6 | ⤢ @bigger "Bigger or smaller message box" | ↑ b_send @send -- hd@STOP "Send" | ■ b_send @stop -- hd@STOP- "Stop the reply"
 ### Send U ctrl+enter @send
 

@@ -91,10 +91,14 @@ const chat_card_list = (state, chat) => {
   return fresh ? state.cards_new || [] : [];
 };
 
-// Which cards a chat uses, saved with the chat, or kept for the chat not made yet.
+// Which cards a chat uses, saved with the chat (its persona stays), or kept for the chat not
+// made yet.
 const chat_card_set = (chat, uses) =>
   chat
-    ? library_run((s) => PP.chat_data_set(s, chat.id, ID, { cards: uses }), "the chat's card")
+    ? library_run((s) => {
+        const own = PP.chat_data_get(s, chat.id, ID) || {};
+        return PP.chat_data_set(s, chat.id, ID, { ...own, cards: uses });
+      }, "the chat's card")
     : PP.state_set((s) => ({ ...s, cards_new: uses }));
 
 // A use changed one way: `change` gets it and gives the new one.
@@ -104,18 +108,18 @@ const chat_card_item_set = (state, chat, card, change) =>
     chat_card_list(state, chat).map((u) => (u.card === card ? change(u) : u)),
   );
 
-// The first message of a chat: the blank chat's pick goes with the chat, and each use is marked
-// `opened` (its opening goes with this message, D39).
+// The first message of a chat: the blank chat's picks (its cards and persona, D48) go with the
+// chat, and each use is marked `opened` (its opening goes with this message, D39).
 const chat_card_save = (state, chat) => {
   if (!chat) return;
   const own = PP.chat_data_get(state, chat.id, ID);
   const uses = own ? own.cards.map(card_use_read) : state.cards_new || [];
-  if (!uses.length || uses.every((u) => u.opened)) return;
-  if (!own) PP.state_set((s) => ({ ...s, cards_new: [] }));
-  return chat_card_set(
-    chat,
-    uses.map((u) => ({ ...u, opened: true })),
-  );
+  const persona = own ? own.persona : state.persona_new;
+  if (!own) PP.state_set((s) => ({ ...s, cards_new: [], persona_new: "" }));
+  if ((!uses.length || uses.every((u) => u.opened)) && (own || !persona)) return;
+  const opened = uses.map((u) => ({ ...u, opened: true }));
+  const data = { ...(own || {}), cards: opened, ...(persona ? { persona } : {}) };
+  return library_run((s) => PP.chat_data_set(s, chat.id, ID, data), "the chat's card");
 };
 
 PP.plugin_set({

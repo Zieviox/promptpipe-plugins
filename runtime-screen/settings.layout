@@ -4,15 +4,14 @@
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
 # Settings
-// Your name, then four on show; the rest closed under Advanced (D23 in DECISIONS.md).
-## Your name t :: @USER.NAME
-### A card's {{user}} becomes this name T
+// Four on show; the rest closed under Advanced (D23 in DECISIONS.md). The Character card plugin
+// puts your persona on top (D47).
 ## Profiles @profile_edit
 ### Each profile's blocks, in the order they're sent T
 ## Plugins > -- n@UPDATES
 ### Install, update and remove plugins T
 ## Library >
-### Prompts, characters and lorebooks you keep T
+### Prompts, characters, lorebooks and personas you keep T
 ## Provider > Provider settings
 ### Model, the site page, pages at once, waiting T
 ## Advanced -- ec

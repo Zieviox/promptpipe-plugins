@@ -1,5 +1,19 @@
 # Character card: changelog
 
+## 2.3.0 (2026-12-12)
+
+From Gtex (18:50 to 18:56): "a section in the library called personas", "a panel above the card
+for persona instead of a block", "command list support where the user can make things with Ai".
+- Personas (D47 to D50): the Library's Personas section, a persona's page, "You are" on top of
+  Settings (in place of Your name), the persona panel in Quick edit above the card, the persona's
+  text right above the card's text, {{user}} as its name. Import a SillyTavern personas file with
+  its pictures; Export the same. New files: cards-personas.js, cards-personas-screen.js,
+  cards-personas-import.js.
+- `/character` and `/persona` in the message box (D51): the request goes in a new chat; a reply
+  with a card or a persona gets "Add … to Characters" or "Add … to Personas". New file:
+  cards-make.js.
+- The block's details start with "persona", for a sub-reminder of it.
+
 ## 2.2.1 (2026-12-12)
 
 - A card whose picture can't be made says why: `card_bytes_read` gives `picture_error`, and the
