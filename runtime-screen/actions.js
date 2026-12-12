@@ -278,13 +278,28 @@ const region_get = () => {
   return { l: 0, t: Math.min(1, top / Math.max(1, innerHeight)), r: 1, b: 1 };
 };
 
+// The page's report, or with `whole` its HTML, with a visible wait and a time limit (Gtex
+// 2026-12-12: "Copy page report is not copying anything... It's also not saving page code"):
+// the platform waits up to 2.5 min for a page that does not answer, and nothing showed meanwhile.
+const REPORT_LIMIT_MS = 15000;
+const report_read = async (id, whole = false) => {
+  PP.toast(whole ? "Reading the page's code…" : "Reading the page…");
+  let timer = null;
+  const late = new Promise((done) => (timer = setTimeout(() => done("late"), REPORT_LIMIT_MS)));
+  const got = await Promise.race([PP.call_try("site_report_build", { page: id, whole }), late]);
+  clearTimeout(timer);
+  if (got !== "late") return got;
+  PP.toast("The page did not answer in 15 s. Reload it with ↻, then try again.", true);
+  return null;
+};
+
 // The page's outline (a provider's own report wins, UC46), headed with the provider and address,
 // for whoever fixes the provider plugin.
 const page_report_copy = async (id) => {
   const state = PP.state_get();
   const page = state.pages.find((p) => p.id === id);
   if (!page) return PP.toast("No page to report", true);
-  const report = await PP.call_try("site_report_build", { page: id });
+  const report = await report_read(id);
   const plugin = state.plugins.find((p) => p.id === page.provider);
   const name = plugin ? plugin.manifest.name : "the site";
   const text = report && `Page report for ${name} (${report.url})\n\n${report.report}`;
@@ -303,7 +318,7 @@ const page_save = async (id) => {
   const state = PP.state_get();
   const page = state.pages.find((p) => p.id === id);
   if (!page) return PP.toast("No page to save", true);
-  const got = await PP.call_try("site_report_build", { page: id, whole: true });
+  const got = await report_read(id, true);
   if (!got) return;
   const stamp = PP.time_get()
     .slice(0, 19)
