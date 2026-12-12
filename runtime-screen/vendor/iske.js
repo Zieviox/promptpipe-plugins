@@ -1121,11 +1121,14 @@
   }
   function liftOf(L, pos, kids2) {
     if (!L.lift) return { kids: kids2 };
-    const first = kids2[0];
+    const lone = kids2[0] && kids2[0].t === "group" && !kids2[0].cap && kids2[0].kids.length === 1;
+    const first = lone ? kids2[0].kids[0] : kids2[0];
     const hold = first && first.on && first.on.hold;
     if (!hold) return { kids: kids2, lift: { pos } };
     const { hold: _, ...on } = first.on;
-    return { kids: [{ ...first, on }, ...kids2.slice(1)], lift: { pos, hold, from: first.k } };
+    const bare = { ...first, on };
+    const top = lone ? { ...kids2[0], kids: [bare] } : bare;
+    return { kids: [top, ...kids2.slice(1)], lift: { pos, hold, from: first.k } };
   }
   function listBody(n, cx, k) {
     const { items, path } = listItems(n, cx);
@@ -2200,16 +2203,12 @@
       done = true;
       fire();
     }, ms);
-    const stop = () => {
+    const stop = (ev) => {
       clearTimeout(timer);
-      el.removeEventListener("pointerup", stop);
-      el.removeEventListener("pointerleave", stop);
+      ["pointerup", "pointerleave", "pointercancel"].forEach((t2) => el.removeEventListener(t2, stop));
+      if (done && ev.type === "pointerup") swallowClick(el);
     };
-    el.addEventListener("pointerup", stop);
-    el.addEventListener("pointerleave", stop);
-    el.addEventListener("click", (ev) => {
-      if (done) ev.stopImmediatePropagation();
-    }, { capture: true, once: true });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((t2) => el.addEventListener(t2, stop));
   }
   function dropTarget(x, y, group, row) {
     const el = row.getRootNode().elementFromPoint(x, y);
@@ -2302,9 +2301,16 @@
     const eat = (ev) => {
       ev.stopImmediatePropagation();
       ev.preventDefault();
+      done();
     };
-    el.addEventListener("click", eat, { capture: true, once: true });
-    setTimeout(() => el.removeEventListener("click", eat, { capture: true }), 400);
+    const done = () => {
+      clearTimeout(timer);
+      el.removeEventListener("click", eat, { capture: true });
+      window.removeEventListener("pointerdown", done, { capture: true });
+    };
+    const timer = setTimeout(done, 400);
+    el.addEventListener("click", eat, { capture: true });
+    window.addEventListener("pointerdown", done, { capture: true });
   }
   function keyCombo(e) {
     const k = e.key.toLowerCase();

@@ -529,6 +529,39 @@ const folder_edit = async (page) => {
   await chat_open(page, "c1");
 };
 
+// A finger on the element's middle for `ms`, then lifted (touch, as on the phone: a long press
+// fires no click afterwards, which a mouse does).
+const touch_press = async (page, locator, ms) => {
+  const box = await locator.boundingBox();
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+  await wait(page, ms);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+  await wait(page, 700);
+};
+
+// D30 on touch: after a hold, ONE tap on ✎ opens the folder's menu and the chat's sheet (Gtex
+// 2026-12-12 on the phone: "rename needs two taps").
+const edit_touch = async (page) => {
+  await drawer_open(page);
+  await touch_press(page, folder_head(page, "Drafts"), 700);
+  const folder_edit = page.locator(".drawer .exh", { hasText: "Drafts" }).locator(".iconbtn");
+  await touch_press(page, folder_edit.filter({ hasText: "edit" }), 60);
+  assert.deepEqual(await sheets_get(page), ["folder"], "one tap opens the folder's menu");
+  await page.evaluate(() => PP.ui_set(() => ({ selection: { on: false, ids: [], folders: [] } })));
+  await all_close(page);
+  await drawer_open(page);
+  await touch_press(page, chat_row(page, "Plain test"), 700);
+  const chat_edit = page.locator(CHAT_ROW, { hasText: "Plain test" }).locator(".iconbtn");
+  await touch_press(page, chat_edit.filter({ hasText: "edit" }), 60);
+  assert.deepEqual(await sheets_get(page), ["chat"], "one tap opens the chat's sheet");
+  await page.evaluate(() => PP.ui_set(() => ({ selection: { on: false, ids: [], folders: [] } })));
+  await all_close(page);
+  await chat_open(page, "c1");
+};
+
 // ---------- pages and sheets (D23 to D29) ----------
 
 // D23, D24: Settings shows four items and a closed Advanced; Appearance's defaults.
@@ -653,6 +686,7 @@ describe("the decisions (design/DECISIONS.md)", () => {
   test("D30: a hold picks a folder too", () => folder_hold(run.page));
   test("D30: a picked chat's ✎", () => chat_edit(run.page));
   test("D30: a picked folder's ✎", () => folder_edit(run.page));
+  test("D30: on touch, one tap on ✎ after a hold", () => edit_touch(run.page));
   test("D23, D24: Settings and Appearance's defaults", () => settings(run.page));
   test("D25: filled text fields", () => fields_filled(run.page));
   test("D28: block lists reorder as a mode", () => reorder_mode(run.page));
