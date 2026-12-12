@@ -1,7 +1,7 @@
 {
   "id": "cards",
   "name": "Character card",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "Character cards (V1, V2, V3; PNG or JSON) and lorebooks, in the Library. A chat uses a card. The character's picture and name start its opening and each reply. The profile's card block sets where the card goes; with no block, the card goes right above your message.",
   "tags": [],
   "pp": 1,

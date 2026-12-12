@@ -102,3 +102,97 @@ test("Chub's card pages show the Import to PP button", () => {
   assert.ok(pages.some((p) => p.test("https://chub.ai/characters/ann/kai-1234")));
   assert.ok(!pages.some((p) => p.test("https://chub.ai/characters")));
 });
+
+// ---------- the other sites (card-fetcher's site logic): what the page sends, to the card ----------
+
+const site_import = (pp, payload) =>
+  card_import(pp, { url: "https://example.org/", id: "ann/kai", ...payload });
+
+test("Character Tavern: the site's fields over the picture's card, its openings first", async () => {
+  const png = png_build({
+    spec: "chara_card_v2",
+    data: { name: "Kai", description: "Old.", first_mes: "Hi.", alternate_greetings: ["Yo."] },
+  });
+  const data = {
+    id: 7,
+    name: "Kai the cook",
+    definition_character_description: "New.",
+    definition_first_message: "",
+    description: "Notes.",
+  };
+  const more = { openings: ["Hey.", "Yo."] };
+  const found = await site_import(pp_build(), { site: "character-tavern", data, more, png });
+  assert.equal(found.card.data.description, "New.");
+  assert.equal(found.card.data.first_mes, "Hi.", "a blank site field keeps the card's");
+  assert.equal(found.card.data.creator_notes, "Notes.");
+  assert.deepEqual(found.card.data.alternate_greetings, ["Hey.", "Yo."]);
+  assert.equal(found.name, "kai.png");
+});
+
+test("WyvernChat: no card in the picture, so the card is the site's data", async () => {
+  const pp = pp_build(() => ({ status: 200, body: Buffer.from("not a png").toString("base64") }));
+  const entry = { keys: ["soup"], content: "Kai makes soup.", priority: 5, insertion_order: 2 };
+  const data = {
+    chat_name: "Kai",
+    description: "A cook.",
+    first_mes: "Hi.",
+    character_note: "Stay warm.",
+    shared_info: "Group text.",
+    lorebooks: [{ name: "Food", entries: [entry] }],
+    lexicon: [{ keys: ["pan"], content: "A pan." }],
+  };
+  const found = await site_import(pp, { site: "wyvern", data, pictures: ["https://x.org/a.png"] });
+  const card = found.card.data;
+  assert.equal(found.card.format, "V2");
+  assert.equal(card.name, "Kai");
+  assert.equal(card.first_mes, "Hi.");
+  assert.equal(card.creator_notes, "Group text.");
+  assert.deepEqual(card.extensions.depth_prompt, {
+    prompt: "Stay warm.",
+    depth: 4,
+    role: "system",
+  });
+  assert.equal(card.character_book.entries.length, 2);
+  assert.equal(card.character_book.entries[0].insertion_order, 5);
+  assert.equal(card.character_book.entries[0].extensions.depth, 2);
+  assert.ok(pp.sent.some((s) => s.name === "http_fetch" && s.data.url === "https://x.org/a.png"));
+});
+
+test("PepHop and NyaiMe: their field names; NyaiMe's post text before the creator notes", async () => {
+  const pephop = { name: "Kai", personality: "A cook.", first_message: "Hi." };
+  const p = await site_import(pp_build(), { site: "pephop", data: pephop });
+  assert.equal(p.card.data.description, "A cook.");
+  assert.equal(p.card.data.first_mes, "Hi.");
+  const png = png_build({ spec: "chara_card_v2", data: { name: "Kai", creator_notes: "Mine." } });
+  const post = { Title: "Kai post", Content: "From the post." };
+  const n = await site_import(pp_build(), { site: "nyaime", data: post, png });
+  assert.equal(n.card.data.creator_notes, "From the post.\n\nMine.");
+});
+
+test("a site page that could not read the card says what it got", async () => {
+  const pp = pp_build();
+  await site_import(pp, { site: "aicc", error: "answered 404" });
+  assert.match(pp.toasts[0], /could not read the card\. Page: answered 404\./);
+});
+
+test("each site's card page pattern finds the card's id", () => {
+  const ids = {
+    chub: ["https://venus.chub.ai/characters/ann/kai-12", "ann/kai-12"],
+    "character-tavern": ["https://character-tavern.com/character/ann/Kai%20V4", "ann/Kai%20V4"],
+    wyvern: ["https://app.wyvern.chat/characters/_B8BVCYHCqLJLg84Cft3rk", "_B8BVCYHCqLJLg84Cft3rk"],
+    pephop: [
+      "https://pephop.ai/characters/75882045-96ef-41eb-bb23-ca1a3fe67aee_character-jessie",
+      "75882045-96ef-41eb-bb23-ca1a3fe67aee",
+    ],
+    nyaime: ["https://nyai.me/ai/bots/Test_aru", "Test_aru"],
+    aicc: [
+      "https://aicharactercards.com/charactercards/confession/linux4life/nora/",
+      "confession/linux4life/nora",
+    ],
+  };
+  for (const site of pp_build().card_site_list()) {
+    const [url, id] = ids[site.id];
+    const m = site.card_pages.map((p) => url.match(new RegExp(p))).find(Boolean);
+    assert.equal(m && m[1], id, site.id);
+  }
+});

@@ -66,7 +66,8 @@ On a card's page, open **Export**: a PNG card, JSON V3 or JSON V2. The files go 
 ## For other plugins
 
 This plugin shares `PP.card_link_read(url)`, `PP.card_bytes_read(bytes, name)`, `PP.card_node_read(node, project)`
-(a card from Chub's public data) and `PP.card_preview_open([found])`. The Card sites plugin uses them.
+(a card from Chub's public data), `PP.card_picture_create(bytes)` (a card's picture from a picture file)
+and `PP.card_preview_open([found])`. The Card sites plugin uses them.
 
 ## Not in this version
 

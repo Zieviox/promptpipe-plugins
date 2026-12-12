@@ -18,8 +18,8 @@
     {
       "id": "card-sites",
       "name": "Card sites",
-      "version": "1.1.1",
-      "description": "Opens a card site (Chub) in the site view and adds an Import to PP button on its card pages. The card goes to the Character card plugin's preview. Needs the Character card plugin (2.1.1 or newer).",
+      "version": "1.2.0",
+      "description": "Opens a card site in the site view and adds an Import to PP button on its card pages: Chub, Character Tavern, WyvernChat, PepHop, NyaiMe and AI Character Cards. The card goes to the Character card plugin's preview. Needs the Character card plugin (2.2.0 or newer).",
       "tags": [
         "passive"
       ],
@@ -27,37 +27,38 @@
       "path": "card-sites",
       "built_in": true,
       "hashes": {
-        "plugin.json": "add3eaf58960ee8fe8000e9a18f783f6e8429cdd001e1925919c7a33ccbeb0a8",
-        "cards-sites.js": "b6aabace6d14047fdf2bb1c2ff52caaf38a3d75aa76e9b690f01739ae6a203fa",
-        "card-sites-page.js": "6a36f9b5c3b266cee6e8dec85e7cd34d70ce2d78a43b69a37cbec9bfb4cb2377",
+        "plugin.json": "89dd5ef8b61ccc3874c81d8a62d778f5081b8410ddc32f6e7831b84b38392072",
+        "cards-sites-build.js": "219adc81edcac6dd69abdc4d47c7dd7b223a5aeb7288ea32c5ab56c9abcb1e27",
+        "cards-sites.js": "fe499757c2425a19a237de31765c8578bb8a3726ae712ac694dc84920d00f615",
+        "card-sites-page.js": "7ee60fa98155ba1ae4a4efcc6a6b25827d5eda04ef93f35a68c7db9916fce25c",
         "card-sites.layout": "6707ffec39d03d78699d263cd52f2b68c18a0eb7631620596846a9e70a7e8adf",
-        "GUIDE.md": "ba2eb016d115e56dd7ab378731cf62c7d8bfa159cd70313d6f95e6be88285c86",
-        "CHANGELOG.md": "78912804da9f7a86e3bb5c9f192689328cc2e8cbc136424f368d303c18b4f79c"
+        "GUIDE.md": "5fcdd8207b9f9054f2e8e9af030918695cb2f219d40933b05e22a11c8c87b4ff",
+        "CHANGELOG.md": "36e03d229a040ef8e5ec02fbf91ffebcafdf38ad8dd4c0840a7bdea1d943e6f6"
       }
     },
     {
       "id": "cards",
       "name": "Character card",
-      "version": "2.1.1",
+      "version": "2.2.0",
       "description": "Character cards (V1, V2, V3; PNG or JSON) and lorebooks, in the Library. A chat uses a card. The character's picture and name start its opening and each reply. The profile's card block sets where the card goes; with no block, the card goes right above your message.",
       "tags": [],
       "min_app": "0.9.0",
       "path": "cards",
       "built_in": true,
       "hashes": {
-        "plugin.json": "ea7510036908bdb6970ea7876b4062d21e658fb7b7feaac28b0ec57415e61f0c",
+        "plugin.json": "c8b07a6b3b5cf0ac19e5eca75fbf244caae5845247754011fe466532f3b14c17",
         "card-read.js": "a55971a28b23b0e678cab78d1b4035a668d2144ee464b77426e20e99c45c12bd",
         "card-text.js": "04e747c2fa373a53270469dc393db4e0bc2471b99c0b2ecc5a0e8eb454ec591c",
         "cards-store.js": "cb0eb52bbfe42f20f04b683afe7a50b851126002a673a2a9750c6e20b7e45c3f",
         "cards.js": "cc2afd5fd9cfd3cde20dfde999a44ef37d47a26aff2fc7395920eb72246e39b6",
-        "cards-import.js": "94d8aab000078fdd34b69dc10c5938622c072566b4a869eff0926d93a8efbb60",
+        "cards-import.js": "729fea8395f2708d8bddb14e01930a715bf1b03dac7ea124d3691a8b4efe3188",
         "cards-screen.js": "c0a1181bab40be6e83f931345b1351e84e2d202cb33ccc8d111aca4b5e584899",
         "cards-actions.js": "da181b68e0a26946cc07e8bd69df663b7b7e81cbf962adc7acfc4ff3f9488a75",
         "cards-chat.js": "44b95784466ea08bcb5400267352f53aab741f7dc82f6ed135e4d7d2107b3b87",
         "cards-lorebooks.js": "fc917df322a88be019e4256e32c27f23347bd4700b40d42e63a7b93452d381a6",
         "cards.layout": "275c8a4c944ae71228f38039fd7be6d0d978bed4e6e507aeaba99fb1ac1cf42d",
-        "GUIDE.md": "2a6659c3d87ae8f417213585fe8833b46085d5066be6d7f0c382313d04643f75",
-        "CHANGELOG.md": "fb2b35569555eb3b64bbb5e2e00d736523738f6979a67e1842315bdd0bbc0fa5"
+        "GUIDE.md": "5df145109448290246a3e9e073a16f14a1c7961cfdb34af0565c3c9da9649c38",
+        "CHANGELOG.md": "ce98090acfa9d74c41a47bd2e47aa8246f5cf4c63291aa0426f4c26e587974a3"
       }
     },
     {

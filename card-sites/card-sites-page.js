@@ -18,6 +18,11 @@
 // What it gets goes to the app as { url, png } or { url, node }; if all fail, as { url, error }
 // (each try and what it got) and the app tries by itself.
 //
+// The other sites (1.2.0): the site's data and the card's picture, read here with the site
+// logic of card-fetcher v1.0.77 (https://github.com/digital-foxy/card-fetcher, MIT, Copyright
+// (c) 2025 digital-foxy; the full licence is in cards-sites-build.js). The page sends
+// { url, site, id, data, more, pictures, png }; a picture that the page cannot get, the app gets.
+//
 // Card sites 1.0.0: moved out of the Character card plugin. The event is "card_site_import" and
 // the page's flags are __pp_cardsites*, so the old copy in cards 2.0.3 can't clash with it.
 //
@@ -161,9 +166,11 @@ const source_list_build = (path) => {
   return [...seen, ...picture, ...node, ...download];
 };
 
-// What to send the app: { url, png } or { url, node } or { url, error }.
+// What to send the app: { url, png } or { url, node } or { url, error } for Chub, and the
+// site's own read for the other sites.
 const card_read = async () => {
   const url = location.href;
+  if (provider.site && provider.site !== "chub") return site_card_read(url, provider.site);
   const path = chub_path_get();
   if (!path) return { url, error: "not a card page" };
   const problems = [];
@@ -175,6 +182,82 @@ const card_read = async () => {
     }
   }
   return { url, error: problems.join("; ") };
+};
+
+// ---------- the other card sites (card-fetcher's site logic) ----------
+
+const json_get = async (url, options) => {
+  const r = await url_fetch(url, options);
+  if (!r.ok) throw new Error(`answered ${r.status}`);
+  return r.json();
+};
+
+const png_get = async (url) => {
+  const r = await url_fetch(url);
+  if (!r.ok) throw new Error(`answered ${r.status}`);
+  return base64_read(await r.blob());
+};
+
+// One part of an address with its own escapes once (Character Tavern's names have spaces).
+const part_encode = (part) => {
+  try {
+    return encodeURIComponent(decodeURIComponent(part));
+  } catch {
+    return encodeURIComponent(part);
+  }
+};
+
+// Each site's data for a card id: { data, more, pictures } (the addresses of the card picture).
+const SITE_READS = {
+  "character-tavern": async (id) => {
+    const path = id.split("/").map(part_encode).join("/");
+    const data = (await json_get(`https://character-tavern.com/api/character/${path}`)).card || {};
+    const openings_url = `https://character-tavern.com/api/character/${data.id}/alternative-greetings`;
+    const openings = await json_get(openings_url).catch(() => []);
+    const picture = `https://cards.character-tavern.com/${path}.png?action=download`;
+    return { data, more: { openings }, pictures: [picture] };
+  },
+  wyvern: async (id) => {
+    const data = await json_get(`https://api.wyvern.chat/characters/${id}`);
+    return { data, pictures: [data.avatar] };
+  },
+  pephop: async (id) => {
+    const data = await json_get(`https://api.eosai.chat/characters/${id}`);
+    const bucket = "https://sp.eosai.chat//storage/v1/object/public/bot-avatars";
+    return { data, pictures: [data.avatar && `${bucket}/${data.avatar}`] };
+  },
+  // The post's number: the last word after "_", as letters in base 26 (a = 1).
+  nyaime: async (id) => {
+    const post = [...id.split("_").pop()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 96, 0);
+    const headers = { RequestType: "PstGetPostPage", IsGuest: "1" };
+    const body = JSON.stringify({ PostID: post });
+    const data = (await json_get("https://api.nyai.me/", { method: "POST", headers, body })).Post;
+    return { data: data || {}, pictures: [data && data.ImageURL] };
+  },
+  aicc: async (id) => {
+    const author_title = id.split("/").slice(1).join("/");
+    return {
+      data: {},
+      pictures: [`https://aicharactercards.com/wp-json/pngapi/v1/image/${author_title}`],
+    };
+  },
+};
+
+// A site's card (not Chub): its data, then the first card picture that loads, as base64.
+const site_card_read = async (url, site) => {
+  const m = pages.map((p) => url.match(p)).find(Boolean);
+  if (!m || !SITE_READS[site]) return { url, site, error: "not a card page" };
+  const id = m[1];
+  try {
+    const found = await SITE_READS[site](id);
+    for (const picture of found.pictures.filter(Boolean)) {
+      const png = await png_get(picture).catch(() => "");
+      if (png) return { url, site, id, ...found, png };
+    }
+    return { url, site, id, ...found };
+  } catch (error) {
+    return { url, site, id, error: error_text_get(error) };
+  }
 };
 
 // ---------- the Import to PP button ----------

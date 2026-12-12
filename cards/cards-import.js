@@ -3,7 +3,8 @@
 // public card and picture: api.chub.ai, the way SillyTavern's link import reads it). Each card
 // read goes to the preview (the "Card preview" sheet) before it is added.
 // Shared with other plugins (the Card sites plugin uses them): `card_link_read`,
-// `card_bytes_read` (a card's PNG or JSON bytes), `card_node_read` (Chub's public data) and
+// `card_bytes_read` (a card's PNG or JSON bytes), `card_node_read` (Chub's public data),
+// `card_picture_create` (a picture with no card in it, as a card's picture) and
 // `card_preview_open`.
 
 // A card's picture: a square from the top of the image, 384 px, as a small data URL.
@@ -133,6 +134,7 @@ PP.plugin_set({
     card_link_open,
     card_link_read: link_read,
     card_bytes_read: bytes_read,
+    card_picture_create: picture_create,
     card_node_read: chub_card_get,
     card_preview_open: preview_open,
   },

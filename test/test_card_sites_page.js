@@ -1,0 +1,133 @@
+"use strict";
+// Card sites' page script in Chromium, on stand-in card pages (every request answered here, no
+// network): a tap on Import to PP reads the site's data and card picture the way card-fetcher
+// does, and sends it to the app. The real sites are not reached. Run: node --test <this file>
+const { describe, test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const CODE = fs.readFileSync(
+  path.join(__dirname, "..", "card-sites", "card-sites-page.js"),
+  "utf8",
+);
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+};
+const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 73, 69, 78, 68, 0, 0, 0, 0]);
+const run = {};
+
+// The stand-in web: `answers` maps an address to { json } or { png } (anything else is 404);
+// each request is kept, with its method and body.
+const web_set = async (page, answers) => {
+  run.requests = [];
+  await page.route("**/*", (route) => {
+    const r = route.request();
+    if (r.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    run.requests.push({
+      url: r.url(),
+      method: r.method(),
+      body: r.postData(),
+      headers: r.headers(),
+    });
+    const answer = answers[r.url()];
+    if (r.resourceType() === "document")
+      return route.fulfill({ body: "<html><body></body></html>" });
+    if (!answer) return route.fulfill({ status: 404, headers: CORS, body: "" });
+    if (answer.png) return route.fulfill({ headers: CORS, contentType: "image/png", body: PNG });
+    return route.fulfill({
+      headers: CORS,
+      contentType: "application/json",
+      body: JSON.stringify(answer.json),
+    });
+  });
+};
+
+// Opens the card page, starts the script as the app hands it over, taps the button.
+const card_import = async (url, site, card_pages, answers) => {
+  const page = await run.browser.newPage();
+  await web_set(page, answers);
+  await page.goto(url);
+  await page.evaluate(
+    ([code, provider]) => {
+      window.__sent = [];
+      const PP = { event_send: (name, data) => window.__sent.push({ name, data }) };
+      new Function("PP", "provider", code)(PP, provider);
+    },
+    [CODE, { site, card_pages }],
+  );
+  await page.click("#pp-card-import");
+  await page.waitForFunction(() => window.__sent.length, null, { timeout: 20000 });
+  const sent = await page.evaluate(() => window.__sent[0]);
+  await page.close();
+  return sent;
+};
+
+describe("Card sites' page script on stand-in card pages", () => {
+  before(async () => {
+    run.browser = await chromium.launch();
+  });
+  after(() => run.browser.close());
+
+  test("NyaiMe: the post's number in the request, then the post's picture", async () => {
+    const answers = {
+      "https://api.nyai.me/": {
+        json: { Post: { Title: "Aru", ImageURL: "https://i.nyai.me/a.png" } },
+      },
+      "https://i.nyai.me/a.png": { png: true },
+    };
+    const pages = ["^https?://(?:www\\.)?nyai\\.me/ai/bots/([^/?#]+)"];
+    const sent = await card_import("https://nyai.me/ai/bots/Test_aru", "nyaime", pages, answers);
+    const post = run.requests.find((r) => r.url === "https://api.nyai.me/");
+    assert.equal(post.method, "POST");
+    assert.deepEqual(JSON.parse(post.body), { PostID: 1165 }, "a=1, r=18, u=21 in base 26");
+    assert.equal(post.headers.requesttype, "PstGetPostPage");
+    assert.equal(sent.name, "card_site_import");
+    assert.equal(sent.data.site, "nyaime");
+    assert.equal(sent.data.id, "Test_aru");
+    assert.equal(sent.data.data.Title, "Aru");
+    assert.equal(Buffer.from(sent.data.png, "base64").subarray(0, 4).toString("hex"), "89504e47");
+  });
+
+  test("Character Tavern: a name with a space, its openings, its card picture", async () => {
+    const answers = {
+      "https://character-tavern.com/api/character/ann/Kai%20V4": { json: { card: { id: 9 } } },
+      "https://character-tavern.com/api/character/9/alternative-greetings": { json: ["Hey."] },
+      "https://cards.character-tavern.com/ann/Kai%20V4.png?action=download": { png: true },
+    };
+    const pages = ["^https?://(?:www\\.)?character-tavern\\.com/character/([^/?#]+/[^/?#]+)"];
+    const url = "https://character-tavern.com/character/ann/Kai%20V4";
+    const sent = await card_import(url, "character-tavern", pages, answers);
+    assert.deepEqual(sent.data.more, { openings: ["Hey."] });
+    assert.ok(sent.data.png, "the card picture");
+  });
+
+  test("WyvernChat: a picture the page cannot get goes to the app as an address", async () => {
+    const answers = {
+      "https://api.wyvern.chat/characters/_abc": {
+        json: { avatar: "https://img.wyvern.chat/x.png" },
+      },
+    };
+    const pages = ["^https?://(?:[a-z0-9-]+\\.)?wyvern\\.chat/characters/([^/?#]+)"];
+    const sent = await card_import(
+      "https://app.wyvern.chat/characters/_abc",
+      "wyvern",
+      pages,
+      answers,
+    );
+    assert.equal(sent.data.png, undefined);
+    assert.deepEqual(sent.data.pictures, ["https://img.wyvern.chat/x.png"]);
+  });
+
+  test("a site that does not answer: the page sends what went wrong", async () => {
+    const pages = ["^https?://(?:www\\.)?pephop\\.ai/characters/([0-9a-fA-F-]{36})"];
+    const url =
+      "https://pephop.ai/characters/75882045-96ef-41eb-bb23-ca1a3fe67aee_character-jessie";
+    const sent = await card_import(url, "pephop", pages, {});
+    assert.equal(sent.data.id, "75882045-96ef-41eb-bb23-ca1a3fe67aee");
+    assert.match(sent.data.error, /answered 404/);
+  });
+});

@@ -7,38 +7,28 @@
 // Moved out of the Character card plugin (cards 2.0.3). The card itself is read and previewed by
 // that plugin's shared functions (PP.card_bytes_read, card_node_read, card_preview_open).
 // See CHANGELOG.md for what changed.
-// Sites with no login first. NOT TESTED on a phone: the cloud can't reach the sites.
+// The other sites (Character Tavern, WyvernChat, PepHop, NyaiMe, AI Character Cards) send the
+// site's data and the card's picture; cards-sites-build.js makes the card (card-fetcher's site
+// logic, MIT). Sites with no login first. NOT TESTED on a phone: the cloud can't reach the sites.
 
 const ID = "card-sites";
-
-const SITES = [
-  {
-    id: "chub",
-    name: "Chub",
-    host: "chub.ai",
-    url: "https://chub.ai/characters",
-    card_pages: ["^https?://(www\\.)?(chub\\.ai|characterhub\\.org)/characters/[^/?#]+/[^/?#]+"],
-  },
-];
 
 // Chub's hosts for a card's public data, in the order tried, and its card picture address.
 const NODE_HOSTS = ["gateway.chub.ai", "api.chub.ai"];
 const picture_url_get = (path) => `https://avatars.charhub.io/avatars/${path}/chara_card_v2.png`;
 
-const card_site_list = () => SITES;
-
 // The screen's data (card-sites.layout): the sites, under this plugin's own name.
 const screen_get = () => ({
-  CARDSITES: { LIST: SITES.map((s) => ({ ID: s.id, NAME: s.name, SUB: s.host })) },
+  CARDSITES: { LIST: PP.card_site_list().map((s) => ({ ID: s.id, NAME: s.name, SUB: s.host })) },
 });
 
 // Whether the Character card plugin is there: its functions do the reading and the preview.
 const card_plugin_verify = () => {
   const ready =
-    PP.card_link_read && PP.card_bytes_read && PP.card_node_read && PP.card_preview_open;
+    PP.card_bytes_read && PP.card_node_read && PP.card_picture_create && PP.card_preview_open;
   if (!ready)
     PP.toast(
-      "Card sites needs the Character card plugin (2.1.1 or newer). Install it first.",
+      "Card sites needs the Character card plugin (2.2.0 or newer). Install it first.",
       true,
     );
   return !!ready;
@@ -47,9 +37,10 @@ const card_plugin_verify = () => {
 // The site's page in the site view: a page of the app's pool, its scripts this plugin's.
 const card_site_open = async (state, item) => {
   if (!card_plugin_verify()) return;
-  const site = SITES.find((s) => s.id === item.ID);
+  const site = PP.card_site_list().find((s) => s.id === item.ID);
   const scripts = [PP.content_read(ID, "card-sites-page.js")];
-  const def = { id: ID, name: site.name, url: site.url, card_pages: site.card_pages, scripts };
+  const { name, url, card_pages } = site;
+  const def = { id: ID, name, url, card_pages, site: site.id, scripts };
   const page = await PP.page_add(def, site.url).catch((error) =>
     PP.toast(`${site.name}: ${error.message}`, true),
   );
@@ -146,6 +137,8 @@ const card_site_import = async (data) => {
   if (!card_plugin_verify()) return;
   try {
     PP.ui_set(() => ({ site_view: { open: false, page: null } }));
+    if (data.site && data.site !== "chub")
+      return PP.card_preview_open([await PP.card_site_build(data)]);
     const path = path_get(data.url);
     if (!path) throw new Error("this is not a card page");
     const project = path.split("/")[1];
@@ -162,7 +155,6 @@ const card_site_import = async (data) => {
 };
 
 PP.plugin_set({
-  functions: { card_site_list },
   events: { card_site_import },
   screen: { data: screen_get, functions: { card_site_open, card_sites_open } },
   commands: [

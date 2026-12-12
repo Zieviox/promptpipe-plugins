@@ -3,6 +3,22 @@
 To diff against the old code: compare `cards-sites.js` and `card-sites-page.js` here with the same
 files in Character card 2.0.3 (they kept their names), or with 1.0.0 of this plugin.
 
+## 1.2.0 (2026-12-12)
+
+New sites, with the site logic of card-fetcher v1.0.77 (MIT, Copyright (c) 2025 digital-foxy):
+Character Tavern, WyvernChat, PepHop, NyaiMe and AI Character Cards (sites with no login).
+- `cards-sites-build.js` (new): the site list (`card_site_list`, moved from `cards-sites.js`),
+  each site's field map, and `card_site_build`, which makes the card from what the page sent.
+  The card in the picture comes first; a site field that is not blank replaces it (card-fetcher's
+  SetIf). WyvernChat's lorebooks and lexicon become one lorebook; its character note becomes a
+  depth prompt. The full MIT licence of card-fetcher is at the top of this file.
+- `card-sites-page.js`: `SITE_READS` reads each site's data in the page, then `site_card_read`
+  gets the first card picture that loads. It sends { url, site, id, data, more, pictures, png }.
+- `cards-sites.js`: the page's `def` has `site`; `card_site_import` sends a site's payload to
+  `card_site_build`. If the page could not get the picture, the app gets it (an ordinary request).
+- Chub's card page pattern has one group now (the card's id), like the other sites.
+- Needs Character card 2.2.0 (`card_picture_create`).
+
 ## 1.1.1 (2026-12-12)
 
 Merged into the plugins repository by Spec Ops. Only names and the format changed (the names

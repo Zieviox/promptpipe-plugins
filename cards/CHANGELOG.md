@@ -1,5 +1,10 @@
 # Character card: changelog
 
+## 2.2.0 (2026-12-12)
+
+- Shares `card_picture_create` (bytes of a picture with no card in it, to the card's picture).
+  Card sites 1.2.0 uses it for sites whose picture has no card in it.
+
 ## 2.1.1 (2026-12-12)
 
 - `card_node_read` (a card from Chub's public data) reads Chub's own field names, with
