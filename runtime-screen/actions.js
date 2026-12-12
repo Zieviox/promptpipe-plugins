@@ -211,8 +211,14 @@ const chat_tag_remove = (state, tag) => {
   );
 };
 
-// One message's tag: "name#" takes the counter's next number (UC20).
-const turn_tag_add = (state, id, raw) =>
+// One message's tag: "name#" takes the counter's next number (UC20). A reply on its way keeps
+// it with its send, and it's numbered when the reply is saved (D11).
+const turn_tag_add = (state, id, raw) => {
+  const send = state.sends.find((x) => x.turn === id);
+  if (send && !state.turns.some((t) => t.id === id)) return PP.send_tag_add(send.id, raw);
+  return turn_tag_save(id, raw);
+};
+const turn_tag_save = (id, raw) =>
   PP.apply_try((s) => {
     const turn = s.turns.find((t) => t.id === id);
     const scope = PP.setting_get(s, "tags.counter_scope") === "all" ? "all" : turn.chat;

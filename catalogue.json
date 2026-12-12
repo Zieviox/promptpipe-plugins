@@ -291,7 +291,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.15.0",
+      "version": "1.16.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -301,7 +301,7 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "7f807e481b1fcf2a612a2d7d3c991a236c518c9a2c4a6d1a735ab97814ab9691",
+        "plugin.json": "480615df0b6c060c5a77681f5afd5c7ff078cecdaab0cb4fdbf028e00d993fb8",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
         "vendor/iske.js": "4d5ecf2d2891b8142a7657dbbada9fcb6181f5682390c86f7d99cab226e3cf84",
@@ -309,26 +309,26 @@
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
         "commands.js": "dc98d0b96f172bf4fae05cada909cd582dacc72728c3d2d77e91d23c70735b22",
-        "actions.js": "f75fe3e25b4a1f1d7025d5e4af7871b821609077bfce35bcabc6fafd182c8a95",
+        "actions.js": "13615cc5c9d4636e7a53e0df5bcdf47dab9a5c508c5175c0840757548053910f",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
-        "screen-data.js": "f1363e87094f51c9350834af6b6c7bbc649994dd8b6cc74465a920ecb9bfabec",
+        "screen-data.js": "f66fe2364e29a7fed61e8619b94820b3fa0b2f5d7d2b4666ae0ed85e8de30be5",
         "find.js": "07dd03fe28c87587b603ad8cecbd87beff89b1034ce4f6a158684cea86397890",
         "app-data.js": "63235a6785fd86b5aba9300b9ed31fd9f03244ca6692f5b0eefa97f16075434b",
         "sheet-data.js": "04c0f09bf7185d7161a2501d2cf14045846aa6aa1b51924a4340cc5266dc7888",
         "profile-data.js": "e3044e97142dc1b18c09bb4cdec81a927d9bd18d88888093af6e1c26af311a7e",
         "plugin-data.js": "af38698897ad01e5a6fc50bebfac00a4bbc900788ba3d84e02518801fe40d569",
-        "info-data.js": "7cee42e8cc2b466e438f749bb6074fac9126599924087aafb903e77acf3604c1",
+        "info-data.js": "5e26155cdbe0984215f939a05b56e9fd4a7580fec881514e65a5cd15117eb06d",
         "sheets.js": "68baafd00528c09fd1d5373fd52435e85bdc8935a38918172400295b62a26033",
-        "screen-functions.js": "8bca326a15de94697fbb61de2dc152759952aa3aec71ae5ac5fe9de15002b15c",
+        "screen-functions.js": "41615224fcf95b3f4b906174512bc1f933208d2aa8e55dce4314d8762739b09e",
         "sheet-functions.js": "4ae0773e2c9d8c3e9930138278f528234c717721f8dcab51d5ce7ad5d1edc3c6",
         "profile-functions.js": "b4487ed6063f2994c50e070afd0f412bf502898ebc5c4112647d6a27205888ef",
-        "plugin-functions.js": "1c6b756d7c99f6958799bfe7397c926c5970970ac6e525ea307b45b38b5bd849",
+        "plugin-functions.js": "e419b5b28e72a932269d8600059289e89edddf0e1339abfd81482fddaeb69e4b",
         "sheet-writes.js": "c4d8d3927aebf022fc9cab172ba5a4ffd2c27aa63d71eca7369da2c62183d0e6",
         "playground-data.js": "b52e69ba1cfb5f37d8ed79b682cca60ed6284e10f5b821554a4470e75699f5cf",
         "playground-writes.js": "46d6b8776e325446f396d3b33255c29414a600234f0b6e9d3d4a4b17fd9e5c19",
-        "screen.layout": "55ccd3114db202ce3e679018a224938f7d453a6d6522b7e85844b99ff3a87c8a",
+        "screen.layout": "e68682b3acf04e87b0a859519c68bbc40bf2a2d11af9bd1efc5f2794bb2daa6e",
         "settings.layout": "dbe9e372e26d3484db5933d72d18fc77b2e2ff84dcfd274b3a92c55e1783bd2f",
-        "sheets.layout": "543630d9123cd54151f8539c7b802228e72d8fb2f9dcb2c1737a7a2ac7a27cdd",
+        "sheets.layout": "ef0d386bec7a44d0001933c9ac93095c707a92282be94a0c6712e18907996175",
         "screen.style": "881ae2647246a54466682f8d2d6647a3e73f5e89fe556c69d3b31d3b9d245b7f",
         "mount.js": "6ddd58cae8630724daafc95f33619f69135005f81e123aa6517d0c4e28ac95c4",
         "screen.js": "19f98392678de89273c0ea80adc7086306179b99c2b889f82cec084c201b0dd4"
@@ -337,7 +337,7 @@
     {
       "id": "runtime-send",
       "name": "Sending",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "description": "Sending: the queue of each chat, the page pool, one sequence for every send (your messages, side requests, other apps' jobs), stopping, and failed sends.",
       "tags": [
         "runtime"
@@ -346,14 +346,14 @@
       "path": "runtime-send",
       "built_in": true,
       "hashes": {
-        "plugin.json": "29d8a39aaeb4034203a65a82995f9321e8b80243c24f091f5d488fbd992ebfda",
-        "send.js": "24f6059c66703273835f96679781e06ab8b29cf3efd89a0ecd62c5202abad3e9"
+        "plugin.json": "d131fdf11812593f7b5ca64fb2e1a946efa9c23ae1a8775873727f9d05c4011c",
+        "send.js": "d87a1901087ce14cb4067f780fbe86c1c8c8152e4491ffa4933756a384b579d6"
       }
     },
     {
       "id": "runtime-site",
       "name": "Using a site",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "description": "The default way of using an AI website: type, send, wait for the reply, read it as Markdown, the model and options, the site's chats, the page report. Providers replace single stages.",
       "tags": [
         "runtime"
@@ -362,10 +362,10 @@
       "path": "runtime-site",
       "built_in": true,
       "hashes": {
-        "plugin.json": "8a458c56deecfaf412f4179f29320308e9f8fca5ee9a55287348dd184b22d147",
+        "plugin.json": "44c467c087a22cc54afe75aa006e32271e8f300299ac71395a84040b55d8559c",
         "vendor/turndown.js": "ead805af2012a8434b58f1dab07b452370a7dcd3e9665ff64fc1d61dd2e38e9a",
         "vendor/turndown-plugin-gfm.js": "cf744cc1b7580f06d64ce236a4ff2630a53d389eccf2133a09d71ca443511912",
-        "routine.js": "a12ca717ed5960882e07ee008980f5b60b6432d7a1db1c20585912f398335143"
+        "routine.js": "fd6634e0f7a3045948e4ec7cb185c5cdb74b9a9276ed6c60bd65717b7de5f416"
       }
     },
     {

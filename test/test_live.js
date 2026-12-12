@@ -14,7 +14,8 @@ const CODE = ["vendor/turndown.js", "vendor/turndown-plugin-gfm.js", "routine.js
   .join("\n;\n");
 
 // "in turn": thinking, then the reply word by word. "together": a short reply shows at once
-// while the thinking keeps growing (as Qwen did on the phone).
+// while the thinking keeps growing (as Qwen did on the phone). "nested": the thinking inside the
+// reply's element, the reply in bold words.
 const page_build = (
   mode,
 ) => `<textarea id="in"></textarea><button id="send">Send</button><div id="log"></div>
@@ -30,6 +31,14 @@ const page_build = (
     let i = 0;
     const timer = setInterval(() => {
       i += 1;
+      if ("${mode}" === "nested") {
+        if (i === 1) answer.innerHTML = '<div class="think"></div><p class="text"></p>';
+        const t = answer.querySelector(".think"), p = answer.querySelector(".text");
+        if (i <= 4) t.textContent += " thought" + i;
+        else p.innerHTML += " <strong>word" + i + "</strong>";
+        if (i >= 10) clearInterval(timer), stop.remove();
+        return;
+      }
       if ("${mode}" === "together") {
         if (i === 1) answer.textContent = "Short answer.";
         if (i <= 8) think.textContent += " thought" + i;
@@ -103,6 +112,19 @@ test(
     assert.ok(after.length >= 4, `thinking updates after the reply showed (${after.length})`);
     assert.match(out.result.thinking, /thought8$/, "the read waited for the whole thinking");
     assert.equal(out.result.reply, "Short answer.");
+  },
+);
+
+test(
+  "the live reply is read as the saved one: Markdown, without the thinking (Gtex 2026-12-12)",
+  { timeout: 30000 },
+  async () => {
+    const out = await run("nested");
+    const writing = out.events.filter((e) => e.reply);
+    assert.ok(writing.length >= 3, `the reply came in parts (${writing.length})`);
+    for (const e of writing) assert.doesNotMatch(e.reply, /thought/, "no thinking in the text");
+    assert.match(writing[0].reply, /\*\*word5\*\*/, "Markdown while it is written");
+    assert.equal(writing[writing.length - 1].reply, out.result.reply, "the same text at save");
   },
 );
 

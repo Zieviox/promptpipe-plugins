@@ -5,7 +5,14 @@
 // DECISIONS.md first (Gtex 2026-12-11). Checked in Chromium only, not on the phone.
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { run_start, run_stop, screen_text, problems_none, REPLY } = require("./flow.js");
+const {
+  run_start,
+  run_stop,
+  screen_text,
+  problems_get,
+  problems_none,
+  REPLY,
+} = require("./flow.js");
 
 const run = {};
 
@@ -124,8 +131,9 @@ const reply_stream = (page) =>
     PP.state_set((s) => ({ ...s, sends: s.sends.map((x) => ({ ...x, ...done })) }));
   }, REPLY);
 
-// D11, D12 and D10: from the tap of Send the reply has every part, actions that need it saved
-// are off, thinking shows as it comes, and at save nothing moves and nothing appears.
+// D11, D12 and D10: from the tap of Send the reply has every part and every action works (Gtex
+// 2026-12-12: "yes I want the options"), thinking shows as it comes, and at save nothing moves
+// and nothing appears.
 const one_reply = async (page) => {
   await chat_open(page, "c1");
   const release = answer_hold();
@@ -136,7 +144,7 @@ const one_reply = async (page) => {
   for (const w of ["OpenAI-style API · test-model", "more_horiz", "content_copy", "refresh"])
     assert.ok(words.includes(w), `"${w}" there from the first moment: ${words}`);
   for (const w of ["more_vert", "#story", "Add tag"]) assert.ok(words.includes(w), `"${w}" there`);
-  assert.deepEqual(off_of(first.parts), ["refresh", "more_vert", "Add tag"], "off until saved");
+  assert.deepEqual(off_of(first.parts), [], "every action works while it is written");
   assert.ok(await box_get(page, `${TURNS}:last-child .sdot.busy`), "the busy dot loads");
   assert.ok((await words_get(page, ".botbar .msym")).includes("stop"), "D10: Send is Stop");
   await reply_stream(page);
@@ -151,6 +159,75 @@ const one_reply = async (page) => {
   const place = (p) => p.parts.map(({ words, top, height }) => ({ words, top, height }));
   assert.deepEqual(place(saved), place(streamed), "D11, D12: nothing moves or changes at save");
   await problems_none(run);
+};
+
+// The provider new chats start with.
+const provider_set = (page, id) =>
+  page.evaluate(
+    (p) =>
+      PP.apply_try((s) =>
+        PP.record_set(s, { collection: "settings", fields: { "chats.provider": p } }),
+      ),
+    id,
+  );
+
+// D11 on a site (Gtex 2026-12-12: "The reply is clearly using 2 screens. The text is completely
+// off between the loading and final"): the page's live update and its final answer are one read
+// (Markdown, the model the page shows), so the reply while written and the saved reply are the
+// same, part by part; only the thinking's label may say it's done.
+const SITE_FINAL = {
+  reply: "The **moon** pulls the sea.\n\n- twice a day",
+  thinking: "Tides.",
+  site_ref: "r9",
+  url: "https://chat.qwen.ai/c/9",
+  model: "Qwen3.5-Plus", // what the page shows, not the chat's pick (Qwen3-Max)
+};
+const site_live_send = async (page) => {
+  await page.evaluate((f) => {
+    const send = PP.state_get().sends.find((s) => s.status === "sending");
+    const { reply, thinking, model } = f;
+    PP.event_send("reply_changed", {
+      page: send.page,
+      progress: "writing",
+      reply,
+      thinking,
+      model,
+    });
+  }, SITE_FINAL);
+  await wait(page);
+};
+// Each part's words, place and height; the thinking's label may say it's done.
+const site_place = (p) => {
+  const label = (w) => (/^(Thinking · \d+ s|Thought for \d+ s|Thought)$/.test(w) ? "label" : w);
+  return p.parts.map(({ words, top, height }) => ({ words: label(words), top, height }));
+};
+const site_one_reply = async (page) => {
+  const platform = run.core.platform;
+  const kept = platform.site_send;
+  let release;
+  const held = new Promise((r) => (release = r));
+  platform.site_send = () => held.then(() => SITE_FINAL);
+  const earlier = await problems_get(page, run.errors);
+  await provider_set(page, "qwen-chat");
+  await page.evaluate(() => PP.command_run("chat_new"));
+  await text_send(page, "Why two tides?");
+  await site_live_send(page);
+  await page.evaluate(() => PP.send_tag_add(PP.state_get().sends[0].id, "tides"));
+  await wait(page);
+  const live = await reply_parts_get(page);
+  release();
+  await page.waitForFunction(() => !PP.state_get().sends.length, null, { timeout: 10000 });
+  await wait(page);
+  const saved = await reply_parts_get(page);
+  platform.site_send = kept;
+  await provider_set(page, "openai");
+  await chat_open(page, "c1");
+  for (const w of ["Qwen Chat · Qwen3.5-Plus", "#tides"])
+    assert.ok(words_of(live.parts).includes(w), `"${w}" while written: ${words_of(live.parts)}`);
+  assert.deepEqual(off_of(live.parts), [], "every action works while it is written");
+  assert.deepEqual(site_place(saved), site_place(live), "the same reply, part by part");
+  const now = await problems_get(page, run.errors);
+  assert.deepEqual(now.slice(earlier.length), [], "nothing went wrong");
 };
 
 // D13: Send again shows the new version in place of the one it replaces, numbered, at once.
@@ -705,6 +782,8 @@ describe("the decisions (design/DECISIONS.md)", () => {
   test("D26: 48 dp targets in the drawer", () => targets_drawer(run.page));
   test("D27: the provider menu", () => provider_menu(run.page));
   test("D29: Plugins", () => plugins_top(run.page));
+  test("D11: on a site, the reply while written is the saved reply, part by part", () =>
+    site_one_reply(run.page));
 });
 
 // ---------- D34 to D45: character cards, reminders, the context limit (Gtex 2026-12-12) ----------

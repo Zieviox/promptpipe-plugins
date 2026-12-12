@@ -93,19 +93,20 @@ const CHAT_FNS = {
         .map((l) => `> ${l}`)
         .join("\n")}\n\n`,
     ),
+  // While the reply is written too (D11, Gtex 2026-12-12: "yes I want the options").
   send_again: (s, item) => {
     const turn = turn_get(s, item.ID);
-    if (turn)
-      PP.message_send({
-        chat: turn.chat,
-        message: turn.message,
-        replaces: turn.id,
-        regenerate: true,
-      });
+    const send = s.sends.find((x) => x.turn === item.ID);
+    if (!turn) return send && PP.call_try("version_send", { send: send.id });
+    PP.message_send({
+      chat: turn.chat,
+      message: turn.message,
+      replaces: turn.id,
+      regenerate: true,
+    });
   },
-  turn_more: (s, item) => item.SAVED && PP.sheet_open("turn", { id: item.ID }),
+  turn_more: (s, item) => PP.sheet_open("turn", { id: item.ID }),
   tag_add: (s, item) =>
-    item.SAVED &&
     PP.dialog_open({
       title: "Tag this message (name# numbers it)",
       label: "Tag",

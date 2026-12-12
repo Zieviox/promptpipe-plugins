@@ -25,6 +25,7 @@ const reply_apply = (send, part, now) => ({
   progress: part.progress ?? send.progress,
   thinking: part.thinking || send.thinking,
   reply: part.reply || send.reply,
+  model: part.model || send.model,
   thinking_at: send.thinking_at || (part.thinking ? now : 0),
   writing_at: send.writing_at || (part.reply ? now : 0),
   updates_got: (send.updates_got || 0) + 1,
@@ -259,6 +260,16 @@ const reply_save = async (id, { send, chat, plan, built, answer }) => {
   await turn_save(id, { ...built, ...got, profile });
 };
 
+// What a reply records of its message from the start (the text that went, its blocks and notes,
+// the profile): the reply while written has what the saved one has (D11).
+const built_get = (state, plan, built) => ({
+  text: built.text,
+  blocks: built.blocks || [],
+  notes: [...(built.notes || [])],
+  limit: built.limit || null,
+  profile: PP.profile_get(state, plan.view).name,
+});
+
 // One send, start to end (strategy 8): its plan, the message, the provider, the reply's hooks,
 // saved (a side request's answer goes back to its caller). No free page yet: it waits.
 const send_run = async (id) => {
@@ -273,6 +284,7 @@ const send_run = async (id) => {
     const plan = await send_plan(state, send, chat, path);
     if (plan.error) return await failure_set(id, plan.error);
     const built = await message_get(state, send, path.versioned, plan.context);
+    PP.state_set((s) => send_set(s, id, { built: built_get(state, plan, built) }));
     const api = plan.plugin.manifest.tags.includes("api");
     const answer = api ? await api_send(id, plan, built) : await site_send(id, plan, built, path);
     waiting = !answer;
@@ -507,18 +519,35 @@ const turn_build = (send, chat, answer, tags) => ({
   ...(answer.error && { error: answer.error }),
 });
 
-// A send as the turn it fills, from what has come so far: the record turn_save keeps, after the
-// message it will follow. The screen shows it from the tap of Send, so a reply on its way and the
-// saved one are one reply (Gtex 2026-12-11: "one system that can load", D11 in DECISIONS.md).
+// A reply's tags: the chat's and the ones added while it was written, counters numbered (D7).
+const reply_tags_build = (state, chat, send) => {
+  const scope = PP.setting_get(state, "tags.counter_scope") === "all" ? "all" : chat.id;
+  const tags = [...(chat.tags || []), ...(send.tags || [])];
+  return PP.turn_tags_build(tags, state.counters || {}, scope);
+};
+
+// The model a reply names: the one the page showed (while written or at the end), else the
+// chat's pick.
+const reply_model_get = (state, chat, shown) => shown || PP.model_get(state, chat) || "";
+
+// A send as the turn it fills, from what has come so far: the record turn_save keeps, built by
+// the same functions from the same data, after the message it will follow. The screen shows it
+// from the tap of Send, so a reply on its way and the saved one are one reply (Gtex 2026-12-11:
+// "one system that can load"; 2026-12-12: "The reply is clearly using 2 screens"; D11).
 const send_turn_get = (state, send) => {
   const chat = state.chats.find((c) => c.id === send.chat);
   const path = parent_find(state, send, PP.turns_shown(state, chat.id));
-  const scope = PP.setting_get(state, "tags.counter_scope") === "all" ? "all" : chat.id;
-  const { tags } = PP.turn_tags_build(chat.tags || [], state.counters || {}, scope);
   const parent = send.parent === undefined ? path.parent : send.parent;
-  const so_far = { reply: send.reply || "", received: send.reply || "" };
-  const model = PP.model_get(state, chat);
-  return { ...turn_build({ ...send, parent }, chat, so_far, tags), model, send };
+  const model = reply_model_get(state, chat, send.model);
+  const so_far = { ...(send.built || {}), reply: send.reply || "", received: send.reply, model };
+  const { tags } = reply_tags_build(state, chat, send);
+  return { ...turn_build({ ...send, parent }, chat, so_far, tags), send };
+};
+
+// The turn with this id: saved, or on its way (a send as the turn it fills).
+const turn_view_get = (state, id) => {
+  const send = state.sends.find((x) => x.turn === id && x.chat);
+  return state.turns.find((t) => t.id === id) || (send ? send_turn_get(state, send) : null);
 };
 
 // The state with a chat's sends added as the turns they fill, each after the one before, and a
@@ -580,11 +609,12 @@ const saved_run = (send, chat, turn, answer) => {
 // chat's name from the first line when it has none, its site chat's address, a short tick.
 const turn_save = async (id, answer) => {
   const send = send_get(id);
+  if (!send) return; // a check took this reply while it was written; the page's answer goes
   const state = PP.state_get();
   const chat = state.chats.find((c) => c.id === send.chat);
-  const scope = PP.setting_get(state, "tags.counter_scope") === "all" ? "all" : chat.id;
-  const tagged = PP.turn_tags_build(chat.tags || [], state.counters || {}, scope);
-  const turn = turn_build(send, chat, answer, tagged.tags);
+  const tagged = reply_tags_build(state, chat, send);
+  const model = reply_model_get(state, chat, answer.model || send.model);
+  const turn = turn_build(send, chat, { ...answer, model }, tagged.tags);
   const name =
     chat.name && chat.name !== "New chat" ? chat.name : send.message.split("\n")[0].slice(0, 60);
   const count = count_get(state, chat, send.parent);
@@ -611,34 +641,69 @@ const send_stop = async (id) => {
   if (send.job) PP.event_send("job_changed", { job: send.job, status: "failed", error });
 };
 
-// Check: the page's newest reply, waited for while it's still being written (never for long),
-// saved as this message's reply; nothing there puts the message back with the reason.
+// The page's newest reply, waited for while it's still being written (never for long): the
+// reply, or { error }, or null.
+const page_read = (page) =>
+  PP.call_send("site_read", {
+    page,
+    which: "newest",
+    wait: true,
+    limits: { idle_min: 0.5, total_min: 3 },
+  }).then(
+    (list) => list.slice(-1)[0] || null,
+    (error) => ({ error }),
+  );
+
+// Check: the page's newest reply saved as this message's reply; nothing there puts the message
+// back with the reason. While the reply is written (D11; Gtex 2026-12-12: "I don't always want
+// to regen just to retrieve a reply that didn't come through"), nothing found leaves it as it
+// is, and a reply found ends the page's own wait (what that brings later is dropped).
 const failure_verify = async (id, send) => {
-  const failed = (message) => {
-    PP.state_set((s) =>
-      send_set(s, id, { status: "failed", progress: "", error: { code: "not_found", message } }),
-    );
-    return outbox_save();
-  };
+  const writing = send.status === "sending";
+  // The reason; a failed message also says what to do there (Retry).
+  const failed = (why, then) =>
+    writing
+      ? { status: "missing", why: `${why}.` }
+      : failure_set(id, { code: "not_found", message: `${why}${then}` });
   if (!send.page || !PP.state_get().pages.some((p) => p.id === send.page))
     return failed(
-      "This message never reached a site page, so there's nothing to check. Tap Retry.",
+      "This message never reached a site page, so there's nothing to check",
+      ". Tap Retry.",
     );
-  PP.state_set((s) => send_set(s, id, { status: "checking", progress: "Checking the page…" }));
-  const limits = { idle_min: 0.5, total_min: 3 };
-  let last;
-  try {
-    const read = { page: send.page, which: "newest", wait: true, limits };
-    [last] = (await PP.call_send("site_read", read)).slice(-1);
-  } catch (error) {
-    return failed(`Couldn't check the page: ${error.message}`);
-  }
+  if (!writing)
+    PP.state_set((s) => send_set(s, id, { status: "checking", progress: "Checking the page…" }));
+  const last = await page_read(send.page);
+  if (last && last.error) return failed(`Couldn't check the page: ${last.error.message}`, "");
   if (!last || !last.reply)
     return failed(
-      "The page shows no reply to this message yet. Open the site to look, or tap Retry.",
+      "The page shows no reply to this message yet. Open the site to look",
+      ", or tap Retry.",
     );
-  const notes = ["checked on the page"];
-  return turn_save(id, { reply: last.reply, received: last.reply, thinking: last.thinking, notes });
+  const found = { reply: last.reply, received: last.reply, thinking: last.thinking };
+  await turn_save(id, { ...(send.built || {}), ...found, notes: ["checked on the page"] });
+  if (writing) PP.call_send("site_stop", { page: send.page }).catch(PP.error_log("Ending a wait"));
+  return { status: "updated" };
+};
+
+// A tag added while the reply is written: kept with the send, saved with the reply (D11).
+const send_tag_add = (id, tag) => {
+  const send = send_get(id);
+  if (!send || !String(tag || "").trim()) return;
+  PP.state_set((s) => send_set(s, id, { tags: [...(send.tags || []), String(tag).trim()] }));
+  return outbox_save();
+};
+
+// Send again while the reply is written (D11): the page stops waiting (what came is kept as a
+// version), then the message goes again as a new version of it. Nothing came: it goes again.
+const version_send = async (id) => {
+  const send = send_get(id);
+  if (!send) return;
+  await send_stop(id);
+  for (let i = 0; i < 40 && (send_get(id) || {}).status === "sending"; i += 1) await PP.pause(250);
+  if ((send_get(id) || {}).status === "failed") return failure_resolve(id, "retry");
+  if (!PP.state_get().turns.some((t) => t.id === send.turn)) return;
+  const again = { chat: send.chat, message: send.message, replaces: send.turn, regenerate: true };
+  return message_send(again);
 };
 
 // Edit: the message back into the box; a queue behind it holds (its message was removed).
@@ -873,11 +938,15 @@ PP.plugin_set({
     turn_redo,
     job_run,
     provider_build,
+    turn_view_get,
+    send_tag_add,
+    version_send,
   },
   calls: {
     message_send: (draft) => message_send(draft),
     send_stop: (d) => send_stop(d.send),
     failure_resolve: (d) => failure_resolve(d.send, d.choice),
+    version_send: (d) => version_send(d.send),
     turn_check: (d) => turn_check(d.turn),
     turn_redo: (d) => turn_redo(d.turn),
     job_run: (job) => job_run(job),

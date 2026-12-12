@@ -150,11 +150,14 @@ const live_build = (turn) => {
   return [head, ...rows].join("\n");
 };
 
+// The Message page of a saved reply, or of one on its way (WRITING: what needs the saved reply,
+// Run the reply plugins again and Delete, is not there; D11).
 const turn_get = (state, { id }) => {
-  const turn = state.turns.find((t) => t.id === id);
+  const turn = PP.turn_view_get(state, id);
   if (!turn) return { TITLE: "Message", COMMANDS: [] };
   return {
     TITLE: "Message",
+    WRITING: !!turn.send,
     THINKING: !!turn.thinking,
     COMMANDS: (PP.plugin_commands || [])
       .filter((c) => c.place === "Reply")

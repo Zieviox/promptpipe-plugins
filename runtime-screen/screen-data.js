@@ -52,7 +52,8 @@ const thinking_label_build = (text, ms, live) => {
 
 // What a send adds to the reply it fills: loading (the busy dot where the text goes until it
 // comes; waiting to send, the idle one), and the failed or queued buttons. A saved reply is SAVED:
-// until then the actions that need it are shown off (D11 in DECISIONS.md).
+// only the version arrows wait for it (they go to another version). Every action works while
+// the reply is written (D11; Gtex 2026-12-12: "yes I want the options").
 const send_state_get = (send, site) =>
   send
     ? {

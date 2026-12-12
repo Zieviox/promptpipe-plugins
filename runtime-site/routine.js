@@ -80,13 +80,17 @@ const markdown_get = (provider, el, drop = ["strip"]) => {
       // a broken selector removes nothing
     }
   }
+  // The plain text of what is left, never of the whole element: a reply with only its thinking
+  // so far has no text yet (the whole element's text showed the thinking as the reply).
+  const plain = (copy.textContent || "").trim();
   try {
-    return markdown.turndown(copy).trim() || text_get(el);
+    return markdown.turndown(copy).trim() || plain;
   } catch {
-    return text_get(el);
+    return plain;
   }
 };
 const reply_format = (provider, el) => markdown_get(provider, el, ["thinking", "strip"]);
+const model_read = (provider) => text_get(element_find(selectors_get(provider, "model")));
 const thinking_format = (provider, el) => markdown_get(provider, el, ["strip"]);
 
 // ---------- errors from the site ----------
@@ -176,7 +180,10 @@ const page_reply_get = (provider, before) => {
     const last = text_get(els[els.length - 1]);
     const was = before[s] || { count: 0, last: "" };
     if (last && (els.length > was.count || last !== was.last)) {
-      now = last;
+      // Read as the saved reply is (Markdown, without the thinking and the site's buttons), so
+      // the reply keeps its look at save (Gtex 2026-12-12: "The text is completely off between
+      // the loading and final"; one text path: markdown_get).
+      now = reply_format(provider, els[els.length - 1]);
       break;
     }
   }
@@ -188,6 +195,7 @@ const page_reply_get = (provider, before) => {
 // A watch of one reply (this page's own state while it waits): the text and thinking so far, when
 // it last held still, was active or changed, its numbers-only log and the updates sent.
 const watch_start = (provider, limits, t) => ({
+  provider,
   start: t,
   settle: provider.settle_ms || 2000,
   stuck: provider.stuck_ms || 45000,
@@ -209,9 +217,11 @@ const watch_reply_build = (w) => ({
   thinking: w.thinking,
   diagnostics: { log: w.log.slice(-30), sent: w.sent },
 });
+// Each update carries the model the page shows, read as the end reads it (model_read): the
+// reply while written and the saved reply are one reply (Gtex 2026-12-12).
 const progress_send = (w, data) => {
   w.sent += 1;
-  PP.event_send("reply_changed", data);
+  PP.event_send("reply_changed", { ...data, model: model_read(w.provider) });
 };
 
 // The numbers-only log: a line each time the reply's shape changes (never any text).
@@ -452,7 +462,7 @@ const reply_finish = async (provider, result) => {
       chat_url_is(provider, location.href) || !(provider.chat_urls || []).length
         ? location.href
         : "",
-    model: text_get(element_find(selectors_get(provider, "model"))),
+    model: model_read(provider),
   };
 };
 
@@ -670,7 +680,7 @@ const options_get = (provider) =>
 
 // The model list and the options' states; "Choose on the site" when the list can't be read.
 const site_model_list = async (data, provider) => {
-  const model = text_get(element_find(selectors_get(provider, "model")));
+  const model = model_read(provider);
   if (!provider.model_picker) return { models: [], model, options: options_get(provider) };
   await picker_open(provider);
   const models = items_find(provider).map((i) => i.name);
@@ -679,7 +689,7 @@ const site_model_list = async (data, provider) => {
 };
 
 const site_model_set = async ({ model, options = {} }, provider) => {
-  const shown = text_get(element_find(selectors_get(provider, "model")));
+  const shown = model_read(provider);
   if (model && provider.model_picker && !shown.toLowerCase().includes(model.toLowerCase())) {
     await picker_open(provider);
     const want = model.toLowerCase();
@@ -701,7 +711,7 @@ const site_model_set = async ({ model, options = {} }, provider) => {
     if (el && option_on(el) !== !!on) el.click();
   }
   return {
-    model: text_get(element_find(selectors_get(provider, "model"))),
+    model: model_read(provider),
     options: options_get(provider),
   };
 };

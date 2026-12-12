@@ -161,7 +161,7 @@ const LOG_FNS = {
 
 // ---------- a message's sheet ----------
 
-const turn_of = (s) => s.turns.find((t) => t.id === sheet_of(s).id);
+const turn_of = (s) => PP.turn_view_get(s, sheet_of(s).id);
 
 const turn_redo = async (s) => {
   const turn = turn_of(s);
@@ -210,10 +210,14 @@ const TURN_FNS = {
   turn_live_copy: (s) => turn_of(s) && copy(PP.live_build(turn_of(s))),
 };
 
-// A saved reply against the site's version (cut short, or doubted), said in a toast.
+// A saved reply against the site's version (cut short, or doubted), said in a toast. A reply on
+// its way takes what the page shows now (D11).
 const turn_check_run = async (id) => {
   PP.toast("Checking the site…");
-  const result = await PP.call_try("turn_check", { turn: id });
+  const send = PP.state_get().sends.find((x) => x.turn === id);
+  const result = send
+    ? await PP.call_try("failure_resolve", { send: send.id, choice: "check" })
+    : await PP.call_try("turn_check", { turn: id });
   if (!result) return;
   if (result.status === "updated") PP.toast("Updated with the site's version");
   else if (result.status === "same") PP.toast("It matches the site");

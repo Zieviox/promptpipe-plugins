@@ -292,13 +292,13 @@
 # Message
 ## Copy your message @turn_message_copy
 ## Edit and send again @turn_edit
-## Run the reply plugins again @turn_redo
+## Run the reply plugins again @turn_redo -- hd@S.WRITING
 ### From what came back, with this chat's profile (decodes a Base64 reply, say) T
 ## Check against the site @turn_check
 ### Takes the site's version of this reply if it's different (one cut short, say) T
 ## Copy the thinking @turn_thinking_copy -- hd@S.THINKING-
 ## Tag this message @turn_tag
-## Delete this message and reply _error @turn_delete
+## Delete this message and reply _error @turn_delete -- hd@S.WRITING
 ## @S.COMMANDS L
 ### @NAME @turn_command
 ## Sent with

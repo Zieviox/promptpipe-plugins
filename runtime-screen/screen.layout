@@ -33,9 +33,9 @@
 #### Retry @retry -- hd@FAILED- | Edit @fail_edit -- hd@FAILED- | Dismiss @dismiss -- hd@FAILED-
 #### Send now @send_now -- hd@QUEUED- | Remove @dismiss -- hd@QUEUED-
 #### ⋯ _hint -- e@ACTIONS hd@OPENING | ◂ @version_prev -- hd@VERSION_TEXT- of@SAVED- | @VERSION_TEXT T | ▸ @version_next -- hd@VERSION_TEXT- of@SAVED- | @TIME T_hint -- hd@OPENING
-##### ⧉ @copy "Copy" | ❝ @quote "Quote" | ↻ @send_again "Send again" -- of@SAVED- | ↗ @site_view "Open the site" | ⋮ @turn_more "More" -- of@SAVED-
+##### ⧉ @copy "Copy" | ❝ @quote "Quote" | ↻ @send_again "Send again" | ↗ @site_view "Open the site" | ⋮ @turn_more "More"
 ##### @TAGS C -- hd@TAGS-
-##### Add tag @tag_add -- of@SAVED-
+##### Add tag @tag_add
 #### @AFTER @turn_after -- hd@AFTER-
 
 // The message bar, stuck to the bottom.
