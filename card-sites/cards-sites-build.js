@@ -107,6 +107,25 @@ const wyvern_card_update = (data, info) => {
 
 // Each site: its page in the site view, the pattern of a card page's address (its one group is
 // the card's id, which the page reads), and how its data goes into the card's fields.
+// The first value that is there, of a list of possible field names.
+const value_get = (o, names) => names.map((n) => o[n]).find((v) => v != null && v !== "");
+
+const value_list_get = (o, map) =>
+  Object.fromEntries(Object.entries(map).map(([field, names]) => [field, value_get(o, names)]));
+
+// AI Character Cards' possible field names, for each card field (V2 names first).
+const AICC_FIELDS = {
+  description: ["description", "char_description", "characterDescription", "char_persona"],
+  personality: ["personality", "char_personality"],
+  scenario: ["scenario", "world_scenario"],
+  first_mes: ["first_mes", "firstMessage", "first_message", "greeting", "char_greeting"],
+  mes_example: ["mes_example", "example_dialogue", "exampleDialogue", "example_messages"],
+  creator_notes: ["creator_notes", "creatorNotes"],
+  system_prompt: ["system_prompt", "systemPrompt"],
+  post_history_instructions: ["post_history_instructions", "postHistoryInstructions"],
+  alternate_greetings: ["alternate_greetings", "alternateGreetings"],
+};
+
 const SITES = [
   {
     id: "chub",
@@ -189,11 +208,11 @@ const SITES = [
     name: "AI Character Cards",
     host: "aicharactercards.com",
     url: "https://aicharactercards.com",
-    card_pages: [
-      "^https?://(?:www\\.)?aicharactercards\\.com/charactercards/([^/?#]+/[^/?#]+/[^/?#]+)",
-    ],
-    field_list_get: () => ({}),
-    name_get: () => "",
+    // The site moved to /cards/<number> (2026-12-12, Gtex's page report); its fields come from
+    // its API. The field names are not known yet: each field takes the first name it finds.
+    card_pages: ["^https?://(?:www\\.)?aicharactercards\\.com/cards/(\\d+)"],
+    field_list_get: (f) => value_list_get(f, AICC_FIELDS),
+    name_get: (f) => value_get(f, ["name", "char_name", "characterName", "title"]),
   },
 ];
 
@@ -261,6 +280,8 @@ const card_site_build = async (payload) => {
   );
   if (site.card_update) site.card_update(data, info);
   data.name = data.name || site.name_get(info) || "";
+  if (!data.name && payload.note)
+    throw new Error(`could not read the card. Page: ${payload.note}.`);
   if (!data.name) throw new Error("this card has no name");
   const format = found.card && found.card.format === "V3" ? "V3" : "V2";
   return { ...found, card: { format, data } };

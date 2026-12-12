@@ -101,18 +101,17 @@ const base64_read = (blob) =>
   });
 
 // An address for the page report: its query keys stay, their values go (they can hold a token).
+// Plain text work: on the phone, the URL object gave no keys here and the values showed.
 const report_url_get = (url) => {
-  try {
-    const u = new URL(url);
-    const keys = [...u.searchParams.keys()];
-    return `${u.origin}${u.pathname}${keys.length ? `?${keys.join("&")}` : ""}`.slice(0, 200);
-  } catch {
-    return String(url).slice(0, 200);
-  }
+  const [base, query = ""] = String(url).split("#")[0].split("?");
+  const keys = query.split("&").map((kv) => kv.split("=")[0]);
+  return `${base}${keys.some(Boolean) ? `?${keys.filter(Boolean).join("&")}` : ""}`.slice(0, 200);
 };
 
 // The requests of the last read, each with its answer, for the page report (the newest 30).
-const reads = [];
+// Kept on the page's window: the app hands this script again at each hello, and the button (from
+// the first run) and the report (from the newest run) must see the same list.
+const reads = (window.__pp_cardsites_reads = window.__pp_cardsites_reads || []);
 const read_add = (options, url, answer) => {
   reads.push(`${(options && options.method) || "GET"} ${report_url_get(url)} -> ${answer}`);
   if (reads.length > 30) reads.shift();
@@ -149,7 +148,14 @@ const url_fetch = async (url, options) => {
 };
 
 // An answer's JSON, read as text here, so the data belongs to this script and not to the page.
-const json_read = async (r) => JSON.parse(await r.text());
+// Its keys go in the page report, to see a site's data when the site changes.
+const json_read = async (r) => {
+  const json = JSON.parse(await r.text());
+  const first = Array.isArray(json) ? json[0] : json;
+  const keys = first && typeof first === "object" ? Object.keys(first).slice(0, 25) : [];
+  reads.push(`  ${Array.isArray(json) ? `list of ${json.length}, first: ` : ""}${keys.join(", ")}`);
+  return json;
+};
 
 const error_text_get = (error) => String((error && error.message) || error).slice(0, 80);
 
@@ -251,15 +257,95 @@ const part_encode = (part) => {
   }
 };
 
+// SvelteKit's page data (`__data.json`, "devalue" format): a flat list where index 0 is the root
+// and each object or list names its values by their index. Negative indexes are special values
+// (undefined, NaN, Infinity); a list that starts with a type name ("Date", "Map") is kept as null,
+// a Date as its text.
+const page_data_read = (values) => {
+  const seen = new Map();
+  const get = (i) => {
+    if (typeof i !== "number" || i < 0) return undefined;
+    if (seen.has(i)) return seen.get(i);
+    const v = values[i];
+    if (v === null || typeof v !== "object") return v;
+    if (Array.isArray(v) && typeof v[0] === "string") return v[0] === "Date" ? v[1] : null;
+    const out = Array.isArray(v) ? [] : {};
+    seen.set(i, out);
+    for (const [k, x] of Object.entries(v)) out[k] = get(x);
+    return out;
+  };
+  return get(0);
+};
+
+// The first object in a tree that passes `test` (depth-limited: devalue data can loop).
+const data_find = (node, test, depth = 0) => {
+  if (!node || typeof node !== "object" || depth > 12) return null;
+  if (!Array.isArray(node) && test(node)) return node;
+  for (const value of Object.values(node)) {
+    const found = data_find(value, test, depth + 1);
+    if (found) return found;
+  }
+  return null;
+};
+
+// Character Tavern's card from its own page data (2026-12-12: its /api/character/ answered 404;
+// the site's own page asks for /character/<path>/__data.json).
+const tavern_data_get = async (path) => {
+  const url = `https://character-tavern.com/character/${path}/__data.json?x-sveltekit-invalidated=001`;
+  const json = await json_get(url);
+  const nodes = (json.nodes || []).map((n) => (n && n.data ? page_data_read(n.data) : null));
+  const card = (o) => "definition_character_description" in o || "inChatName" in o;
+  const data = data_find(nodes, card);
+  if (!data) throw new Error("no card in the page data");
+  return data;
+};
+
+// The addresses this page loaded (the browser's list of requests).
+const url_list_get = () => {
+  try {
+    return performance.getEntriesByType("resource").map((e) => e.name);
+  } catch {
+    return [];
+  }
+};
+
+// AI Character Cards: the fields of the card's version that the page itself asked for, else the
+// first version named in the card's data.
+const aicc_fields_url_get = async (id) => {
+  const api = `https://api.aicharactercards.com/api/cards/${id}`;
+  const seen = url_list_get().find((u) => u.startsWith(`${api}/versions/`));
+  if (seen) return seen.replace(/\/fields.*$/, "/fields");
+  const text = JSON.stringify(await json_get(api));
+  const m =
+    text.match(/"versions":\[\{"id":(\d+)/) ||
+    text.match(/"(?:current|latest)?_?version_?id":(\d+)/i);
+  if (!m) throw new Error("no version in the card's data");
+  return `${api}/versions/${m[1]}/fields`;
+};
+
+// Fields as one object: a list of { key or name or field, value or content } becomes keys.
+const field_data_get = (json) => {
+  const body =
+    json && !Array.isArray(json) && (json.fields || json.data) ? json.fields || json.data : json;
+  if (!Array.isArray(body)) return body || {};
+  const name = (f) => f.key || f.name || f.field || f.slug;
+  const value = (f) => f.value ?? f.content ?? f.text ?? "";
+  return Object.fromEntries(body.filter((f) => f && name(f)).map((f) => [name(f), value(f)]));
+};
+
 // Each site's data for a card id: { data, more, pictures } (the addresses of the card picture).
 const SITE_READS = {
+  // The card picture holds the whole card; the page data adds what the site shows. A failed data
+  // read does not stop the picture (`note` says what failed).
   "character-tavern": async (id) => {
     const path = id.split("/").map(part_encode).join("/");
-    const data = (await json_get(`https://character-tavern.com/api/character/${path}`)).card || {};
-    const openings_url = `https://character-tavern.com/api/character/${data.id}/alternative-greetings`;
-    const openings = await json_get(openings_url).catch(() => []);
     const picture = `https://cards.character-tavern.com/${path}.png?action=download`;
-    return { data, more: { openings }, pictures: [picture] };
+    let note = "";
+    const data = await tavern_data_get(path).catch((error) => {
+      note = `page data: ${error_text_get(error)}`;
+      return {};
+    });
+    return { data, more: {}, pictures: [picture], note };
   },
   wyvern: async (id) => {
     const data = await json_get(`https://api.wyvern.chat/characters/${id}`);
@@ -278,12 +364,14 @@ const SITE_READS = {
     const data = (await json_get("https://api.nyai.me/", { method: "POST", headers, body })).Post;
     return { data: data || {}, pictures: [data && data.ImageURL] };
   },
+  // AI Character Cards moved to /cards/<number> (2026-12-12). Its page asks the API for a
+  // version's fields; the "Download for SillyTavern" link, when it has an address, is the card.
   aicc: async (id) => {
-    const author_title = id.split("/").slice(1).join("/");
-    return {
-      data: {},
-      pictures: [`https://aicharactercards.com/wp-json/pngapi/v1/image/${author_title}`],
-    };
+    const data = field_data_get(await json_get(await aicc_fields_url_get(id)));
+    const link = [...document.querySelectorAll("a[href]")].find((a) =>
+      /sillytavern/i.test(a.textContent),
+    );
+    return { data, pictures: [link && link.href] };
   },
 };
 

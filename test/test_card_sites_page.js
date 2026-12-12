@@ -99,17 +99,61 @@ describe("Card sites' page script on stand-in card pages", () => {
     assert.equal(run.own, 2, "both requests went with the page's own fetch");
   });
 
-  test("Character Tavern: a name with a space, its openings, its card picture", async () => {
+  // Character Tavern's own page data (SvelteKit's __data.json, devalue format), 2026-12-12.
+  test("Character Tavern: the card in the page data, a name with a space, its picture", async () => {
+    const devalue = [
+      { card: 1 },
+      { inChatName: 2, definition_character_description: 3 },
+      "Kai",
+      "A cook.",
+    ];
     const answers = {
-      "https://character-tavern.com/api/character/ann/Kai%20V4": { json: { card: { id: 9 } } },
-      "https://character-tavern.com/api/character/9/alternative-greetings": { json: ["Hey."] },
+      "https://character-tavern.com/character/ann/Kai%20V4/__data.json?x-sveltekit-invalidated=001":
+        {
+          json: { type: "data", nodes: [null, { type: "data", data: devalue }] },
+        },
       "https://cards.character-tavern.com/ann/Kai%20V4.png?action=download": { png: true },
     };
     const pages = ["^https?://(?:www\\.)?character-tavern\\.com/character/([^/?#]+/[^/?#]+)"];
     const url = "https://character-tavern.com/character/ann/Kai%20V4";
     const sent = await card_import(url, "character-tavern", pages, answers);
-    assert.deepEqual(sent.data.more, { openings: ["Hey."] });
+    assert.deepEqual(sent.data.data, {
+      inChatName: "Kai",
+      definition_character_description: "A cook.",
+    });
     assert.ok(sent.data.png, "the card picture");
+    assert.equal(sent.data.note, "");
+  });
+
+  test("Character Tavern: a failed page data read still reads the picture", async () => {
+    const answers = {
+      "https://cards.character-tavern.com/ann/Kai.png?action=download": { png: true },
+    };
+    const pages = ["^https?://(?:www\\.)?character-tavern\\.com/character/([^/?#]+/[^/?#]+)"];
+    const sent = await card_import(
+      "https://character-tavern.com/character/ann/Kai",
+      "character-tavern",
+      pages,
+      answers,
+    );
+    assert.ok(sent.data.png, "the card picture");
+    assert.equal(sent.data.note, "page data: answered 404");
+  });
+
+  test("AI Character Cards: the version's fields from the card's data", async () => {
+    const api = "https://api.aicharactercards.com/api/cards/4575";
+    const answers = {
+      [api]: { json: { id: 4575, versions: [{ id: 5388 }] } },
+      [`${api}/versions/5388/fields`]: { json: [{ key: "name", value: "Nora" }] },
+    };
+    const pages = ["^https?://(?:www\\.)?aicharactercards\\.com/cards/(\\d+)"];
+    const sent = await card_import(
+      "https://aicharactercards.com/cards/4575",
+      "aicc",
+      pages,
+      answers,
+    );
+    assert.deepEqual(sent.data.data, { name: "Nora" });
   });
 
   test("WyvernChat: a picture the page cannot get goes to the app as an address", async () => {

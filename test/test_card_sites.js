@@ -176,6 +176,21 @@ test("a site page that could not read the card says what it got", async () => {
   assert.match(pp.toasts[0], /could not read the card\. Page: answered 404\./);
 });
 
+test("AI Character Cards: its fields by the first name found (2026-12-12 site)", async () => {
+  const fields = { name: "Nora", description: "A coder.", firstMessage: "Hi." };
+  const c = await site_import(pp_build(), { site: "aicc", id: "4575", data: fields });
+  assert.equal(c.card.data.name, "Nora");
+  assert.equal(c.card.data.description, "A coder.");
+  assert.equal(c.card.data.first_mes, "Hi.");
+});
+
+test("no card and a failed page data read: the message gives the page's note", async () => {
+  const pp = pp_build();
+  const note = "page data: answered 404";
+  await site_import(pp, { site: "character-tavern", id: "a/b", data: {}, pictures: [], note });
+  assert.match(pp.toasts[0], /could not read the card\. Page: page data: answered 404\./);
+});
+
 test("each site's card page pattern finds the card's id", () => {
   const ids = {
     chub: ["https://venus.chub.ai/characters/ann/kai-12", "ann/kai-12"],
@@ -186,10 +201,7 @@ test("each site's card page pattern finds the card's id", () => {
       "75882045-96ef-41eb-bb23-ca1a3fe67aee",
     ],
     nyaime: ["https://nyai.me/ai/bots/Test_aru", "Test_aru"],
-    aicc: [
-      "https://aicharactercards.com/charactercards/confession/linux4life/nora/",
-      "confession/linux4life/nora",
-    ],
+    aicc: ["https://aicharactercards.com/cards/4575", "4575"],
   };
   for (const site of pp_build().card_site_list()) {
     const [url, id] = ids[site.id];

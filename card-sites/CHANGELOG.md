@@ -3,6 +3,22 @@
 To diff against the old code: compare `cards-sites.js` and `card-sites-page.js` here with the same
 files in Character card 2.0.3 (they kept their names), or with 1.0.0 of this plugin.
 
+## 1.6.0 (2026-12-12)
+
+From Gtex's page reports:
+- Character Tavern: its `/api/character/` answered 404. The card's data now comes from the
+  site's own page data (`/character/<path>/__data.json`, SvelteKit's "devalue" format). A failed
+  data read no longer stops the card picture; the message gives the page's note.
+- AI Character Cards: card pages moved to `/cards/<number>`. The fields come from
+  `api.aicharactercards.com/api/cards/<number>/versions/<version>/fields` (the version from the
+  page's own requests, else from the card's data); the "Download for SillyTavern" link is tried
+  as the card picture. The field names are not known yet: each card field takes the first name
+  found (V2 names first).
+- The page report lists the keys of each JSON answer, and removes query values with plain text
+  work (the URL object showed the values on the phone).
+- The list of requests is kept on the page's window, so the report sees the button's requests
+  after the app hands the script again.
+
 ## 1.5.0 (2026-12-12)
 
 - Every request of the page goes with the page's own fetch (Firefox's `content.fetch`), with the
