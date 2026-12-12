@@ -3,6 +3,11 @@
 To diff against the old code: compare `cards-sites.js` and `card-sites-page.js` here with the same
 files in Character card 2.0.3 (they kept their names), or with 1.0.0 of this plugin.
 
+## 1.3.0 (2026-12-12)
+
+- The sites are lines in the Library's Card sites section (Gtex: "sites should be on the same
+  page, not new one"). The "Card sites" sheet is gone. "Find cards on a site" opens the Library.
+
 ## 1.2.1 (2026-12-12)
 
 - Only the page reads Chub's card (Gtex's choice). Removed from `cards-sites.js`: the app's own

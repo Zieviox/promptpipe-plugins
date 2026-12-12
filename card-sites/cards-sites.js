@@ -46,7 +46,8 @@ const card_site_open = async (state, item) => {
   PP.ui_set(() => ({ site_view: { open: true, page: page.id }, sheets: [], drawer: false }));
 };
 
-const card_sites_open = () => PP.sheet_open("Card sites");
+// "Find cards on a site" (Find, the plugin's page): the Library, where the sites are listed.
+const card_sites_open = () => PP.sheet_open("prompts");
 
 // "creator/project" from a card page's address, or null.
 const path_get = (url) => {
@@ -96,7 +97,7 @@ const card_site_import = async (data) => {
 
 PP.plugin_set({
   events: { card_site_import },
-  screen: { data: screen_get, functions: { card_site_open, card_sites_open } },
+  screen: { data: screen_get, functions: { card_site_open } },
   commands: [
     {
       id: "card_sites_find",

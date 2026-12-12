@@ -6,7 +6,7 @@ first. The sites: Chub, Character Tavern, WyvernChat, PepHop, NyaiMe and AI Char
 
 ## Import a card from a site
 
-1. Open Settings › Library › Card sites and tap **Find cards on a site**. Or find the same command in Find.
+1. Open Settings › Library › Card sites. Or use **Find cards on a site** in Find.
 2. Tap a site. It opens in the site view.
 3. On a card's page, tap **Import to PP** (bottom right). The button says "Reading…" while it works.
 4. Read the preview, then tap **Add to the library**.

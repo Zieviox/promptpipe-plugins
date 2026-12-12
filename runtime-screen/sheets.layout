@@ -44,6 +44,7 @@
 #### For whoever fixes the provider T
 
 # Profiles
+## New profile b12 @profile_add "A new profile from the Plain template. Then rename it and add blocks."
 ## @S.PROFILES L
 ### @NAME @profile_open
 #### @SUB T

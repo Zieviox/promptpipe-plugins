@@ -82,7 +82,28 @@ const quick_rename_save = (s) => {
   );
 };
 
+// A free name for a new profile: "New profile", then "New profile 2" and so on.
+const profile_name_get = (s) => {
+  const names = new Set(s.config.profiles.map((p) => p.name));
+  let name = "New profile";
+  for (let n = 2; names.has(name); n += 1) name = `New profile ${n}`;
+  return name;
+};
+
+// New profile (Gtex 2026-12-12: "We have no way of making a new profile"): a profile from the
+// Plain template. From Quick edit it becomes the chat's profile. Its page opens, to rename it and
+// add blocks.
+const profile_add = async (s) => {
+  const id = PP.id_create();
+  const quick = (PP.sheet_top_get(s) || {}).name === "quick";
+  await apply((x) => PP.profile_create(x, { template: "plain", name: profile_name_get(x), id }));
+  if (!PP.state_get().config.profiles.some((p) => p.id === id)) return;
+  if (quick) await profile_pick(PP.chat_get(PP.state_get()), id);
+  PP.sheet_open("profile", { id });
+};
+
 const QUICK_FNS = {
+  profile_add,
   quick_rename,
   quick_rename_save,
   profile_edit: (s) => PP.sheet_open("profile", { id: PP.profile_get(s, PP.chat_get(s)).id }),

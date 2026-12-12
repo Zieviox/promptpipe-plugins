@@ -908,15 +908,15 @@ const limit_over = async (page) => {
   await all_close(page);
 };
 
-// D44: card sites in the site view (Gtex 2026-12-12: its own plugin, Card sites): the Library's
-// Card sites section, the "Card sites" sheet, and "Import to PP" on a card page to the preview.
+// D44: card sites in the site view (Gtex 2026-12-12: its own plugin, Card sites): the sites listed
+// in the Library's Card sites section ("on the same page, not new one"), and "Import to PP" on a
+// card page to the preview.
 const card_sites = async (page) => {
   await sheet_open(page, "prompts");
-  assert.match(await screen_text(page), /Lorebooks[\s\S]*Card sites/, "D44: in the Library");
-  await all_close(page);
-  await page.evaluate(() => PP.sheet_open("Card sites"));
-  await wait(page, 600);
-  assert.match(await screen_text(page), /Chub\nchub\.ai/, "D44: the sites");
+  const text = await screen_text(page);
+  assert.match(text, /Lorebooks[\s\S]*Card sites[\s\S]*Chub\nchub\.ai/, "D44: in the Library");
+  assert.match(text, /Character Tavern\ncharacter-tavern\.com/, "D44: the other sites");
+  assert.equal(await page.evaluate(() => PP.state_get().ui.sheets.length), 1, "D44: no new page");
   await all_close(page);
   const url = "https://chub.ai/characters/ann/kai";
   const node = { definition: { name: "Kai", personality: "A cook.", first_message: "Hi." } };

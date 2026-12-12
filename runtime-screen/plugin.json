@@ -1,7 +1,7 @@
 {
   "id": "runtime-screen",
   "name": "Screen",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
   "tags": ["runtime", "ui"],
   "pp": 1,
