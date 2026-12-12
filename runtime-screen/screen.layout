@@ -108,10 +108,17 @@
 # Site view -- hd | @SV.TITLE T | @SV.PILL C_pill >> Provider menu
 ## @PAGES L x :: @SV.PAGE -- ct | ⊕ @page_add "New page"
 ### @NAME -- bd@STATE | ✕ @page_close -- hd@LINKED-
-## ‹ @page_back "Back inside the site" | Address t :: @SV.URL | ↻ @page_reload "Go, or reload" | ⋯ @page_report "Copy page report (to fix a site)"
+## ‹ @page_back "Back inside the site" | Address t :: @SV.URL | ↻ @page_reload "Go, or reload" | ⋮ >> Site view menu "More: page report, close"
 ## @SV.LINK_TEXT T -- hd@SV.LINKED- | Open chat b @site_chat_linked -- hd@SV.LINKED-
 ## Open in PromptPipe b_prim @site_chat_here -- hd@SV.LINKED
 ## The site page shows here. T_hint
+
+// The site view's menu (Gtex 2026-12-12 14:39: "a copy page report option in the browser
+// burger", "the ability to close it").
+# Site view menu
+## Copy page report @site_report_copy "For the person who fixes this site's plugin"
+## Close this page @view_page_close "The page closes; the other pages stay open"
+## Close the site view @site_view_close "Back to the chat; the pages stay open"
 
 # Chats -- dfs | ? @help | ✕ <
 

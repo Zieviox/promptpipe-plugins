@@ -102,6 +102,11 @@ const site_platform_build = (core) => ({
   },
   page_close: () => ({}),
   site_shown: () => ({}),
+  // The page the site view shows, or null (Pages.kt view_set), for a test to read (core.views).
+  view_set: ({ page }) => {
+    core.views = [...(core.views || []), page || null];
+    return {};
+  },
   site_model_set: () => ({}),
   site_send: ({ page, text }) => {
     core.site_sent.push(text);

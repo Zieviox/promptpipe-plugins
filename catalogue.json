@@ -18,7 +18,7 @@
     {
       "id": "card-sites",
       "name": "Card sites",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "description": "Opens a card site in the site view and adds an Import to PP button on its card pages: Chub, Character Tavern, WyvernChat, PepHop, NyaiMe and AI Character Cards. The card goes to the Character card plugin's preview. Needs the Character card plugin (2.2.0 or newer).",
       "tags": [
         "passive"
@@ -27,13 +27,13 @@
       "path": "card-sites",
       "built_in": true,
       "hashes": {
-        "plugin.json": "21b37b89214985c2676392e8f60d51dd68fcb49035762bb983fb8718fa6bd00a",
+        "plugin.json": "0e34c659798e25c8e4ee1fa5d90c8bd9d605b7813edd0f49ce6840fadfc30292",
         "cards-sites-build.js": "219adc81edcac6dd69abdc4d47c7dd7b223a5aeb7288ea32c5ab56c9abcb1e27",
         "cards-sites.js": "576d2ab6b306794c94b34958927090b2b8c2ab16b4fd5813315784c1ee560723",
-        "card-sites-page.js": "56c710e9cb3f410a9ff7f2a514881c99a6f4e9bd62dced28af0475ea0c53481a",
+        "card-sites-page.js": "ffde2e576110f21503a09aa1b9762132360cd7005f9abe1df5df3d643ead4f98",
         "card-sites.layout": "ae1061edac9a585bb0dd175693db2c3302322aa2023054a268685f53b70e2813",
         "GUIDE.md": "130bc3bf69e987d0dbe4f990c600eb9b7bdd55f27ec8b267431cdb16d6951ca1",
-        "CHANGELOG.md": "eae763737c61ce02f932ea77e127b817231525b35a357e0db83359c236180571"
+        "CHANGELOG.md": "058442686ce3bcdd79b1a935be28a9537a47a3cc1a9dc021aa86d5e743a7ee4c"
       }
     },
     {
@@ -291,7 +291,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -301,7 +301,7 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "a9e1f57dc9a8d2e08d5bf6f005e96dd2c19aaf6e2d27ff21f8af64110ca77807",
+        "plugin.json": "7f807e481b1fcf2a612a2d7d3c991a236c518c9a2c4a6d1a735ab97814ab9691",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
         "vendor/iske.js": "4d5ecf2d2891b8142a7657dbbada9fcb6181f5682390c86f7d99cab226e3cf84",
@@ -309,7 +309,7 @@
         "icons.css": "f7999efe14bf50c024b7537ff062e662f5137f3b6d90bddf8c5f3b6584d9117c",
         "view.js": "09dfc3dd51468f33c54d259dd171ecdeba73c378589771fb80a292825e66c40e",
         "commands.js": "dc98d0b96f172bf4fae05cada909cd582dacc72728c3d2d77e91d23c70735b22",
-        "actions.js": "87157c827f2c93f8baacf603588a3382da51fa4fe06f45bf16c3e561500b2f3f",
+        "actions.js": "f75fe3e25b4a1f1d7025d5e4af7871b821609077bfce35bcabc6fafd182c8a95",
         "folders.js": "df11e8dd81a82e7aa54a5800cb6426c2bab6e7b4b4798ab8866bbbf44571eb44",
         "screen-data.js": "f1363e87094f51c9350834af6b6c7bbc649994dd8b6cc74465a920ecb9bfabec",
         "find.js": "07dd03fe28c87587b603ad8cecbd87beff89b1034ce4f6a158684cea86397890",
@@ -319,19 +319,19 @@
         "plugin-data.js": "af38698897ad01e5a6fc50bebfac00a4bbc900788ba3d84e02518801fe40d569",
         "info-data.js": "7cee42e8cc2b466e438f749bb6074fac9126599924087aafb903e77acf3604c1",
         "sheets.js": "68baafd00528c09fd1d5373fd52435e85bdc8935a38918172400295b62a26033",
-        "screen-functions.js": "9b71e6f8ca7bbe6fe79c35ed63eeb364b545f2b788f5fb77a986eaf0cf760b1d",
+        "screen-functions.js": "8bca326a15de94697fbb61de2dc152759952aa3aec71ae5ac5fe9de15002b15c",
         "sheet-functions.js": "4ae0773e2c9d8c3e9930138278f528234c717721f8dcab51d5ce7ad5d1edc3c6",
         "profile-functions.js": "b4487ed6063f2994c50e070afd0f412bf502898ebc5c4112647d6a27205888ef",
         "plugin-functions.js": "1c6b756d7c99f6958799bfe7397c926c5970970ac6e525ea307b45b38b5bd849",
         "sheet-writes.js": "c4d8d3927aebf022fc9cab172ba5a4ffd2c27aa63d71eca7369da2c62183d0e6",
         "playground-data.js": "b52e69ba1cfb5f37d8ed79b682cca60ed6284e10f5b821554a4470e75699f5cf",
         "playground-writes.js": "46d6b8776e325446f396d3b33255c29414a600234f0b6e9d3d4a4b17fd9e5c19",
-        "screen.layout": "0c121c250166c1ed4f9219130f45a422e190af87188246e471b4d78dd6946084",
+        "screen.layout": "55ccd3114db202ce3e679018a224938f7d453a6d6522b7e85844b99ff3a87c8a",
         "settings.layout": "dbe9e372e26d3484db5933d72d18fc77b2e2ff84dcfd274b3a92c55e1783bd2f",
         "sheets.layout": "543630d9123cd54151f8539c7b802228e72d8fb2f9dcb2c1737a7a2ac7a27cdd",
         "screen.style": "881ae2647246a54466682f8d2d6647a3e73f5e89fe556c69d3b31d3b9d245b7f",
         "mount.js": "6ddd58cae8630724daafc95f33619f69135005f81e123aa6517d0c4e28ac95c4",
-        "screen.js": "69e3b49b51246afeef2b61aa86a5dfc2f914d7c3427611d7e724c73d32646023"
+        "screen.js": "19f98392678de89273c0ea80adc7086306179b99c2b889f82cec084c201b0dd4"
       }
     },
     {

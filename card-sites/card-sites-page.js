@@ -97,12 +97,35 @@ const base64_read = (blob) =>
     reader.readAsDataURL(blob);
   });
 
+// An address for the page report: its query keys stay, their values go (they can hold a token).
+const report_url_get = (url) => {
+  try {
+    const u = new URL(url);
+    const keys = [...u.searchParams.keys()];
+    return `${u.origin}${u.pathname}${keys.length ? `?${keys.join("&")}` : ""}`.slice(0, 200);
+  } catch {
+    return String(url).slice(0, 200);
+  }
+};
+
+// The requests of the last read, each with its answer, for the page report (the newest 30).
+const reads = [];
+const read_add = (options, url, answer) => {
+  reads.push(`${(options && options.method) || "GET"} ${report_url_get(url)} -> ${answer}`);
+  if (reads.length > 30) reads.shift();
+};
+
 // fetch with a time limit, so a stuck request does not hold the button.
 const url_fetch = async (url, options) => {
   const control = new AbortController();
   const timer = setTimeout(() => control.abort(), 15000);
   try {
-    return await fetch(url, { ...options, signal: control.signal });
+    const r = await fetch(url, { ...options, signal: control.signal });
+    read_add(options, url, r.status);
+    return r;
+  } catch (error) {
+    read_add(options, url, error_text_get(error));
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -170,6 +193,7 @@ const source_list_build = (path) => {
 // site's own read for the other sites.
 const card_read = async () => {
   const url = location.href;
+  reads.length = 0;
   if (provider.site && provider.site !== "chub") return site_card_read(url, provider.site);
   const path = chub_path_get();
   if (!path) return { url, error: "not a card page" };
@@ -260,6 +284,40 @@ const site_card_read = async (url, site) => {
   }
 };
 
+// ---------- the page report ----------
+
+// The site's own requests (fetch and XHR) to its hosts: how the site's code reads its cards.
+const site_url_list_get = () => {
+  try {
+    const list = performance
+      .getEntriesByType("resource")
+      .filter((e) => /fetch|xmlhttprequest/.test(e.initiatorType))
+      .map((e) => report_url_get(e.name));
+    return [...new Set(list)].slice(-40);
+  } catch {
+    return [];
+  }
+};
+
+// The page report (the site view's menu, Gtex 2026-12-12): the page, the last read's requests
+// with their answers, and the site's own requests. "Page fetch" tells if the browser gives this
+// script the page's own fetch (`content.fetch`, Firefox).
+const site_report_build = () => {
+  const page_fetch = !!(globalThis.content && globalThis.content.fetch);
+  const lines = [
+    `Site: ${provider.site || "chub"}`,
+    `Card page: ${pages.some((p) => p.test(location.href)) ? "yes" : "no"}`,
+    `Page fetch: ${page_fetch ? "yes" : "no"}`,
+    "",
+    "== the requests of the last read ==",
+    ...(reads.length ? reads : ["(no read yet: tap Import to PP first)"]),
+    "",
+    "== the site's own requests (fetch and XHR) ==",
+    ...site_url_list_get(),
+  ];
+  return { url: location.href, report: lines.join("\n") };
+};
+
 // ---------- the Import to PP button ----------
 
 const button_build = () => {
@@ -320,4 +378,4 @@ if (!window.__pp_cardsites) {
     setTimeout(start, 6000); // a page that never reports "load"
   }
 }
-return {};
+return { site_report_build };

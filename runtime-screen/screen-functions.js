@@ -191,8 +191,9 @@ const page_reload = (state) => {
   navigate(state, typed && typed !== page.url ? typed : "reload");
 };
 
+// The site view closed, with the menu or a sheet open over it.
 const site_view_close = () => {
-  PP.ui_set(() => ({ site_view: { open: false, page: null } }));
+  PP.ui_set(() => ({ site_view: { open: false, page: null }, sheets: [] }));
 };
 
 // A page not linked to a chat: a chat linked to it (made if there's none), then opened.
@@ -212,8 +213,24 @@ const site_chat_linked = (state) => {
   PP.chat_open(chat.id);
 };
 
+// The site view's menu (Gtex 2026-12-12): each item closes the menu first. "Close this page" is
+// for pages with no ✕ on their tab; the site view closes with the last page.
+const site_report_copy = (state) => {
+  PP.sheet_close();
+  return PP.page_report_copy((shown_get(state) || {}).id);
+};
+
+const view_page_close = async (state) => {
+  PP.sheet_close();
+  const page = shown_get(state);
+  if (page) await PP.call_try("page_close", { page: page.id });
+  if (!page || !state.pages.some((p) => p.id !== page.id)) site_view_close();
+};
+
 const SITE_FNS = {
   site_view_close,
+  site_report_copy,
+  view_page_close,
   page_add: (s) => PP.view_page_add(s),
   page_close: (s, item) => item && PP.call_try("page_close", { page: item.ID }),
   page_back: (s) => navigate(s, "back"),

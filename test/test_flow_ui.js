@@ -359,6 +359,26 @@ const drag_blocks = async (run) => {
   await problems_none(run);
 };
 
+// The site view's ⋮ menu (Gtex 2026-12-12: "a copy page report option in the browser burger",
+// "the ability to close it"). While the menu is open, the site page is hidden: the page is the
+// platform's view over the screen and would cover the menu.
+const site_view_menu = async (run) => {
+  const { page } = run;
+  run.core.views = [];
+  await page.evaluate(() => PP.command_run("site_view"));
+  await page.locator("#iske-host button.iconbtn", { hasText: "more_vert" }).first().click();
+  const item = (text) => page.locator("#iske-host .item", { hasText: text }).first();
+  for (const text of ["Copy page report", "Close this page"]) await item(text).waitFor();
+  await item("Close the site view").click();
+  await page.waitForTimeout(400);
+  const ui = await page.evaluate(() => PP.state_get().ui);
+  assert.equal(ui.site_view.open, false, "the site view closed");
+  assert.deepEqual(ui.sheets, [], "the menu closed with it");
+  assert.ok(run.core.views[0], "the site page showed first");
+  assert.equal(run.core.views[1], null, "the menu hid the site page");
+  await problems_none(run);
+};
+
 describe("the screen's regressions (the real app, Prism's list)", () => {
   const run = {};
   before(() => run_start(run));
@@ -378,6 +398,8 @@ describe("the screen's regressions (the real app, Prism's list)", () => {
     site_menu(run));
   test("the Profile page changes profile; Plugins is plugins only", () => profile_page(run));
   test("a dragged block lands where it's dropped, every drag", () => drag_blocks(run));
+  test("D46: the site view's menu: Copy page report, Close this page, Close the site view", () =>
+    site_view_menu(run));
   test("a plugin's commands on its block and in its closed panel on the profile", () =>
     profile_places(run));
 });

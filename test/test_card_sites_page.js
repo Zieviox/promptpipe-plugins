@@ -46,7 +46,8 @@ const web_set = async (page, answers) => {
   });
 };
 
-// Opens the card page, starts the script as the app hands it over, taps the button.
+// Opens the card page, starts the script as the app hands it over, taps the button. The page
+// report after it goes in `run.report`.
 const card_import = async (url, site, card_pages, answers) => {
   const page = await run.browser.newPage();
   await web_set(page, answers);
@@ -55,13 +56,14 @@ const card_import = async (url, site, card_pages, answers) => {
     ([code, provider]) => {
       window.__sent = [];
       const PP = { event_send: (name, data) => window.__sent.push({ name, data }) };
-      new Function("PP", "provider", code)(PP, provider);
+      window.__stages = new Function("PP", "provider", code)(PP, provider);
     },
     [CODE, { site, card_pages }],
   );
   await page.click("#pp-card-import");
   await page.waitForFunction(() => window.__sent.length, null, { timeout: 20000 });
   const sent = await page.evaluate(() => window.__sent[0]);
+  run.report = await page.evaluate(() => window.__stages.site_report_build());
   await page.close();
   return sent;
 };
@@ -129,5 +131,15 @@ describe("Card sites' page script on stand-in card pages", () => {
     const sent = await card_import(url, "pephop", pages, {});
     assert.equal(sent.data.id, "75882045-96ef-41eb-bb23-ca1a3fe67aee");
     assert.match(sent.data.error, /answered 404/);
+  });
+
+  test("the page report: each request of the last read with its answer (Gtex 2026-12-12)", () => {
+    assert.equal(run.report.url.split("/")[2], "pephop.ai");
+    const lines = run.report.report.split("\n");
+    assert.ok(lines.includes("Site: pephop"));
+    assert.ok(lines.includes("Card page: yes"));
+    const want =
+      "GET https://api.eosai.chat/characters/75882045-96ef-41eb-bb23-ca1a3fe67aee -> 404";
+    assert.ok(lines.includes(want), run.report.report);
   });
 });

@@ -201,12 +201,19 @@ const selection_send = (state) => {
   }
 };
 
+// The page the site view shows. None while a sheet, a menu, the drawer or a dialog is open over
+// the site view: the page is the platform's view over the screen and would hide them.
+const view_page_get = (ui) => {
+  const covered = ui.sheets.length || ui.menu || ui.drawer || ui.dialog;
+  return ui.site_view.open && !covered ? ui.site_view.page || null : null;
+};
+
 // After drawing: the site view's page shown and hidden.
 const after_draw = (state) => {
   // The page shown changed (opened, closed, another tab): the page that was shown is told it's
   // hidden, and the one to show is told first, so it can close what it opened over the chat
   // (Qwen's thinking drawer) before you see it.
-  const want = state.ui.site_view.open ? state.ui.site_view.page || null : null;
+  const want = view_page_get(state.ui);
   const was = told_get().view_page || null;
   if (want !== was) {
     told_set({ view_page: want });

@@ -3,6 +3,14 @@
 To diff against the old code: compare `cards-sites.js` and `card-sites-page.js` here with the same
 files in Character card 2.0.3 (they kept their names), or with 1.0.0 of this plugin.
 
+## 1.4.0 (2026-12-12)
+
+- The page report (the site view's ⋮ menu › Copy page report) works on card site pages. It
+  gives the page's address, the site, whether the address is a card page, each request of the
+  last read with its answer, and the site's own requests (fetch and XHR). Query values are
+  removed from the addresses (they can hold a token). "Page fetch" tells if the browser gives
+  this script the page's own fetch.
+
 ## 1.3.0 (2026-12-12)
 
 - The sites are lines in the Library's Card sites section (Gtex: "sites should be on the same
