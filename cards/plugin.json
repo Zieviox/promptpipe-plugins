@@ -1,7 +1,7 @@
 {
   "id": "cards",
   "name": "Character card",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Character cards (V1, V2, V3; PNG or JSON), lorebooks and personas, in the Library. A chat uses a card and a persona. The character's picture and name start its opening and each reply; your persona's start your messages. The profile's card block sets where the card goes, with the persona right above it; with no block, they go right above your message.",
   "tags": [],
   "pp": 1,

@@ -22,6 +22,7 @@ const UI_NEW = {
   loads: {},
   unseen: {},
   toasts: [],
+  busy: [],
   dialog: null,
   chat: null,
   folder: "",
@@ -58,14 +59,15 @@ const key_name = (e) => {
     .join("+");
 };
 
-// Escape and Back close what's on top, in this order; nothing open: not handled (the app goes to
-// the background).
+// Escape and Back close what's on top, in this order (a text field shown full screen first);
+// nothing open: not handled (the app goes to the background).
 const back_run = () => {
   const ui = PP.ui_get();
   const close = (change) => {
     PP.ui_set(() => change);
     return true;
   };
+  if (PP.field_close()) return true;
   if (ui.dialog) return close({ dialog: null });
   if (ui.help) return close({ help: false });
   if (ui.moving) return close({ moving: false });

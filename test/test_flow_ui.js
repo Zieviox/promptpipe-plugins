@@ -120,7 +120,7 @@ const folder_dialog = async (run) => {
   const focused = await page.evaluate(
     () => document.querySelector("#iske-host").shadowRoot.activeElement?.tagName,
   );
-  assert.equal(focused, "INPUT", "the field has the focus");
+  assert.equal(focused, "TEXTAREA", "the field has the focus (a text field grows, D55)");
   assert.ok((await dialog.boundingBox()).width <= 560, "at most 560 wide");
   assert.equal((await dialog.locator("text=Create").count()) > 0, true, "Create inside the dialog");
   await page.keyboard.press("Escape");
@@ -209,7 +209,7 @@ const quick_rename_change = async (run) => {
   const { page } = run;
   const drawer = drawer_root(page);
   await page.locator("#iske-host [role=button]", { hasText: "Story writing" }).first().click();
-  await drawer.locator("input:not([type=checkbox])").first().fill("Story work");
+  await drawer.locator("textarea").first().fill("Story work");
   await drawer.locator("button", { hasText: "Save" }).first().click();
   await page.waitForTimeout(200);
   assert.equal(await profile_name(page), "Story work", "renamed in place");

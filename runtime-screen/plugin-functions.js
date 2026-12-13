@@ -91,11 +91,28 @@ const plugin_guide_open = (s) => {
     });
 };
 
+// Update (all, or the given ids). Your own copy runs before any update, so it is never replaced
+// unasked: the plugins with your own copy are named in a dialog that can replace them.
+const update_run = async (data) => {
+  const result = await PP.call_try("plugin_update", data);
+  if (!result) return;
+  if (result.updated.length) PP.toast("Updated. Restart the app to use the new versions.");
+  const yours = result.yours || [];
+  if (!yours.length) return;
+  const names = yours.map((p) => `${p.name} ${p.version}`).join(", ");
+  PP.confirm_open(
+    `Your own copy runs before an update, so ${names} can't take its place. Replace your copy?`,
+    "Replace my copy",
+    "plugin_update_replace",
+    { ids: yours.map((p) => p.id) },
+  );
+};
+
 const PLUGIN_FNS = {
   plugin_guide: sheet_go("plugin_guide"),
   plugins_reload: () => PP.command_run("plugins_reload"),
-  plugins_update: () => PP.call_try("plugin_update", {}, "Updated. Restart the app to use them."),
-  update_all: () => PP.call_try("plugin_update", {}, "Updated. Restart the app to use them."),
+  plugins_update: () => update_run({}),
+  update_all: () => update_run({}),
   plugin_open: (s, item) => item && PP.sheet_open("plugin", { id: item.ID }),
   plugin_get,
   cards_get: plugin_id_get("cards"),
@@ -111,8 +128,7 @@ const PLUGIN_FNS = {
   install_open: sheet_go("install"),
   guide_copy,
   plugin_guide_open,
-  plugin_update: (s) =>
-    PP.call_try("plugin_update", { ids: [sheet_of(s).id] }, "Updated. Restart the app to use it."),
+  plugin_update: (s) => update_run({ ids: [sheet_of(s).id] }),
   plugin_previous: (s) =>
     PP.call_try(
       "plugin_update",
@@ -227,6 +243,7 @@ const turn_check_run = async (id) => {
 PP.plugin_set({
   functions: {
     turn_check_run,
+    plugin_update_run: update_run,
     SHEET_FNS_C: { ...PLUGIN_FNS, ...INSTALL_FNS, ...LOG_FNS, ...TURN_FNS },
   },
 });

@@ -478,6 +478,8 @@ const RUNS = {
     PP.apply_try((x) => PP.record_delete(x, { collection: "profiles", id: d.id })).then(() =>
       PP.sheet_close(),
     ),
+  plugin_update_replace: (s, d) =>
+    d.choice === "yes" && PP.plugin_update_run({ ids: d.ids, replace: true }),
   plugin_remove: (s, d) =>
     d.choice === "yes" &&
     PP.call_try("plugin_remove", { plugin: d.plugin, copy: d.copy }, "Removed. Restart the app."),
@@ -550,11 +552,19 @@ const RUNS = {
 };
 
 // Where a plugin's command runs: the open chat, and on the profile's places ("Block", "Profile")
-// a profile: the chat's (or new chats') when it runs from Find or the plugin's page.
+// a profile: the chat's (or new chats') when it runs from Find or the plugin's page. A "Reply"
+// command run from Find gets the open chat's newest reply.
 const command_data_build = (state, command, data) => {
   const own = ["Block", "Profile"].includes(command.place);
   const profile = own && PP.profile_get(state, PP.chat_get(state));
-  return { chat: state.ui.chat, ...(profile && { profile: profile.id }), ...data };
+  const reply = command.place === "Reply" && state.ui.chat;
+  const last = reply && PP.turns_shown(state, state.ui.chat).at(-1);
+  return {
+    chat: state.ui.chat,
+    ...(profile && { profile: profile.id }),
+    ...(last && { turn: PP.turn_view_get(state, last.id) }),
+    ...data,
+  };
 };
 
 const command_run = (id, data) => {

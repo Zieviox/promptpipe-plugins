@@ -221,7 +221,9 @@ const restart = async (run) => {
 const ai_plugin_check = async (run) => {
   const { page, core } = run;
   await page.evaluate(() => PP.sheet_open("plugin_guide"));
-  await page.locator("#iske-host textarea").last().fill(ANSWER);
+  await page
+    .locator('#iske-host textarea[aria-label="Paste the AI\'s whole answer here"]')
+    .fill(ANSWER);
   await page.locator("#iske-host >> text=Install the answer").first().click();
   await assert_soon(() => core.started === 1, "the app restarts itself");
   await restart(run);

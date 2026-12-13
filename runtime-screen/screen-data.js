@@ -4,14 +4,9 @@
 // names the layout reads. The rest of the screen's data is in app-data.js and sheet-data.js.
 // NOT TESTED, up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
 
+// Code blocks and tables get their look and Copy from Iske (4d50676, D56); Copy comes back as a
+// `copy` effect (mount.js).
 const md_lib = markdownit({ html: false, linkify: true, breaks: true });
-md_lib.renderer.rules.fence = (
-  (fence) => (tokens, i, options, env, self) =>
-    fence(tokens, i, options, env, self).replace(
-      "<pre>",
-      '<pre><button class="code-copy">Copy</button>',
-    )
-)(md_lib.renderer.rules.fence);
 // Iske's Markdown wrapper speaks marked + DOMPurify; markdown-it with html off escapes HTML itself.
 const ISKE_MD = {
   marked: { parse: (s) => md_lib.render(s), parseInline: (s) => md_lib.renderInline(s) },

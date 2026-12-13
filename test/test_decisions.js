@@ -1293,6 +1293,119 @@ const persona_caption = async (page) => {
   assert.ok(shown, "D50: shown, with the picture");
 };
 
+// D52: any reply's ⋮ menu has Install as a plugin, Add to Characters and Add to Personas; a reply
+// that holds none of them says why (the chat persona_command left open: its last reply is a plugin).
+const reply_menu = async (page) => {
+  const menu_open = () =>
+    page.evaluate(() => PP.sheet_open("turn", { id: PP.state_get().turns.at(-1).id }));
+  const toast_last = () => page.evaluate(() => PP.state_get().ui.toasts.at(-1).text);
+  await menu_open();
+  await wait(page);
+  assert.match(
+    await screen_text(page),
+    /Install as a plugin[\s\S]*Add to Characters\nAdd to Personas/,
+    "D52: the reply's menu",
+  );
+  await tap_text(page, "Add to Personas");
+  assert.equal(
+    await toast_last(),
+    "The JSON in this reply is not a persona: it has no persona.name.",
+  );
+  await page.evaluate(() => PP.sheets_close());
+  await wait(page);
+  answer_next("Sure! Here is a crow called Rook.");
+  await send_text(page, "/character a crow");
+  await menu_open();
+  await wait(page);
+  await tap_text(page, "Install as a plugin");
+  assert.match(await toast_last(), /^This reply has no files\./, "D52: says why");
+  await menu_open();
+  await wait(page);
+  await tap_text(page, "Add to Characters");
+  assert.equal(await toast_last(), "This reply has no JSON. Ask the AI for one JSON code block.");
+  await page.evaluate(() => {
+    PP.sheets_close();
+    return PP.command_run("reply_plugin_install");
+  });
+  await wait(page);
+  assert.match(
+    await toast_last(),
+    /^This reply has no files\./,
+    "D52: from Find, the newest reply",
+  );
+};
+
+// D54: a tap's work over 0.3 s runs the loading bar on the top-most open page; a failure says so.
+const shown_count = (page, selector) =>
+  page.evaluate(
+    (sel) =>
+      [...document.querySelector("#iske-host").shadowRoot.querySelectorAll(sel)].filter(
+        (e) => e.getBoundingClientRect().width > 0,
+      ).length,
+    selector,
+  );
+const loading_bar = async (page) => {
+  const bar = () => shown_count(page, "[role=progressbar]");
+  await page.evaluate(() => PP.sheet_open("settings"));
+  await page.evaluate(() => {
+    window.work = PP.busy_run("check", new Promise((r) => setTimeout(r, 1200)));
+  });
+  await wait(page, 100);
+  assert.equal(await bar(), 0, "D54: no bar under 0.3 s");
+  await wait(page, 500);
+  assert.equal(await bar(), 1, "D54: the bar after 0.3 s, on the page you see");
+  await page.evaluate(() => window.work);
+  await wait(page, 200);
+  assert.equal(await bar(), 0, "D54: gone when the work ends");
+  await page.evaluate(() => PP.busy_run("check", Promise.reject(new Error("No room left"))));
+  await wait(page, 100);
+  const toast = await page.evaluate(() => PP.state_get().ui.toasts.at(-1).text);
+  assert.match(toast, /No room left/, "D54: a failure is said");
+  await page.evaluate(() => PP.sheets_close());
+};
+
+// D55: a text field grows with its text, ⤢ shows it full screen, and Back closes that first.
+const field_grows = async (page) => {
+  const dialog_open = () =>
+    page.evaluate(() => PP.dialog_open({ title: "Description", ok: "Save", command: "x" }));
+  const full_open = () =>
+    page.locator("#iske-host [role=dialog] button", { hasText: "open_in_full" }).click();
+  await dialog_open();
+  await wait(page);
+  const box = page.locator("#iske-host [role=dialog] textarea").first();
+  const one = (await box.boundingBox()).height;
+  await box.fill("one\ntwo\nthree\nfour");
+  await wait(page, 200);
+  assert.ok((await box.boundingBox()).height > one * 2, "D55: it grows with its text");
+  await full_open();
+  await wait(page, 300);
+  await page.evaluate(() => PP.back_run());
+  await wait(page, 300);
+  assert.equal(
+    await shown_count(page, "[role=dialog]"),
+    1,
+    "D55: Back closes the full field first",
+  );
+  await page.evaluate(() => PP.back_run());
+};
+
+// D56: a reply's code block has its language and Copy; a table sits in a box that scrolls across.
+const code_table = async (page) => {
+  answer_next('```json\n{"a": 1}\n```\n\n| Name | Role |\n| --- | --- |\n| Bo | sailor |');
+  await send_text(page, "A code block and a table");
+  await wait(page);
+  const lang = await page.evaluate(() =>
+    [...document.querySelector("#iske-host").shadowRoot.querySelectorAll(".code .clang")]
+      .map((e) => e.textContent)
+      .at(-1),
+  );
+  assert.equal(lang, "json", "D56: the code block's language");
+  await page.locator("#iske-host .code .ccopy").last().click();
+  await wait(page, 200);
+  assert.equal(card_run.core.clipboard, '{"a": 1}', "D56: Copy copies the code only");
+  assert.ok((await shown_count(page, ".tblw table")) > 0, "D56: the table in its box");
+};
+
 // D49: a SillyTavern personas file with its picture comes in through the preview.
 const persona_import = async (page) => {
   const file = {
@@ -1372,7 +1485,7 @@ const persona_command = async (page) => {
   assert.match(await screen_text(page), /Install the plugin “Hello”/, "D51: a plugin's line");
 };
 
-describe("the card and persona decisions (design/DECISIONS.md D34 to D51)", () => {
+describe("the card, persona and later decisions (design/DECISIONS.md D34 to D56)", () => {
   before(async () => {
     await run_start(card_run, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
   });
@@ -1393,4 +1506,9 @@ describe("the card and persona decisions (design/DECISIONS.md D34 to D51)", () =
     persona_caption(card_run.page));
   test("D49: a SillyTavern personas file", () => persona_import(card_run.page));
   test("D51: the commands in the message box", () => persona_command(card_run.page));
+  test("D52: a reply's menu adds or installs what it holds, or says why", () =>
+    reply_menu(card_run.page));
+  test("D54: the loading bar after 0.3 s, a failure said", () => loading_bar(card_run.page));
+  test("D55: a text field grows, ⤢ full screen, Back", () => field_grows(card_run.page));
+  test("D56: code blocks and tables", () => code_table(card_run.page));
 });

@@ -5,7 +5,8 @@
 // request goes to the open chat's provider in a new chat, as typed (no profile), with the
 // pictures attached to the box. A reply with the card or the persona in a JSON code block gets
 // a line under it, "Add … to Characters" or "Add … to Personas", which opens the preview (D41,
-// D49). The first picture attached to the request becomes its picture.
+// D49); any reply's ⋮ menu has both, and says why when the reply holds neither (D52). The first
+// picture attached to the request becomes its picture.
 
 const CARD_SHAPE = {
   spec: "chara_card_v2",
@@ -152,6 +153,35 @@ const turn_render = (turn) => {
   return null;
 };
 
+// Why a reply gives no card or persona, in words (the reply's ⋮ menu says it; nothing fails silently).
+const NAMES = { card: ["a character card", "data.name"], persona: ["a persona", "persona.name"] };
+const reply_why_get = (text, type, error) => {
+  if (error) return `The ${type} in this reply can't be read: ${error}`;
+  if (!/[{]/.test(text)) return "This reply has no JSON. Ask the AI for one JSON code block.";
+  if (!json_list_get(text).length)
+    return "The JSON in this reply can't be read. Ask the AI for one JSON code block, with no other text in it.";
+  const [what, key] = NAMES[type];
+  return `The JSON in this reply is not ${what}: it has no ${key}.`;
+};
+
+// A reply's ⋮ menu: "Add to Characters" or "Add to Personas" on any reply (Gtex 2026-12-13: "Can
+// we have the options always there in message options?"). The preview opens, or a toast says why.
+const reply_add =
+  (type) =>
+  async (state, { turn }) => {
+    const text = String((turn && turn.reply) || "");
+    let found = null;
+    let error = "";
+    try {
+      found = reply_read(text);
+    } catch (e) {
+      error = String((e && e.message) || e);
+    }
+    const thing = found && found[type];
+    if (!thing) return PP.toast(reply_why_get(text, type, error), true);
+    return type === "card" ? reply_card_open(turn, thing) : reply_persona_open(turn, thing);
+  };
+
 const command_build = (slash, label, run) => ({
   id: `${slash}_make`,
   label,
@@ -170,5 +200,19 @@ PP.plugin_set({
       request_send("character", "Make a character"),
     ),
     command_build("persona", "Make a persona with AI", request_send("persona", "Make a persona")),
+    {
+      id: "reply_card_add",
+      label: "Add to Characters",
+      place: "Reply",
+      key: "",
+      run: reply_add("card"),
+    },
+    {
+      id: "reply_persona_add",
+      label: "Add to Personas",
+      place: "Reply",
+      key: "",
+      run: reply_add("persona"),
+    },
   ],
 });

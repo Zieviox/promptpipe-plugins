@@ -91,6 +91,41 @@ test("the default routine sends, waits and reads the reply as Markdown (UC1, D5)
   }
 });
 
+// Gtex 2026-12-13: the AI's plugin or card came back, but nothing could install it. The sites
+// draw code blocks without <pre><code>: DeepSeek a <pre> of coloured spans after a banner, Qwen a
+// code editor whose lines are placed by their `top` and spaced with no-break spaces.
+const CODE_PAGE = `<!doctype html><body>
+<div class="reply" id="ds"><p>Here:</p><div class="md-code-block"><div class="banner">json</div>
+<pre><span class="t">{</span>"first_mes": <span class="s">"[Hi]"</span>}</pre></div></div>
+<div class="reply" id="qw"><div class="monaco-editor"><div class="view-lines">
+<div class="view-line" style="top:19px"><span>\u00a0\u00a0"a_b":\u00a01</span></div>
+<div class="view-line" style="top:38px"><span>}</span></div>
+<div class="view-line" style="top:0px"><span>{</span></div>
+</div><textarea>hidden input</textarea></div></div>
+<div class="reply" id="md"><pre><code class="language-js">x = 1;</code></pre></div>
+</body>`;
+
+test("site code blocks come in as fenced code, as written (D52)", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(CODE_PAGE);
+    const read = await page.evaluate(
+      ({ code, provider }) => {
+        const stages = new Function("PP", "provider", code)({ stages: {} }, provider);
+        const md = (id) => stages.reply_format(provider, document.getElementById(id));
+        return { ds: md("ds"), qw: md("qw"), md: md("md") };
+      },
+      { code, provider },
+    );
+    assert.equal(read.ds, 'Here:\n\njson\n\n```\n{"first_mes": "[Hi]"}\n```');
+    assert.equal(read.qw, '```\n{\n  "a_b": 1\n}\n```');
+    assert.equal(read.md, "```js\nx = 1;\n```");
+  } finally {
+    await browser.close();
+  }
+});
+
 test("a file the site is still uploading after 2 minutes fails the send, nothing typed (N6)", async () => {
   const browser = await chromium.launch();
   try {

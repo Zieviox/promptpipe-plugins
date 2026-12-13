@@ -63,6 +63,47 @@ test("versions and the catalogue's offers and updates (UC28, UC31)", async () =>
   );
 });
 
+// Gtex 2026-12-13: Qwen "keeps showing it as an update and doing nothing". Your own copy runs
+// before an update (the core's copy_running), so the update is not written unasked; with
+// `replace`, your copy is removed first and the update is written.
+test("an update never hides under your own copy: it asks, then replaces it (D53)", async () => {
+  const calls = [];
+  const offer = (id, name, version) => ({ id, name, version, min_app: "1.0.0", path: id });
+  const manifest = (url) => JSON.stringify({ id: url.split("/").slice(-2)[0], tags: ["provider"] });
+  const pp = plugins_load(IDS, {
+    http_fetch: (d) => ({
+      status: 200,
+      body: d.url.endsWith(".sig") ? "sig" : d.url.endsWith("plugin.json") ? manifest(d.url) : "{}",
+    }),
+    catalogue_verify: () => ({
+      entries: [offer("qwen-chat", "Qwen Chat", "3.6.0"), offer("memory", "Memory", "3.1.0")].map(
+        (o) => ({ ...o, hashes: { "plugin.json": "h" } }),
+      ),
+    }),
+    plugin_write: (d) => (calls.push(["write", d.plugin]), { id: d.plugin }),
+    plugin_remove: (d) => (calls.push(["remove", d.plugin, d.copy]), { done: true }),
+  });
+  const state = {
+    app: { version: "1.0.0" },
+    config: { sources: [] },
+    plugins: [
+      { id: "qwen-chat", copy: "yours", manifest: { version: "3.5.0", tags: ["provider"] } },
+      { id: "memory", copy: "updated", manifest: { version: "3.0.0", tags: ["provider"] } },
+    ],
+  };
+  const asked = await pp.plugin_update(state, {});
+  assert.deepEqual(asked.updated, ["memory"]);
+  assert.deepEqual(asked.yours, [{ id: "qwen-chat", name: "Qwen Chat", version: "3.6.0" }]);
+  assert.deepEqual(calls, [["write", "memory"]], "your copy is not touched unasked");
+  calls.length = 0;
+  const replaced = await pp.plugin_update(state, { ids: ["qwen-chat"], replace: true });
+  assert.deepEqual(replaced, { updated: ["qwen-chat"], yours: [] });
+  assert.deepEqual(calls, [
+    ["remove", "qwen-chat", "yours"],
+    ["write", "qwen-chat"],
+  ]);
+});
+
 test("a source is added with its own key, and its catalogue is checked against that key", async () => {
   const KEY = "ab".repeat(32);
   const seen = [];

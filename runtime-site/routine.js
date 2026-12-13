@@ -43,6 +43,36 @@ const fail = (code, message) => Object.assign(new Error(message), { code });
 
 // ---------- the reply as Markdown ----------
 
+// A code block's text and language. A <pre> gives its text; a code editor (Monaco) its lines, each
+// a .view-line placed by its `top`, not by its order. The language comes from a class
+// ("language-json", "lang-js") or data-language.
+const code_read = (el) => {
+  const lines = [...el.querySelectorAll(".view-line")].sort(
+    (a, b) => parseFloat(a.style.top || 0) - parseFloat(b.style.top || 0),
+  );
+  const text = el.nodeName === "PRE" ? el.textContent : lines.map((l) => l.textContent).join("\n");
+  for (const n of [el, ...el.querySelectorAll("code, [data-language]")]) {
+    const found = /(?:^|\s)(?:language|lang)-([\w+#-]+)/.exec(n.className || "");
+    if (found || n.dataset.language)
+      return { text, language: found ? found[1] : n.dataset.language };
+  }
+  return { text, language: "" };
+};
+
+// A code block as a fence, as the site wrote it. Sites draw code without <pre><code> (DeepSeek: a
+// <pre> of coloured spans; Qwen: a code editor), and Turndown fences only <pre><code>, so a code
+// block became plain, escaped text ("first\_mes") and an AI's JSON or plugin was lost (Gtex
+// 2026-12-13: "It did reply / It just has no easy way to install").
+const code_rule = {
+  filter: (n) => n.nodeName === "PRE" || n.classList.contains("monaco-editor"),
+  replacement: (content, n) => {
+    const { text, language } = code_read(n);
+    const code = text.replace(/\u00a0/g, " ").replace(/\n+$/, "");
+    const fence = "`".repeat(Math.max(3, ...(code.match(/`+/g) || []).map((f) => f.length + 1)));
+    return `\n\n${fence}${language}\n${code}\n${fence}\n\n`;
+  },
+};
+
 const markdown = (() => {
   const service = new TurndownService({
     headingStyle: "atx",
@@ -50,6 +80,7 @@ const markdown = (() => {
     bulletListMarker: "-",
   });
   service.use(turndownPluginGfm.gfm);
+  service.addRule("code_block", code_rule);
   service.remove([
     "button",
     "svg",

@@ -1,5 +1,11 @@
 # Character card: changelog
 
+## 2.4.0 (2026-12-13)
+
+From Gtex (07:43): "Can we have the options always there in message options?"
+- Every reply's ⋮ menu has "Add to Characters" and "Add to Personas" (D52). A tap reads the reply
+  and opens the preview, or a message says why the reply holds no card or persona.
+
 ## 2.3.0 (2026-12-12)
 
 From Gtex (18:50 to 18:56): "a section in the library called personas", "a panel above the card

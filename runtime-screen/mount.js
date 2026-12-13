@@ -161,16 +161,48 @@ const nav_answer = (e) => {
   PP.ui_set((ui) => ({ sheets: [...ui.sheets, sheet], menu: false }));
 };
 
+// A tap's work: when it takes over 0.3 s its name goes on ui.busy, and the page shows the loading
+// bar until it ends (Gtex 2026-12-13: "There is no loading indication across various things in
+// the Ui"). After 2 minutes the bar goes and a message says the work still runs. A failure is said
+// in a message, never only logged.
+const BUSY_MS = 300;
+const BUSY_LIMIT_MS = 120000;
+const busy_set = (name, on) =>
+  PP.ui_set((ui) => ({ busy: on ? [...ui.busy, name] : ui.busy.filter((n) => n !== name) }));
+
+const busy_run = (name, work) => {
+  const shown = setTimeout(() => busy_set(name, true), BUSY_MS);
+  const limit = setTimeout(() => {
+    busy_set(name, false);
+    PP.toast("This is taking over 2 minutes. It still runs; the logs say more.", true);
+  }, BUSY_LIMIT_MS);
+  return Promise.resolve(work)
+    .catch((err) => {
+      PP.log_add("ui", `${name}: ${PP.error_words(err)}`, err && err.message);
+      PP.toast(PP.error_words(err), true);
+    })
+    .finally(() => {
+      clearTimeout(shown);
+      clearTimeout(limit);
+      if (PP.state_get().ui.busy.includes(name)) busy_set(name, false);
+    });
+};
+
 // A tap on an @function: found by name with the list item (by its data path), else logged.
 const effect_run = (e, store) => {
   if (e.type === "nav") return nav_answer(e);
+  // A code block's Copy (D56): its code, without the line end Markdown keeps after the last line.
+  if (e.type === "copy")
+    return PP.call_try("clipboard_write", { text: e.text.replace(/\n$/, "") }, "Copied");
   if (e.type !== "run") return;
   const f = fns_get()[e.fn];
   const item = e.at ? Iske.walk(store.data, e.at) : null;
   if (!f) return void PP.log_add("ui", `Screen: no function ${e.fn}`);
-  Promise.resolve(f(PP.state_get(), item, e)).catch((err) =>
-    PP.log_add("ui", `${e.fn}: ${PP.error_words(err)}`, err.message),
-  );
+  try {
+    return busy_run(e.fn, f(PP.state_get(), item, e));
+  } catch (err) {
+    return busy_run(e.fn, Promise.reject(err));
+  }
 };
 
 // The site view's tab picked (by its name): that page shows.
@@ -322,6 +354,22 @@ const screen_render = (state) => {
   bars_send(live.app, live.dark);
   live.ui.dispatch(nav_get(state));
   modes_set(state);
+  busy_render(state);
+};
+
+// The loading bar on the top-most open page while a tap's work runs over 0.3 s (D54).
+const busy_render = (state) => {
+  const busy = state.ui.busy.length > 0;
+  if (busy === !!live.busy) return;
+  live.busy = busy;
+  live.ui.busy(busy);
+};
+
+// Back first closes a text field shown full screen (its ⤢, D55); true when it did.
+const field_close = () => {
+  if (!live.ui || !live.ui.store.state.full) return false;
+  live.ui.dispatch({ t: "full", k: null });
+  return true;
 };
 
 // The plugin whose screen part breaks the screen: the one whose data threw, else the first whose
@@ -364,4 +412,4 @@ const screen_set = (state) => {
   }
 };
 
-PP.plugin_set({ functions: { screen_set } });
+PP.plugin_set({ functions: { screen_set, field_close, busy_run } });

@@ -222,15 +222,25 @@ const plugin_install = async (state, from) => {
 };
 
 // Update the given plugins (or every one with an update), or go back to each one's previous copy.
-const plugin_update = async (state, { ids, previous }) => {
+// Your own copy runs first (the core's copy_running), so an update never takes its place: those
+// are left out and come back as `yours`, for the screen to ask; with `replace`, your copy is
+// removed first (Gtex 2026-12-13: Qwen "keeps showing it as an update and doing nothing").
+const plugin_update = async (state, { ids, previous, replace }) => {
   if (previous) {
     for (const id of ids) await PP.call_send("plugin_write", { plugin: id, previous: true });
     return { updated: ids };
   }
   const { updates } = await catalogue_load(state);
   const chosen = updates.filter((u) => !ids || ids.includes(u.id));
-  for (const entry of chosen) await plugin_install(state, { entry, confirmed: true });
-  return { updated: chosen.map((u) => u.id) };
+  const mine = (u) => (state.plugins.find((p) => p.id === u.id) || {}).copy === "yours";
+  const yours = replace ? [] : chosen.filter(mine);
+  const done = chosen.filter((u) => !yours.includes(u));
+  for (const entry of done) {
+    if (mine(entry)) await PP.call_send("plugin_remove", { plugin: entry.id, copy: "yours" });
+    await plugin_install(state, { entry, confirmed: true });
+  }
+  const short = ({ id, name, version }) => ({ id, name, version });
+  return { updated: done.map((u) => u.id), yours: yours.map(short) };
 };
 
 // A built-in plugin into your folder, to change it; your copy runs instead from the next start.

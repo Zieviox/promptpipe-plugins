@@ -76,7 +76,7 @@
     "warn": ["#9a6400", "#e8b04b"]
   };
   var LETTER = /^(?:([LTICU]|dt|[btxs])(\d+|_[\w-]+)?|(_[\w-]+))$/;
-  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "of", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd", "ad"];
+  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "of", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd", "ad", "ax", "gr"];
   var DRAWER = /^df?[seub]?$/;
   var drawerOf = (g) => g && g.mods.find((m) => DRAWER.test(m.id));
   var SIZES = [0, 12, 14, 16, 22, 24];
@@ -1005,28 +1005,34 @@
     if (input === "s") f2.change = { ...f2.change, number: true };
     return f2;
   }
+  var FORM_LINES = 8;
   function renderTextBox(n, cx, model, variant) {
-    const fill = variant === "grow" && !modOf(n, "ml").num;
-    const lines = variant === "grow" ? modOf(n, "ml").num || null : 1;
-    const label = variant === "grow" && hasMod(n, "fl") ? labelOf(n, cx) : null;
+    const ml = modOf(n, "ml");
+    const form = variant === "form";
+    const fill = variant === "grow" && !ml.num;
+    const lines = form ? FORM_LINES : variant === "grow" ? ml.num || null : 1;
+    const label = form || variant === "grow" && hasMod(n, "fl") ? labelOf(n, cx) : null;
+    const k = kOf(n, cx);
     return {
       t: "field",
-      k: kOf(n, cx),
+      k,
       input: "text",
-      variant,
+      variant: form ? "grow" : variant,
       maxLines: lines,
       ...fill ? { fill: true } : {},
+      ...form ? { form: true, full: { t: "full", k } } : {},
       label,
       placeholder: label ? null : labelOf(n, cx),
       value: model.value ?? "",
       readOnly: model.readOnly,
       help: helpOf(n, cx),
-      change: model.change
+      change: model.change,
+      ...form ? { subs: subLines(n, cx) } : {}
     };
   }
   function renderControl(n, cx, input, iS) {
     const model = valueModel(n, cx, labelOf(n, cx));
-    const variant = input !== "t" ? null : hasMod(n, "sr") ? "search" : hasMod(n, "ml") ? "grow" : null;
+    const variant = input !== "t" ? null : hasMod(n, "sr") ? "search" : hasMod(n, "ml") ? "grow" : "form";
     const node = input === "x" ? renderToggle(n, cx, model) : variant ? renderTextBox(n, cx, model, variant) : renderField(n, cx, input, model);
     node.look = lookOf(cx, iS, n.line, input);
     return node;
@@ -1140,6 +1146,11 @@
     const top = lone ? { ...kids2[0], kids: [bare] } : bare;
     return { kids: [top, ...kids2.slice(1)], lift: { pos, hold, from: first.k } };
   }
+  function flowOf(n) {
+    const g = modOf(n, "gr");
+    if (g) return { flow: "grid", cols: g.num || null };
+    return hasMod(n, "ax") ? { flow: "across" } : {};
+  }
   function listBody(n, cx, k) {
     const { items, path } = listItems(n, cx);
     const order = listOrder(n, k, items, cx);
@@ -1165,6 +1176,7 @@
       k,
       look: lookOf(cx, n.kS, n.line, "L"),
       drop: group,
+      ...flowOf(n),
       select: selectable ? { selecting: L.selecting, count: sel.length, toggle: { t: "selMode", k } } : null,
       rows: order.map((ii, pos) => listRow(n, cx, items[ii], L, pos))
     };
@@ -1412,6 +1424,7 @@
         t: "panel",
         k: "pop:" + p,
         title,
+        busy: busyOf(g, cx),
         kids: kids(g.children, cxp),
         close: { t: "back" },
         motion: { enter: anim.open || "panel", exit: anim.close || "panel" }
@@ -1424,6 +1437,7 @@
       side,
       full: d.id[1] === "f",
       bar: barFor(p, false, cxp),
+      busy: busyOf(g, cx),
       kids: kids(g.children, cxp),
       close: { t: "back" },
       motion: { enter: anim.open || "drawer", exit: anim.close || "drawer", side }
@@ -1446,6 +1460,11 @@
       motion: { enter: anim.open || kind, exit: anim.close || kind }
     };
   }
+  function busyOf(g, cx) {
+    const m = g && g.mods.find((x) => x.id === "bd" && x.src);
+    const v2 = m ? read(cx, m.src) : null;
+    return v2 === "busy" || v2 === true;
+  }
   function screenNode(cx) {
     const { state, app } = cx;
     const g = state.page && app.groups[state.page];
@@ -1453,9 +1472,20 @@
     return { top, screen: {
       t: "screen",
       k: "screen:" + (state.page || ""),
+      busy: busyOf(g, cx),
       kids: g ? kids(g.children, { ...cx, key: state.page }) : [],
       empty: g ? null : 'Start with "# Home".'
     } };
+  }
+  function fullNode(f2) {
+    if (!f2 || f2.t !== "field") return null;
+    return {
+      t: "full",
+      k: "full:" + f2.k,
+      title: f2.label || f2.placeholder || "",
+      close: { t: "full", k: null },
+      field: { ...f2, fill: true, full: null, form: false, label: null, placeholder: f2.label || f2.placeholder }
+    };
   }
   function view(app, store, env = {}) {
     const out = { warnings: [], keys: [], byKey: {}, lists: {}, follows: {} };
@@ -1474,6 +1504,8 @@
     };
     root.guide = s.guide ? guideNode(s.guide, cx, root) : null;
     root.tip = s.tip ? tipNode(s.tip, out) : null;
+    root.full = s.full ? fullNode(out.byKey[s.full]) : null;
+    if (env.busy) (root.pops[root.pops.length - 1] || root.screen).busy = true;
     return { root, ...out };
   }
   function tipNode(tip2, out) {
@@ -1553,7 +1585,8 @@
       tipMode: false,
       guide: null,
       follow: {},
-      seq: 0
+      seq: 0,
+      full: null
     };
   }
   function fitState(app, state) {
@@ -1587,6 +1620,7 @@
     return ok({ ...state, pops: [], stack: [...state.stack, state.page], page: to }, data);
   }
   function back(app, { state, data }, a = {}, env = {}) {
+    if (state.full) return ok({ ...state, full: null }, data);
     if (env.controlled) return told(state, data, { ...a, nav: { type: "<" } });
     if (state.pops.length) return ok({ ...state, pops: state.pops.slice(0, -1) }, data);
     if (!state.stack.length) return ok(state, data);
@@ -1708,6 +1742,9 @@
     set: (app, { state, data }, a) => setVal(state, data, a, a.value),
     pick: (app, { state, data }, a) => setVal(state, data, a, a.value),
     open: (app, { state, data }, a) => ok({ ...state, open: { ...state.open, [a.k]: !a.was } }, data),
+    // A text field opened full screen (its ⤢), and closed again.
+    full: (app, { state, data }, a) => ok({ ...state, full: a.k || null }, data),
+    copy: (app, { state, data }, a) => ok(state, data, [{ type: "copy", text: String(a.text ?? "") }]),
     tipMode: (app, { state, data }, a) => ok({ ...state, tipMode: !!a.on, tip: null }, data),
     guide: (app, { state, data }, a) => ok({ ...state, pops: [], guide: { g: a.name.toLowerCase(), i: 0 } }, data),
     guideEnd: (app, { state, data }) => ok({ ...state, guide: null }, data),
@@ -1870,10 +1907,27 @@
   var helpSpan = (node) => node.help ? t("span", "help", node.help, { attrs: { id: helpId(node.k) } }) : null;
   var described = (node) => node.help ? { "aria-describedby": helpId(node.k) } : {};
   var boldHtml = (s) => String(s).split(/(\*\*[^*]+\*\*)/).map((p) => p.startsWith("**") ? `<mark>${esc(p.slice(2, -2))}</mark>` : esc(p)).join("");
+  var LANG = /<code class="[^"]*\blanguage-([\w#+.-]+)/;
+  function blocksHtml(html) {
+    return html.replace(/<pre>([\s\S]*?)<\/pre>/g, (all, inner) => {
+      const m = LANG.exec(inner);
+      const lang = m ? `<span class="clang">${esc(m[1])}</span>` : '<span class="clang"></span>';
+      return `<div class="code"><div class="cbar">${lang}<button type="button" class="ccopy">Copy</button></div>${all}</div>`;
+    }).replace(/<table>/g, '<div class="tblw"><table>').replace(/<\/table>/g, "</table></div>");
+  }
+  function copyOn(on, D, k) {
+    const tap = on.click;
+    return { ...on, click: (e) => {
+      const btn = e.target.closest && e.target.closest(".ccopy");
+      if (!btn) return tap && tap(e);
+      e.stopPropagation();
+      D.send({ t: "copy", text: btn.closest(".code").querySelector("pre").textContent }, k);
+    } };
+  }
   function textHtml(node, D) {
     const md = D.md;
     if (node.format === "bold" || (node.format === "md-inline" || node.format === "md-block") && !md) return boldHtml(node.text);
-    if (node.format === "md-block") return md.purify.sanitize(md.marked.parse(String(node.text), { breaks: true }));
+    if (node.format === "md-block") return blocksHtml(md.purify.sanitize(md.marked.parse(String(node.text), { breaks: true })));
     return md.purify.sanitize(md.marked.parseInline(String(node.text)));
   }
   function drawText(node, D) {
@@ -1888,7 +1942,8 @@
       const plainMark = node.format === "bold" || !D.md;
       const cls = node.sub ? "sub2" : plainMark ? "txt" : "txt mdt";
       const help = node.help ? `<span class="help" id="${esc(helpId(node.k))}">${esc(node.help)}</span>` : "";
-      vn = { tag: node.format === "md-block" && !plainMark ? "div" : "span", cls, html: textHtml(node, D) + help, attrs, on };
+      const block = node.format === "md-block" && !plainMark;
+      vn = { tag: block ? "div" : "span", cls, html: textHtml(node, D) + help, attrs, on: block ? copyOn(on, D, node.k) : on };
     }
     if (tap) vn.cls += " tap";
     dress(vn, node.look);
@@ -2102,6 +2157,7 @@
   function drawScreen(node, D, cls = "screen") {
     const low = node.kids.filter((k) => k && k.stick === "bottom");
     const kids2 = node.kids.filter((k) => !low.includes(k)).map((k) => draw(k, D));
+    if (node.busy) kids2.unshift(v("div", "lprog", [t("i", "", "")], { key: node.k + "|busy", attrs: { role: "progressbar", "aria-label": "Working" } }));
     if (node.empty) kids2.push(t("div", "sub2", node.empty));
     if (!low.length) return v("div", cls, kids2, { key: node.k });
     const scroll2 = v("div", "scroll", kids2, { key: node.k + "|scroll" });
@@ -2113,7 +2169,7 @@
     const box = v(
       "div",
       "drawer" + (node.full ? " full" : ""),
-      [drawBar(node.bar, D), drawScreen({ k: node.k + "|scr", kids: node.kids }, D)],
+      [drawBar(node.bar, D), drawScreen({ k: node.k + "|scr", kids: node.kids, busy: node.busy }, D)],
       { on: { click: (e) => e.stopPropagation() } }
     );
     return v("div", "scrim side d" + node.side, [box], { key: node.k, on: { click: send(D, node.close, node.k) }, motion: scrimMotion(m, D) });
@@ -2126,7 +2182,7 @@
   function drawPanel(node, D) {
     const m = { enter: D.spec(node.motion.enter, false), exit: D.spec(node.motion.exit, true) };
     const at = D.anchors[node.k];
-    const body = drawScreen({ k: node.k + "|scr", kids: node.kids }, D, "screen fbody");
+    const body = drawScreen({ k: node.k + "|scr", kids: node.kids, busy: node.busy }, D, "screen fbody");
     const box = at ? v("div", "floatp menu", [body], { attrs: { role: "menu" }, on: { click: (e) => e.stopPropagation() }, after: (el) => placeMenu(el, at) }) : v(
       "div",
       "floatp",
@@ -2204,6 +2260,18 @@
     }
     return acc;
   }
+  function drawFull(node, D) {
+    const bar = v("div", "topbar", [v("div", "split", [
+      v("div", "splitcell", [v(
+        "button",
+        "item iconbtn",
+        [glyph(D, "\u2039")],
+        { attrs: { title: "Back", "aria-label": "Back" }, on: { click: send(D, node.close, node.k) } }
+      )]),
+      v("div", "splitcell fill", [t("span", "txt ttl", node.title)])
+    ])]);
+    return v("div", "fullp", [bar, drawScreen({ k: node.k + "|scr", kids: [node.field] }, D)], { key: node.k, attrs: { role: "dialog", "aria-modal": "true" } });
+  }
   function drawRoot(root, D) {
     D.follows = follows(root.screen);
     anchorPanels(root.pops, D);
@@ -2214,6 +2282,7 @@
       ...root.banners.map((b) => drawNote(b, D)),
       drawScreen(root.screen, D),
       ...pops,
+      root.full ? drawFull(root.full, D) : null,
       root.toast ? drawNote(root.toast, D) : null,
       root.tip ? drawTip(root.tip, D) : null,
       ...guide,
@@ -2434,7 +2503,15 @@
     };
     const area = { tag: "textarea", attrs: { rows: 1, ...attrs }, props, on: { ...on, input }, after: fitBox };
     const label = node.label ? t("span", "lbl", node.label) : null;
-    return v("label", node.fill ? "fld grow fillh" : "fld grow", [label, v("div", "boxscroll", [area], { style }), helpSpan(node)]);
+    const cls = "fld grow" + (node.fill ? " fillh" : "") + (node.form ? " form" : "");
+    const big = node.full ? v("button", "item iconbtn fullbtn", [glyph(D, "\u2922")], {
+      attrs: { title: "Full screen", "aria-label": "Full screen" },
+      on: { click: (e) => {
+        e.preventDefault();
+        D.send(node.full, node.k);
+      } }
+    }) : null;
+    return v("label", cls, [label, v("div", "boxscroll", [area], { style }), big, ...(node.subs || []).map((s) => draw(s, D)), helpSpan(node)]);
   }
   var drawField = (node, D) => dress(node.variant ? textBox(node, D) : plainField(node, D), node.look);
   function drawGroup(node, D) {
@@ -2526,7 +2603,9 @@
   function drawList(node, D) {
     const fk = { "data-fk": node.k, "data-n": node.rows.length };
     const mg = node.drop ? { "data-mg": node.drop, "data-fk": node.k } : {};
-    const rows = [node.select ? selectBar(node, D) : null, ...node.rows.map((r) => listRow2(r, node, D))];
+    const drawn = node.rows.map((r) => listRow2(r, node, D));
+    const flow = node.flow ? [v("div", node.flow, drawn, { key: node.k + "|flow", style: node.cols ? { "--cols": node.cols } : {} })] : drawn;
+    const rows = [node.select ? selectBar(node, D) : null, ...flow];
     if (node.head) {
       const exp = v("div", "grp exp", [expHead({ ...node.head, k: node.k }, D), ...rows], { key: node.k + "|exp", attrs: mg });
       return dress(v("div", "grp", [exp], { attrs: fk }), node.look);
@@ -2659,6 +2738,7 @@
     if (e.type === "timer") setTimeout(() => m.dispatch(e.action), e.ms);
     else if (e.type === "scroll") m.later.push(() => scrollTo(m.host, e));
     else if (m.opts.onEffect) m.opts.onEffect(e);
+    else if (e.type === "copy" && navigator.clipboard) navigator.clipboard.writeText(e.text).catch(() => null);
   }
   function onKey(m, e) {
     const at = e.composedPath && e.composedPath()[0] || e.target;
@@ -2689,6 +2769,9 @@
     const keys = (e) => onKey(m, e);
     document.addEventListener("keydown", keys);
     m.dispatch({ t: "init" });
+    return api(m, keys, clear);
+  }
+  function api(m, keys, clear) {
     return {
       dispatch: m.dispatch,
       get store() {
@@ -2701,6 +2784,11 @@
       redraw: () => m.draw(),
       setOpts(o) {
         Object.assign(m.opts, o);
+        m.draw();
+      },
+      // The app is working (or not): the busy bar on the top-most page; nothing else changes.
+      busy(on) {
+        m.env = { ...m.env, busy: !!on };
         m.draw();
       },
       // A new app, store or env (dark mode): drawn at once, lists settle to their end.
@@ -2829,6 +2917,25 @@
 .mdt pre{margin:0 0 calc(8px*var(--u));padding:calc(12px*var(--u));background:var(--m-surface-container-highest);border-radius:calc(8px*var(--u));overflow-x:auto}
 .mdt pre code{padding:0;background:none}
 .mdt a{color:var(--m-primary)}
+/* Markdown blocks. Code: monospace, scrolls across, a bar with its language and Copy (a text
+   button, M3 label large, primary). Tables: M3 data table look (header row 56 -> 48 here,
+   rows 52 -> 40 here for text in a chat, outline-variant lines), scroll across in a box.
+   Quotes, rules, task lists, strikethrough. */
+.mdt .code{margin:0 0 calc(8px*var(--u));background:var(--m-surface-container-highest);border-radius:calc(8px*var(--u));overflow:hidden}
+.mdt .code>pre{margin:0;border-radius:0;background:none;padding:calc(4px*var(--u)) calc(12px*var(--u)) calc(12px*var(--u));white-space:pre}
+.mdt pre,.mdt code{font-family:ui-monospace,"Roboto Mono",Menlo,monospace}
+.mdt .cbar{display:flex;align-items:center;justify-content:space-between;padding:0 0 0 calc(12px*var(--u));font-size:calc(12px*var(--t));color:var(--m-on-surface-variant)}
+.mdt .ccopy{border:0;background:none;color:var(--m-primary);font:inherit;font-weight:500;font-size:calc(14px*var(--t));min-height:max(var(--tgt,48px),calc(40px*var(--u)));padding:0 calc(12px*var(--u));cursor:pointer}
+.mdt .tblw{margin:0 0 calc(8px*var(--u));overflow-x:auto;border:calc(1px*var(--u)) solid var(--m-outline-variant);border-radius:calc(8px*var(--u))}
+.mdt table{border-collapse:collapse;min-width:100%;font-size:calc(14px*var(--t))}
+.mdt th,.mdt td{padding:calc(10px*var(--u)) calc(16px*var(--u));text-align:left;vertical-align:top;border-bottom:calc(1px*var(--u)) solid var(--m-outline-variant);white-space:nowrap}
+.mdt td{white-space:normal;min-width:calc(96px*var(--u))}
+.mdt th{font-weight:500;color:var(--m-on-surface-variant);background:var(--m-surface-container)}
+.mdt tr:last-child td{border-bottom:0}
+.mdt hr{border:0;border-top:calc(1px*var(--u)) solid var(--m-outline-variant);margin:calc(12px*var(--u)) 0}
+.mdt del,.mdt s{color:var(--m-on-surface-variant)}
+.mdt li:has(>input[type=checkbox]){list-style:none;margin-left:calc(-24px*var(--u))}
+.mdt li>input[type=checkbox]{margin:0 calc(8px*var(--u)) 0 0;accent-color:var(--m-primary);vertical-align:middle}
 .sub2{font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));color:var(--m-on-surface-variant)}
 .item{display:flex;align-items:center;gap:calc(16px*var(--u));padding:calc(max(2px, 10px - var(--dn,0px) / 2)*var(--u)) calc(16px*var(--u));border-radius:0;background:transparent;color:var(--m-on-surface);border:0;font:inherit;text-align:left;width:100%;min-height:max(var(--tgt,48px),calc((56px - var(--dn,0px))*var(--u)));position:relative;flex-shrink:0}
 button.item{cursor:pointer}
@@ -2877,10 +2984,10 @@ button.item{cursor:pointer}
    SurfaceContainerHighest container, ExtraSmallTop corners (4), a 1 on-surface-variant active
    indicator, 2 primary when focused, at least 56 high; the label inside, BodySmall 12/16 in
    on-surface-variant (primary when focused); the text BodyLarge 16/24. */
-.fld:not(.sbar):has(>input[type=text],>input[type=date]),.fld.grow.fill{justify-content:center;gap:0;padding:calc(8px*var(--u)) calc(16px*var(--u)) 0;min-height:calc((56px - var(--dn,0px))*var(--u));box-sizing:border-box;background:var(--m-surface-container-highest);border-radius:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;box-shadow:inset 0 calc(-1px*var(--u)) 0 var(--m-on-surface-variant)}
-.fld:not(.sbar):has(>input[type=text],>input[type=date]):focus-within,.fld.grow.fill:focus-within{box-shadow:inset 0 calc(-2px*var(--u)) 0 var(--m-primary)}
-.fld:not(.sbar):has(>input[type=text],>input[type=date])>.lbl,.fld.grow.fill>.lbl{font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
-.fld:not(.sbar):has(>input[type=text],>input[type=date]):focus-within>.lbl,.fld.grow.fill:focus-within>.lbl{color:var(--m-primary)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]),.fld.grow.fill,.fld.grow.form{justify-content:center;gap:0;padding:calc(8px*var(--u)) calc(16px*var(--u)) 0;min-height:calc((56px - var(--dn,0px))*var(--u));box-sizing:border-box;background:var(--m-surface-container-highest);border-radius:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;box-shadow:inset 0 calc(-1px*var(--u)) 0 var(--m-on-surface-variant)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]):focus-within,.fld.grow.fill:focus-within,.fld.grow.form:focus-within{box-shadow:inset 0 calc(-2px*var(--u)) 0 var(--m-primary)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date])>.lbl,.fld.grow.fill>.lbl,.fld.grow.form>.lbl{font-size:calc(12px*var(--t));line-height:calc(16px*var(--t));color:var(--m-on-surface-variant)}
+.fld:not(.sbar):has(>input[type=text],>input[type=date]):focus-within>.lbl,.fld.grow.fill:focus-within>.lbl,.fld.grow.form:focus-within>.lbl{color:var(--m-primary)}
 .fld input[type=text],.fld input[type=date]{padding:0 0 calc(8px*var(--u));min-height:calc(24px*var(--t));border:0;border-radius:0;background:transparent;color:var(--m-on-surface);font:inherit;font-size:calc(16px*var(--t));line-height:calc(24px*var(--t));outline:none}
 .fld input[type=range]{width:100%;min-height:calc(32px*var(--u));accent-color:var(--m-primary)}
 /* Move arrows: M3 standard icon buttons, 48 touch target, on-surface-variant; dim (38%) at the ends. */
@@ -3186,7 +3293,7 @@ span.txt:not(.mdt){white-space:pre-line}
 /* "t -- ml fl": a multi-line form field, filled like the one-line "fl" field (corner 16,
    surface-container-high), label above, at least 56 high (M3 text field container height),
    2 primary outline when focused (M3 focus indicator). ml only sets how far it grows. */
-.fld.grow.fill textarea{padding:0 0 calc(8px*var(--u))}
+.fld.grow.fill textarea,.fld.grow.form textarea{padding:0 0 calc(8px*var(--u))}
 /* Trailing supporting text (a chat's time): M3 ListTokens TrailingSupportingTextFont LabelSmall
    11/16, on-surface-variant, one line. */
 .item .trail{flex:none;white-space:nowrap;font-size:calc(11px*var(--t));line-height:calc(16px*var(--t));letter-spacing:calc(.5px*var(--t));color:var(--m-on-surface-variant);font-weight:500}
@@ -3232,5 +3339,38 @@ span.txt:not(.mdt){white-space:pre-line}
 .fld.grow.fillh{flex:1 1 auto;min-height:calc(120px*var(--u))}
 .fld.grow.fillh .boxscroll{flex:1 1 0;min-height:0;cursor:text}
 .fld.grow.fillh textarea{min-height:100%}
+
+/* Busy ("# Page -- bd@X" while X is busy): M3 linear progress indicator, indeterminate, across
+   the page's top (LinearProgressIndicatorTokens: track 4, active indicator %primary, track
+   %secondary-container; Compose LinearAnimationDuration 1750 ms). It lies over the content,
+   so nothing moves when it shows. */
+.lprog{position:sticky;top:0;z-index:4;height:calc(4px*var(--u));margin-bottom:calc(-4px*var(--u));overflow:hidden;background:var(--m-secondary-container);flex:none;width:100%}
+.lprog>i{position:absolute;top:0;bottom:0;left:0;width:40%;background:var(--m-primary);animation:lprog 1.75s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes lprog{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.lprog>i{animation-duration:3.5s}}
+
+/* A plain t: M3 filled multi-line text field (grows to 8 lines, then scrolls); its \u2922 sits
+   at the top end (trailing icon, 48 target), the text keeps clear of it. */
+.fld.grow.form{position:relative;padding-right:calc(48px*var(--u))}
+.fld.grow.form>.fullbtn{position:absolute;top:0;right:0;color:var(--m-on-surface-variant)}
+/* The field full screen: a page over everything (M3 full-screen dialog). */
+.fullp{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--m-surface)}
+.fullp>.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.fullp .fld.grow.fillh{margin:calc(8px*var(--u)) calc(16px*var(--u)) calc(16px*var(--u))}
+
+/* Lists across ("-- ax") and grids ("-- gr", "-- gr2"). Rows are M3 filled cards
+   (CardTokens FilledContainerColor surface-container-highest, shape 12); 8 between them;
+   grid cells at least 160 wide; an across row scrolls sideways and snaps to cards. */
+.screen .grid,.screen .across{margin-inline:calc(16px*var(--u));gap:calc(8px*var(--u))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(160px*var(--u)),1fr))}
+.grid[style*="--cols"]{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+.across{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:calc(4px*var(--u))}
+.across>.row{flex:0 0 auto;width:calc(160px*var(--u));scroll-snap-align:start}
+:is(.grid,.across)>.row,.seg>.screen :is(.grid,.across)>.row{margin:0;width:auto;background:var(--m-surface-container-highest);border-radius:calc(12px*var(--u));align-items:stretch}
+.across>.row,.seg>.screen .across>.row{width:calc(160px*var(--u))}
+:is(.grid,.across)>.row .item{background:transparent;border-radius:inherit;flex-direction:column;align-items:flex-start;gap:calc(8px*var(--u));padding:calc(16px*var(--u))}
+:is(.grid,.across)>.row .item>.ico.pic{width:calc(56px*var(--u));height:calc(56px*var(--u))}
+.seg>.screen :is(.grid,.across)>:is(.row,.item:not(.btn):not(.exh))+:is(.row,.item:not(.btn):not(.exh)){margin-top:0}
+.seg>.screen :is(.grid,.across)>:is(.row,.item:not(.btn):not(.exh)){border-radius:calc(12px*var(--u))}
 ` };
 })();

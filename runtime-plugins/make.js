@@ -3,7 +3,8 @@
 // plugin guide and the request go to the open chat's provider in a new chat, as typed (no
 // profile), the way Make a plugin with AI's "Copy the guide for an AI" asks. A reply with a
 // plugin.json among its files gets a line under it, "Install the plugin …": the files the reply
-// names (`answer_parse`) are installed as an AI's answer is on Make a plugin with AI.
+// names (`answer_parse`) are installed as an AI's answer is on Make a plugin with AI. Any reply's
+// ⋮ menu has "Install as a plugin" too (D52).
 
 const plugin_request_send = async (state, { text, attachments }) => {
   if (!text) return PP.toast("Type what the plugin should do after /plugin", true);
@@ -45,6 +46,21 @@ const turn_render = (turn) => {
   return { after: { text: `Install the plugin “${found.name}”`, run } };
 };
 
+// A reply's ⋮ menu: "Install as a plugin" on any reply (Gtex 2026-12-13: "Can we have the options
+// always there in message options?", D52). The files install, or a toast says why not.
+const reply_install = (state, { turn }) => {
+  const text = String((turn && turn.reply) || "");
+  const files = PP.answer_parse(text);
+  if (!files["plugin.json"])
+    return PP.toast(
+      Object.keys(files).length
+        ? "This reply has no plugin.json. Ask the AI for every file, plugin.json first."
+        : "This reply has no files. Each file needs its name on the line before its code block.",
+      true,
+    );
+  return PP.command_run("plugin_install", { files });
+};
+
 PP.plugin_set({
   hooks: { turn_render },
   commands: [
@@ -55,6 +71,13 @@ PP.plugin_set({
       place: "",
       key: "",
       run: plugin_request_send,
+    },
+    {
+      id: "reply_plugin_install",
+      label: "Install as a plugin",
+      place: "Reply",
+      key: "",
+      run: reply_install,
     },
   ],
 });
