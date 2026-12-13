@@ -44,8 +44,8 @@
 ### Rose
 ### Violet
 ## Theme @THEMES L x :: @APPEARANCE.THEME -- c
-## UI scale s 60,200 :: @APPEARANCE.SCALE
-## Text size s 12,24 :: @APPEARANCE.TEXT
+## UI scale 60,200 :: @APPEARANCE.SCALE
+## Text size 12,24 :: @APPEARANCE.TEXT
 ## Quick actions under replies L x :: @APPEARANCE.QUICK_ACTIONS -- c
 ### Newest reply only
 ### Every reply

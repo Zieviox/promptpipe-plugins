@@ -75,8 +75,8 @@
     "ok": ["#2e7d4f", "#5fcf8c"],
     "warn": ["#9a6400", "#e8b04b"]
   };
-  var LETTER = /^(?:([LTICU]|dt|[btxs])(\d+|_[\w-]+)?|(_[\w-]+))$/;
-  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "of", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd", "ad", "ax", "gr"];
+  var LETTER = /^(?:([LTICU]|dt|[btx])(\d+|_[\w-]+)?|(_[\w-]+))$/;
+  var MODS = ["c", "ct", "cd", "m", "k", "e", "ec", "i", "n", "ac", "as", "ae", "ab", "at", "hd", "ht", "of", "st", "sr", "ts", "bn", "gd", "nm", "pl", "bu", "fl", "ml", "bd", "ad", "sh", "sv", "shv", "svh"];
   var DRAWER = /^df?[seub]?$/;
   var drawerOf = (g) => g && g.mods.find((m) => DRAWER.test(m.id));
   var SIZES = [0, 12, 14, 16, 22, 24];
@@ -292,6 +292,7 @@
     const letters = takeLetters(tk);
     if (!tk.length && letters.length) tk.push({ t: letters.shift().id });
     applyLetters(letters, n, warn2);
+    if (n.range && !n.input && !n.kind) n.input = "s";
     takeTitle(tk, n);
     const solo = n.refs.length === 1 && n.input;
     if (!tk.length && !n.titleRef && n.refs.length && !solo && /^(@[A-Z]|\$[a-z])/.test(n.refs[0])) n.titleRef = n.refs.shift();
@@ -993,7 +994,7 @@
       k: kOf(n, cx),
       input: { t: "text", dt: "date", s: "range" }[input],
       label: labelOf(n, cx),
-      value: model.value ?? (input === "s" ? 50 : ""),
+      value: model.value ?? (input === "s" ? range[0] : ""),
       readOnly: model.readOnly,
       range,
       step,
@@ -1147,9 +1148,9 @@
     return { kids: [top, ...kids2.slice(1)], lift: { pos, hold, from: first.k } };
   }
   function flowOf(n) {
-    const g = modOf(n, "gr");
-    if (g) return { flow: "grid", cols: g.num || null };
-    return hasMod(n, "ax") ? { flow: "across" } : {};
+    if (hasMod(n, "shv")) return { flow: "grid" };
+    if (hasMod(n, "svh")) return { flow: "grid down" };
+    return hasMod(n, "sh") ? { flow: "across" } : {};
   }
   function listBody(n, cx, k) {
     const { items, path } = listItems(n, cx);
@@ -2604,7 +2605,7 @@
     const fk = { "data-fk": node.k, "data-n": node.rows.length };
     const mg = node.drop ? { "data-mg": node.drop, "data-fk": node.k } : {};
     const drawn = node.rows.map((r) => listRow2(r, node, D));
-    const flow = node.flow ? [v("div", node.flow, drawn, { key: node.k + "|flow", style: node.cols ? { "--cols": node.cols } : {} })] : drawn;
+    const flow = node.flow ? [v("div", node.flow, drawn, { key: node.k + "|flow" })] : drawn;
     const rows = [node.select ? selectBar(node, D) : null, ...flow];
     if (node.head) {
       const exp = v("div", "grp exp", [expHead({ ...node.head, k: node.k }, D), ...rows], { key: node.k + "|exp", attrs: mg });
@@ -3358,12 +3359,14 @@ span.txt:not(.mdt){white-space:pre-line}
 .fullp>.screen{flex:1;min-height:0;display:flex;flex-direction:column}
 .fullp .fld.grow.fillh{margin:calc(8px*var(--u)) calc(16px*var(--u)) calc(16px*var(--u))}
 
-/* Lists across ("-- ax") and grids ("-- gr", "-- gr2"). Rows are M3 filled cards
+/* Lists across ("-- sh", scroll horizontal) and grids ("-- shv" fills across first, "-- svh"
+   down first, columns of at least 160 from the width). Rows are M3 filled cards
    (CardTokens FilledContainerColor surface-container-highest, shape 12); 8 between them;
    grid cells at least 160 wide; an across row scrolls sideways and snaps to cards. */
 .screen .grid,.screen .across{margin-inline:calc(16px*var(--u));gap:calc(8px*var(--u))}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(160px*var(--u)),1fr))}
-.grid[style*="--cols"]{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+.grid.down{display:block;columns:calc(160px*var(--u));column-gap:calc(8px*var(--u))}
+.grid.down>.row{break-inside:avoid;margin-bottom:calc(8px*var(--u)) !important}
 .across{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:calc(4px*var(--u))}
 .across>.row{flex:0 0 auto;width:calc(160px*var(--u));scroll-snap-align:start}
 :is(.grid,.across)>.row,.seg>.screen :is(.grid,.across)>.row{margin:0;width:auto;background:var(--m-surface-container-highest);border-radius:calc(12px*var(--u));align-items:stretch}
