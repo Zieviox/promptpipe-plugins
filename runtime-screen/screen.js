@@ -285,12 +285,8 @@ const redraw = () => {
     after_draw(state);
     failure_new_open(state);
     draws_set(state);
-    if (
-      !(PP.setting_get(state, "help.seen") || []).includes("welcome") &&
-      !state.ui.tour &&
-      !state.chats.length
-    )
-      tour_start("welcome");
+    // No guide starts by itself (Gtex 2026-12-14): a guide blocked the lit line's own tap, so the
+    // provider menu did nothing on the first start. Quick Start (Help) still plays each guide.
   }, 16);
 };
 PP.redraw_set(redraw);

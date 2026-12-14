@@ -1,6 +1,6 @@
 "use strict";
 // The screen (the playground's PP layouts in Iske, in a shadow root on #iske-host) in a real browser page with the real loader,
-// every runtime plugin and a stand-in core: it starts with the welcome guide, every sheet opens
+// every runtime plugin and a stand-in core: it starts with no guide, every sheet opens
 // with its title and no missing function, Find finds, a dialog runs its command, Settings and
 // Quick Edit write back, and the page reports no errors.
 // NOT a full check: up for refinement (Gtex 2026-11-29: all PP UI on Iske, rushed for the release).
@@ -67,14 +67,16 @@ const SHEETS = [
 ];
 
 test(
-  "the screen starts with the welcome guide on a first start (UC40)",
+  "a first start shows no guide, and the provider button opens its menu (bug 99)",
   { timeout: 60000 },
   async () => {
     const browser = await chromium.launch();
     try {
       const { page, server, errors } = await page_open(browser);
-      await page.locator("#iske-host .gcard").waitFor({ timeout: 5000 });
-      if (SHOT) await page.screenshot({ path: SHOT.replace(/\.png$/, "-welcome.png") });
+      await page.waitForTimeout(500);
+      assert.equal(await page.locator("#iske-host .gcard").count(), 0);
+      await page.locator("#iske-host .chip", { hasText: "No provider" }).click();
+      await page.locator("#iske-host :text('Provider settings')").first().waitFor({ timeout: 3000 });
       assert.deepEqual(await problems_get(page, errors), []);
       server.close();
     } finally {
