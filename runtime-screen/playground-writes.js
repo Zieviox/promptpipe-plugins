@@ -22,7 +22,14 @@ const setting_write = (state, [section, name], value, data) => {
   return true;
 };
 
+// The provider is picked before there is a chat (a first start): it is then the setting for new chats.
+const site_write = (state, value, data) => {
+  const site = data.SITE_LIST.find((x) => x.NAME === PP.chip_pick(value, data.CHAT.SITE));
+  if (site) PP.DRAWER_FNS.site_pick(state, site);
+};
+
 const chat_write = (state, name, value, data) => {
+  if (name === "SITE") return site_write(state, value, data);
   const chat = PP.chat_get(state);
   if (!chat) return;
   if (name === "PINNED") return PP.chat_pin_set(state, chat.id, !!value);
@@ -33,8 +40,6 @@ const chat_write = (state, name, value, data) => {
     PP.sheets_close();
     return PP.chats_move([chat.id], { folder }, `moved to ${picked}`);
   }
-  const site = name === "SITE" && data.SITE_LIST.find((x) => x.NAME === picked);
-  if (site) PP.SITE_FNS.site_pick(state, site);
 };
 
 const profile_write = (state, a, data) => {
@@ -70,15 +75,15 @@ const list_write = (state, [name, i], value, data) => {
 // A write by its data path (not under S): true when it was one of these.
 const root_write = (state, a, data) => {
   const [name, sub] = a.path;
-  if (name === "CHAT") return chat_write(state, sub, a.value, data), true;
+  if (name === "CHAT") return (chat_write(state, sub, a.value, data), true);
   if (name === "UI" && sub === "QUERY") {
     const text = Array.isArray(a.value) ? PP.chip_pick(a.value, data.UI.QUERY) : a.value;
-    return PP.ui_set(() => ({ query: String(text ?? "") })), true;
+    return (PP.ui_set(() => ({ query: String(text ?? "") })), true);
   }
-  if (name === "PROFILE") return profile_write(state, a, data), true;
-  if (name === "PLUGINS") return plugins_write(state, sub, a.value, data), true;
+  if (name === "PROFILE") return (profile_write(state, a, data), true);
+  if (name === "PLUGINS") return (plugins_write(state, sub, a.value, data), true);
   if (name === "BLOCKS" || name === "SOURCES")
-    return list_write(state, a.path, a.value, data), true;
+    return (list_write(state, a.path, a.value, data), true);
   if (name === "API" && sub === "FOLDER") {
     PP.typed_save("setting:api.folder", a.value, setting_save("api.folder"));
     return true;
