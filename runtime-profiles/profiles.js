@@ -263,8 +263,14 @@ const model_list = async (state, chat) => {
   const provider = PP.provider_get(state, chat);
   const page = state.pages.find((p) => p.provider === provider);
   const plugin = state.plugins.find((p) => p.id === provider);
-  if (plugin && plugin.manifest.tags.includes("api"))
-    return PP.hook_get(provider, "model_list")(state, chat);
+  if (!plugin)
+    return {
+      error: {
+        code: "failed_precondition",
+        message: "Pick a provider first: tap its name at the top",
+      },
+    };
+  if (plugin.manifest.tags.includes("api")) return PP.hook_get(provider, "model_list")(state, chat);
   const opened = page || (await PP.page_add(PP.provider_build(state, plugin)));
   if (!opened)
     return {

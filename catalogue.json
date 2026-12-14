@@ -253,7 +253,7 @@
     {
       "id": "runtime-profiles",
       "name": "Profiles",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "Profiles: building the message from a profile's blocks, the preview, profiles made from templates (the shipped ones and yours), and the model list.",
       "tags": [
         "runtime"
@@ -262,8 +262,8 @@
       "path": "runtime-profiles",
       "built_in": true,
       "hashes": {
-        "plugin.json": "9d3184f2e39660b40d4a237cc3249407b4be217af77bc3eb11033e41c1137f91",
-        "profiles.js": "06e0f067cb0c0c98fee8b9d44334f35f5dec7d0af83f6610b9228de7cc9eff75",
+        "plugin.json": "9312a7501f2241b15827fb186400fcbe884621ec72a58d3fddb40d4d06a03f31",
+        "profiles.js": "06f86a347343ddad4d11776db1272695e20a246b4fbd41797e07c59cc57cfd87",
         "templates.json": "c23772d55d101d75284127ed6a9c17b818307a70ae5add6d9ae729d012edba43",
         "templates/editor.md": "fc44296694be8d43a7db844deb8c299b22bdc9ab8649b9cf4e59ad40e66290c7",
         "templates/development.md": "eeb8433318d9c753d42280b8cc53321ebfbd397110d1493c34981fc2734c73b3",
@@ -296,7 +296,7 @@
     {
       "id": "runtime-screen",
       "name": "Screen",
-      "version": "1.19.2",
+      "version": "1.19.3",
       "description": "The app's screen, drawn by Iske (the layout language) from the State: the chat, the Chats drawer, the site view, Find, every sheet, dialogs, toasts, help mode and the guides. Not tested, up for refinement.",
       "tags": [
         "runtime",
@@ -306,7 +306,7 @@
       "path": "runtime-screen",
       "built_in": true,
       "hashes": {
-        "plugin.json": "9f3ac8810ba26c9032a701873db8061655c3b310c8f0bed058753a3a25a56769",
+        "plugin.json": "907f3c0e52d72fbda6d8e1d0d6def19801d599201b439e58cfa19e3f382e48e8",
         "vendor/preact.js": "934b1716dd0c9bc6155258230f0d5fed01354fc4525abc120a645b3d295db049",
         "vendor/markdown-it.js": "b06c85174d2b1bb6339dfa1f0bc938cea57f62663f132a77abbf651562542443",
         "vendor/iske.js": "7cacefdadf4d24600b1fc372a807304ad2175eb01c409e98eebf638e3b37fdd2",
@@ -325,12 +325,12 @@
         "info-data.js": "5e26155cdbe0984215f939a05b56e9fd4a7580fec881514e65a5cd15117eb06d",
         "sheets.js": "68baafd00528c09fd1d5373fd52435e85bdc8935a38918172400295b62a26033",
         "screen-functions.js": "513a602973444bb67dad0047561795e93531af071f61829e55c38468e04f978f",
-        "sheet-functions.js": "4ae0773e2c9d8c3e9930138278f528234c717721f8dcab51d5ce7ad5d1edc3c6",
+        "sheet-functions.js": "b397d82205c4453ff52cefbf0fa5c14e4655e102bd214d5e1b41ee93a1e57743",
         "profile-functions.js": "b4487ed6063f2994c50e070afd0f412bf502898ebc5c4112647d6a27205888ef",
         "plugin-functions.js": "873164fa8f910a2e397bfdbd3be0f2e4dc483d23b117eb61f8e0f6f466ad6835",
         "sheet-writes.js": "c4d8d3927aebf022fc9cab172ba5a4ffd2c27aa63d71eca7369da2c62183d0e6",
         "playground-data.js": "b52e69ba1cfb5f37d8ed79b682cca60ed6284e10f5b821554a4470e75699f5cf",
-        "playground-writes.js": "46d6b8776e325446f396d3b33255c29414a600234f0b6e9d3d4a4b17fd9e5c19",
+        "playground-writes.js": "8fa8222daf5c5a4f71b524de3faa27d45f1bb98af03669df67612628149e1811",
         "screen.layout": "08a1a2adf56f350b7b885a11840049e3f5c3d9baddd38e23367b69eba48bad95",
         "settings.layout": "aa695336855f2638bf6ad1cf5136a1bb7effac7ef92b52ad448ba521464b5ec8",
         "sheets.layout": "6873ea1430839805f68a80bcb0006ec33ebaed554b442418044b21fd6c512a23",

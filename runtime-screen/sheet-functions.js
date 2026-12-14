@@ -160,6 +160,8 @@ const move_to = (s, item) => {
 // The model and options are kept with the chat, or with the provider before a chat starts.
 const model_own = (s, fields) => {
   const chat = PP.chat_get(s);
+  if (!chat && !PP.provider_get(s, null))
+    return PP.toast("Pick a provider first: tap its name at the top", true);
   return apply((x) =>
     chat
       ? PP.record_set(x, { collection: "chats", id: chat.id, fields: { own: fields } })

@@ -67,7 +67,7 @@ const SHEETS = [
 ];
 
 test(
-  "a first start shows no guide, and the provider button opens its menu (bug 99)",
+  "a first start shows no guide, and the provider button opens its menu",
   { timeout: 60000 },
   async () => {
     const browser = await chromium.launch();
@@ -76,11 +76,41 @@ test(
       await page.waitForTimeout(500);
       assert.equal(await page.locator("#iske-host .gcard").count(), 0);
       await page.locator("#iske-host .chip", { hasText: "No provider" }).click();
-      await page.locator("#iske-host :text('Provider settings')").first().waitFor({ timeout: 3000 });
+      await page
+        .locator("#iske-host :text('Provider settings')")
+        .first()
+        .waitFor({ timeout: 3000 });
       assert.deepEqual(await problems_get(page, errors), []);
       server.close();
     } finally {
       await browser.close();
+    }
+  },
+);
+
+test(
+  "with no chat yet, a provider picked in the menu becomes the pill",
+  { timeout: 60000 },
+  async () => {
+    const core = core_build(
+      (id) => id.startsWith("runtime-") || id === "deepseek" || id === "qwen-chat",
+    );
+    const server = await server_start(core);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 400, height: 800 } });
+      await page.goto(`http://127.0.0.1:${server.address().port}/`);
+      await page.locator("#iske-host .topbar").first().waitFor({ timeout: 8000 });
+      await page.locator("#iske-host .chip", { hasText: "No provider" }).click();
+      await page.waitForTimeout(600);
+      await page.locator("#iske-host :text('Qwen Chat')").first().click({ force: true });
+      await page.waitForFunction(
+        () => PP.setting_get(PP.state_get(), "chats.provider") === "qwen-chat",
+      );
+      await page.locator("#iske-host .chip", { hasText: /Qwen/ }).waitFor({ timeout: 3000 });
+    } finally {
+      await browser.close();
+      server.close();
     }
   },
 );
